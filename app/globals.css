@@ -257,3 +257,17 @@ textarea {
     height: clamp(500px, calc(100svh - 56px), 620px);
   }
 }
+
+/* Product page (/store/[id]): while the fixed buy bar is shown (below lg) it stacks on top of the fixed bottom nav,
+   with the WhatsApp button lifted above it (top edge ≈ safe area + 212px from 640 px).
+   - body padding: the end of the document (footer) can scroll clear of all three.
+   - scroll-padding: focus / scrollIntoView never park an element behind them. */
+@media (max-width: 1023.98px) {
+  html:has([data-product-buy-bar]) {
+    scroll-padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 14rem);
+  }
+
+  body:has([data-product-buy-bar]) {
+    padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 14rem);
+  }
+}

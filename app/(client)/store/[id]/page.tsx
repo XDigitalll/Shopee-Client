@@ -665,13 +665,14 @@ export default function ProductDetailPage({ source = "store" }: { source?: "stor
 
       {/* Toast feedback */}
       {feedback && (
-        <div className={`fixed bottom-24 left-1/2 z-50 -translate-x-1/2 flex items-center gap-2 rounded-2xl border px-5 py-3 text-sm font-semibold shadow-xl lg:bottom-10 ${feedback.type === "success" ? "border-green-200 bg-white text-green-800" : feedback.type === "info" ? "border-orange-200 bg-white text-orange-800" : "border-red-200 bg-white text-red-700"}`}>
+        <div className={`fixed bottom-[calc(env(safe-area-inset-bottom,0px)+164px)] left-1/2 z-[70] -translate-x-1/2 flex items-center gap-2 rounded-2xl border px-5 py-3 text-sm font-semibold shadow-xl lg:bottom-10 ${feedback.type === "success" ? "border-green-200 bg-white text-green-800" : feedback.type === "info" ? "border-orange-200 bg-white text-orange-800" : "border-red-200 bg-white text-red-700"}`}>
           {feedback.type === "success" ? <CheckCircleIcon /> : null}
           {feedback.msg}
         </div>
       )}
 
-      <div className="pb-28 space-y-10 lg:pb-12">
+      {/* Extra bottom room so the last content is never hidden behind the fixed buy bar + bottom nav (below lg). */}
+      <div className="space-y-10 pb-[calc(env(safe-area-inset-bottom,0px)+10rem)] lg:pb-12">
 
         {/* Breadcrumb */}
         <nav className="flex items-center gap-1.5 text-sm" style={{ color: "#9CA3AF" }}>
@@ -1039,7 +1040,8 @@ export default function ProductDetailPage({ source = "store" }: { source?: "stor
             </div>
 
             {/* CTAs */}
-            <div className={`hidden gap-3 lg:grid ${isExternalProduct ? "lg:grid-cols-1" : "lg:grid-cols-2"}`}>
+            {/* Visible at every width (it used to be display:none below lg, i.e. a 0x0 button in the DOM). */}
+            <div className={`grid gap-3 ${isExternalProduct ? "grid-cols-1" : "grid-cols-1 sm:grid-cols-2"}`}>
               {!isExternalProduct && <button type="button" onClick={() => void addToCart(product.id, "add")} aria-busy={busyAction === "add"} disabled={busyAction !== null || !canUseCta} className="rounded-2xl border px-5 py-3.5 text-sm font-black transition" style={{ borderColor: canUseCta ? RED : "#E5E7EB", color: canUseCta ? RED : "#9CA3AF", background: canUseCta ? "white" : "#F9FAFB" }}>
                 {busyAction === "add" ? "A adicionar..." : !isReady ? "A preparar..." : canAdd ? "Adicionar ao carrinho" : "Sem stock"}
               </button>}
@@ -1321,8 +1323,12 @@ export default function ProductDetailPage({ source = "store" }: { source?: "stor
         )}
       </div>
 
-      {/* ── Sticky mobile CTA ── */}
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t bg-white px-4 py-3 shadow-xl lg:hidden" style={{ borderColor: "#F0F0F0" }}>
+      {/* ── Sticky mobile CTA ──
+          Floats ABOVE the shell's fixed bottom nav (bottom-2 + 62px + border ≈ 72px, plus the safe area).
+          z-[55]: over the bottom nav (z-50), under the lightbox (z-60) and the WhatsApp button (z-80), which
+          is lifted above this bar on product pages (see whatsapp-floating-button.tsx).
+          data-product-buy-bar: globals.css pads the body while this bar is on screen so the footer is not hidden. */}
+      <div data-product-buy-bar className="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom,0px)+80px)] z-[55] rounded-2xl border bg-white/95 px-4 py-3 shadow-[0_-8px_24px_rgba(0,0,0,0.12)] backdrop-blur lg:hidden" style={{ borderColor: "#F0F0F0" }}>
         <div className="flex items-center gap-3">
           <div className="flex-1">
             <p className="line-clamp-1 text-xs font-semibold" style={{ color: "#6B7280" }}>{product.name}</p>
