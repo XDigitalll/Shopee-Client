@@ -557,7 +557,8 @@ export function ClientShell({ children, fullWidth = false }: { children: ReactNo
   <div className="h-[env(safe-area-inset-bottom)]" />
 </nav>
 
-<div className={showMobileAccountWarnings ? "h-[110px] shrink-0 sm:h-16" : "h-16 shrink-0 sm:h-16"} />
+{/* Spacer for the fixed header: must match its height (h-14 on phones, sm:h-16 from 640 px), otherwise a white strip shows under it. */}
+<div className={showMobileAccountWarnings ? "h-[110px] shrink-0 sm:h-16" : "h-14 shrink-0 sm:h-16"} />
 
 
       <main className={fullWidth ? "flex-1 overflow-x-hidden" : `mx-auto w-full max-w-7xl flex-1 overflow-x-hidden px-4 pb-6 ${showMobileAccountWarnings ? "pt-3" : "pt-6"} sm:px-6 sm:py-6 lg:px-8`}>{children}</main>
