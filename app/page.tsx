@@ -14,7 +14,6 @@ import { useAuth } from "@/components/auth-provider";
 import { ClientShell } from "@/components/client-shell";
 import { SharedProductCard } from "@/components/products/shared-product-card";
 import { catalogEstimatedDeliveryTime, catalogImage, fetchCatalogProducts, fetchFeaturedCatalogProducts, type CatalogProduct } from "@/lib/catalog";
-import { PRODUCT_SEARCH_ANCHOR_ID, PRODUCT_SEARCH_INPUT_ID, consumeProductSearchFocusRequest, focusProductSearch } from "@/lib/product-search-focus";
 
 // Constants
 
@@ -56,9 +55,6 @@ const STORES_META = [
 
 // Icons
 
-function SearchIcon() {
-  return <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="m16 16 4 4" /></svg>;
-}
 function PackageIcon({ size = 40 }: { size?: number }) {
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="#D1D5DB" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" /><polyline points="3.27 6.96 12 12.01 20.73 6.96" /><line x1="12" y1="22.08" x2="12" y2="12" /></svg>;
 }
@@ -940,18 +936,10 @@ type ProductsSectionProps = {
   token: string | null;
   authReady: boolean;
   onLoginClick: () => void;
-  searchQuery: string;
-  onSearch: (v: string) => void;
-  onSearchSubmit: () => void;
-  searchActive: boolean;
-  /** Term the list on screen was filtered by (not what is being typed). */
-  submittedQuery: string;
-  onClearSearch: () => void;
 };
 
 function ProductsSection({
   products, isLoading, hasError, token, authReady, onLoginClick,
-  searchQuery, onSearch, onSearchSubmit, searchActive, submittedQuery, onClearSearch,
 }: ProductsSectionProps) {
   const [feedback, setFeedback] = useState<FeedbackState>(null);
   const displayProducts = useMemo(() => [...products].sort((a, b) => productScore(b) - productScore(a)).slice(0, 12), [products]);
@@ -966,8 +954,8 @@ function ProductsSection({
   return (
     <section id="produtos" className="py-12 px-4 sm:px-6" style={{ background: "#F8F9FA" }}>
       <div className="mx-auto max-w-7xl">
-        {/* Header + Search */}
-        <div className="mb-7 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+        {/* Header (search is global now: header magnifier → /pesquisa) */}
+        <div className="mb-7 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <p className="mb-1 text-xs font-bold uppercase tracking-[0.2em]" style={{ color: RED }}>
               Catálogo
@@ -976,43 +964,11 @@ function ProductsSection({
               Mais vendidos e novidades
             </h2>
             <p className="mt-1 text-sm" style={{ color: "#9CA3AF" }}>
-              {searchActive
-                ? isLoading
-                  ? `A pesquisar "${submittedQuery}"...`
-                  : `Resultados para "${submittedQuery}"`
-                : isLoading
+              {isLoading
                 ? "A carregar..."
                 : `${products.length} ${products.length === 1 ? "produto disponível" : "produtos disponíveis"}`}
             </p>
           </div>
-
-          <form
-            id={PRODUCT_SEARCH_ANCHOR_ID}
-            role="search"
-            onSubmit={(e) => { e.preventDefault(); onSearchSubmit(); }}
-            className="flex w-full max-w-md scroll-mt-24 overflow-hidden rounded-2xl border bg-white shadow-sm"
-            style={{ borderColor: "#E9ECEF" }}
-          >
-            <input
-              id={PRODUCT_SEARCH_INPUT_ID}
-              type="search"
-              enterKeyHint="search"
-              aria-label="Pesquisar produtos"
-              value={searchQuery}
-              onChange={(e) => onSearch(e.target.value)}
-              placeholder="Pesquisar produtos..."
-              className="flex-1 px-4 py-3 text-sm outline-none"
-              style={{ color: DARK, minWidth: 0 }}
-            />
-            <button
-              type="submit"
-              aria-label="Pesquisar"
-              className="px-4 py-3 text-white transition-opacity hover:opacity-80"
-              style={{ background: RED }}
-            >
-              <SearchIcon />
-            </button>
-          </form>
         </div>
 
         {/* Feedback toast */}
@@ -1049,27 +1005,6 @@ function ProductsSection({
               Estamos com dificuldade em ligar ao serviço. Tenta novamente dentro de instantes.
             </p>
           </div>
-        ) : products.length === 0 && searchActive ? (
-          <div
-            className="flex flex-col items-center justify-center rounded-3xl border-2 border-dashed px-4 py-16 text-center"
-            style={{ borderColor: "#E9ECEF" }}
-          >
-            <PackageIcon size={48} />
-            <p className="mt-4 text-sm font-semibold" style={{ color: "#6B7280" }}>
-              Nenhum produto encontrado para &apos;{submittedQuery}&apos;
-            </p>
-            <p className="mt-1 text-xs" style={{ color: "#9CA3AF" }}>
-              Experimenta outro nome ou uma categoria, por exemplo &quot;perfume&quot;.
-            </p>
-            <button
-              type="button"
-              onClick={onClearSearch}
-              className="mt-5 rounded-2xl px-5 py-2.5 text-sm font-bold text-white transition-opacity hover:opacity-90"
-              style={{ background: RED }}
-            >
-              Limpar pesquisa
-            </button>
-          </div>
         ) : products.length === 0 ? (
           <div
             className="flex flex-col items-center justify-center rounded-3xl border-2 border-dashed py-20 text-center"
@@ -1085,21 +1020,16 @@ function ProductsSection({
             <div className="mb-4 flex items-end justify-between gap-3">
               <div>
                 <p className="text-xs font-black uppercase tracking-[0.18em]" style={{ color: RED }}>
-                  {searchActive ? "Pesquisa" : "Destaques"}
+                  Destaques
                 </p>
                 <h3 className="mt-1 text-xl font-black" style={{ color: DARK, fontFamily: "'Sora', sans-serif" }}>
-                  {searchActive ? "Produtos encontrados" : "Produtos prontos para comprar"}
+                  Produtos prontos para comprar
                 </h3>
               </div>
               <div className="flex items-center gap-3">
                 <span className="text-xs font-bold" style={{ color: "#9CA3AF" }}>
                   {displayProducts.length} {displayProducts.length === 1 ? "produto" : "produtos"}
                 </span>
-                {searchActive && (
-                  <button type="button" onClick={onClearSearch} className="text-xs font-bold underline-offset-2 hover:underline" style={{ color: RED }}>
-                    Limpar pesquisa
-                  </button>
-                )}
               </div>
             </div>
             <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
@@ -1317,22 +1247,15 @@ export default function Home() {
   const [choicesError, setChoicesError] = useState(false);
   const [loadingProducts, setLoadingProducts] = useState(true);
   const [productsError, setProductsError] = useState(false);
-  // What is typed in the input…
-  const [searchQuery, setSearchQuery] = useState("");
-  // …and the term the products on screen were actually filtered by ("" = no search).
-  const [submittedQuery, setSubmittedQuery] = useState("");
-  const searchActive = submittedQuery !== "";
   // Only the latest products request may update the list (a slow earlier response must not overwrite a newer one).
   const productsRequestRef = useRef(0);
 
-  const loadProducts = useCallback(async (name?: string) => {
+  const loadProducts = useCallback(async () => {
     const requestId = ++productsRequestRef.current;
     setLoadingProducts(true);
     setProductsError(false);
     try {
       const params = new URLSearchParams({ page: "0", size: "16" });
-      // The backend (GET /products?name=) searches product name and category name, ignoring case and accents.
-      if (name) params.set("name", name);
       const pageRes = await fetch(`/api/xdigital/products?${params}`, { cache: "no-store" });
       if (!pageRes.ok) throw new Error("backend");
       const page = (await pageRes.json()) as { content?: Product[] };
@@ -1402,42 +1325,6 @@ export default function Home() {
     return () => { window.clearInterval(id); window.removeEventListener(CLIENT_DATA_CHANGED_EVENT, load); };
   }, [token]);
 
-  const handleSearchSubmit = async () => {
-    const term = searchQuery.trim();
-    if (!term) { clearSearch(); return; }
-    setSubmittedQuery(term);
-    await loadProducts(term);
-  };
-
-  /** Back to the full list (empty input). */
-  const clearSearch = () => {
-    setSearchQuery("");
-    if (submittedQuery) {
-      setSubmittedQuery("");
-      void loadProducts();
-    }
-  };
-
-  const handleSearchChange = (v: string) => {
-    setSearchQuery(v);
-    if (!v) clearSearch();
-  };
-
-  // Bottom nav "Pesquisar" from another page: focus the search once the products (and the layout above) are in.
-  const focusSearchPendingRef = useRef(false);
-  useEffect(() => {
-    if (consumeProductSearchFocusRequest()) {
-      focusSearchPendingRef.current = true;
-      focusProductSearch();
-    }
-  }, []);
-  useEffect(() => {
-    if (!loadingProducts && focusSearchPendingRef.current) {
-      focusSearchPendingRef.current = false;
-      focusProductSearch();
-    }
-  }, [loadingProducts]);
-
   const handleLoginSuccess = () => { login(); setLoginModalOpen(false); };
   const openLogin = () => setLoginModalOpen(true);
 
@@ -1460,12 +1347,6 @@ export default function Home() {
         token={token}
         authReady={isReady}
         onLoginClick={openLogin}
-        searchQuery={searchQuery}
-        onSearch={handleSearchChange}
-        onSearchSubmit={() => void handleSearchSubmit()}
-        searchActive={searchActive}
-        submittedQuery={submittedQuery}
-        onClearSearch={() => { clearSearch(); focusProductSearch(); }}
       />
 
       <ShopeeChoicesSection products={choiceProducts} loading={loadingChoices} error={choicesError} />

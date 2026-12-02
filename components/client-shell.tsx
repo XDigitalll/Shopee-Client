@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type MouseEvent, ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { PRODUCT_SEARCH_HREF, focusProductSearch, requestProductSearchFocus } from "@/lib/product-search-focus";
+import { GLOBAL_SEARCH_PATH, focusGlobalSearchInput } from "@/lib/global-search";
 import { useAuth } from "@/components/auth-provider";
 import { GlobalAppLoader } from "@/components/global-app-loader";
 import { Logo } from "@/components/logo";
@@ -73,6 +73,15 @@ function CartIcon() {
 
 const PUBLIC_ORDER_ROUTES = ["/external-order", "/orders/external/new", "/delivery-address"];
 const PUBLIC_CATALOG_ROUTES = ["/", "/store", "/catalogo", "/cart"];
+function HeaderSearchIcon() {
+  return (
+    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+      <circle cx="10.8" cy="10.8" r="6.8" />
+      <path d="m16 16 5 5" />
+    </svg>
+  );
+}
+
 function ProfileGlyphIcon() {
   return (
     <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
@@ -268,6 +277,7 @@ export function ClientShell({ children, fullWidth = false }: { children: ReactNo
     if (pathname?.startsWith("/external-order")) return "Comprar do estrangeiro";
     if (pathname?.startsWith("/store")) return "Produtos Locais";
     if (pathname?.startsWith("/profile")) return "Meu perfil";
+    if (pathname?.startsWith(GLOBAL_SEARCH_PATH)) return "Pesquisar";
     if (pathname?.startsWith("/settings")) return "Definicoes";
     return "Página inicial";
   }, [pathname]);
@@ -275,6 +285,12 @@ export function ClientShell({ children, fullWidth = false }: { children: ReactNo
   if (needsAuth && (!isReady || (!token && !isLoggingOut))) {
     return <GlobalAppLoader />;
   }
+
+  // Already on /pesquisa: just put the cursor back in the field (inside the tap, so phones open the keyboard).
+  const handleSearchLinkClick = (event: MouseEvent<HTMLAnchorElement>) => {
+    setMenuOpen(false);
+    if (pathname === GLOBAL_SEARCH_PATH && focusGlobalSearchInput()) event.preventDefault();
+  };
 
   return (
     <div className="min-h-screen overflow-x-hidden flex flex-col" style={{ background: "#FFF8F5" }}>
@@ -310,7 +326,19 @@ export function ClientShell({ children, fullWidth = false }: { children: ReactNo
             <p className="text-sm font-black text-white" style={{ fontFamily: "'Sora', sans-serif" }}>{pageTitle}</p>
           </div>
 
-          <div className="ml-auto hidden sm:flex items-center gap-3">
+          {/* Global search (all pages, all widths): products from the store and "Escolhas da ShopeeMz". */}
+          <Link
+            href={GLOBAL_SEARCH_PATH}
+            onClick={handleSearchLinkClick}
+            aria-label="Pesquisar produtos"
+            title="Pesquisar produtos"
+            className="press ml-auto inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-full bg-white/16 px-2.5 text-white transition hover:bg-white/24 md:px-4"
+          >
+            <HeaderSearchIcon />
+            <span className="hidden text-sm font-semibold md:inline lg:hidden xl:inline">Pesquisar</span>
+          </Link>
+
+          <div className="hidden sm:flex items-center gap-3">
             {!isReady ? (
               <div className="h-10 w-32 rounded-full animate-pulse" style={{ background: "rgba(255,255,255,0.2)" }} />
             ) : token ? (
@@ -376,7 +404,7 @@ export function ClientShell({ children, fullWidth = false }: { children: ReactNo
             )}
           </div>
 
-          <Link href="/cart" className="press relative ml-auto inline-flex h-10 w-10 items-center justify-center rounded-full bg-white/16 text-white transition hover:bg-white/24 sm:hidden" aria-label="Carrinho">
+          <Link href="/cart" className="press relative inline-flex h-10 w-10 items-center justify-center rounded-full bg-white/16 text-white transition hover:bg-white/24 sm:hidden" aria-label="Carrinho">
             <CartIcon />
             {cartCount > 0 ? (
               <span className="absolute -right-1 -top-1 min-w-5 rounded-full bg-white px-1.5 text-center text-[10px] font-black" style={{ color: RED, fontFamily: "'Sora', sans-serif" }}>{cartCount}</span>
@@ -489,17 +517,12 @@ export function ClientShell({ children, fullWidth = false }: { children: ReactNo
     </Link>
 
     <Link
-      href={PRODUCT_SEARCH_HREF}
-      onClick={(event) => {
-        // Already on the home page: scroll + focus inside the tap (phones only open the keyboard from a user gesture).
-        if (pathname === "/" && focusProductSearch()) {
-          event.preventDefault();
-          return;
-        }
-        // Another page: the home page focuses the input once it has loaded.
-        requestProductSearchFocus();
-      }}
-      className="press -my-1 flex flex-col rounded-xl py-1 active:bg-black/[0.06] items-center gap-0.5 text-[9px] font-semibold text-gray-700"
+      href={GLOBAL_SEARCH_PATH}
+      onClick={handleSearchLinkClick}
+      aria-current={pathname === GLOBAL_SEARCH_PATH ? "page" : undefined}
+      className={`press -my-1 flex flex-col rounded-xl py-1 active:bg-black/[0.06] items-center gap-0.5 text-[9px] font-semibold ${
+        pathname === GLOBAL_SEARCH_PATH ? "text-[#E8431A]" : "text-gray-700"
+      }`}
     >
       <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
         <circle cx="10.8" cy="10.8" r="6.8" />
