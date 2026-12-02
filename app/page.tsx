@@ -387,27 +387,24 @@ function HeroSection({ token, onLoginClick }: { token: string | null; onLoginCli
       {/* Content */}
       <div className="hero-banner-content pointer-events-none relative mx-auto flex max-w-7xl flex-col justify-between px-4 py-8 sm:justify-center sm:px-6 sm:py-14 lg:py-20" style={{ zIndex: 3 }}>
         <div className="hero-banner-copy pointer-events-auto w-[calc(100vw-2rem)] max-w-2xl space-y-3 text-white sm:w-full sm:space-y-5">
-          <div
-            className="inline-flex max-w-full items-center gap-2 rounded-full px-3 py-2 text-[11px] font-bold sm:gap-2.5 sm:px-4 sm:text-xs"
-            style={{ background: "rgba(255,255,255,0.15)", backdropFilter: "blur(8px)" }}
-          >
-            {isLoadingBanners ? (
-              <>
-                <span className="h-2 w-2 animate-pulse rounded-full bg-white/70" />
-                A carregar destaques
-              </>
-            ) : hasBanners ? (
-              <>
-                <span className="h-2 w-2 animate-pulse rounded-full bg-green-400" />
-                Plataforma líder de importação em Moçambique
-              </>
-            ) : (
-              <>
-                <span className="h-2 w-2 rounded-full bg-white/60" />
-                Destaques indisponíveis
-              </>
-            )}
-          </div>
+          {isLoadingBanners || !hasBanners ? (
+            <div
+              className="inline-flex max-w-full items-center gap-2 rounded-full px-3 py-2 text-[11px] font-bold sm:gap-2.5 sm:px-4 sm:text-xs"
+              style={{ background: "rgba(255,255,255,0.15)", backdropFilter: "blur(8px)" }}
+            >
+              {isLoadingBanners ? (
+                <>
+                  <span className="h-2 w-2 animate-pulse rounded-full bg-white/70" />
+                  A carregar destaques
+                </>
+              ) : (
+                <>
+                  <span className="h-2 w-2 rounded-full bg-white/60" />
+                  Destaques indisponíveis
+                </>
+              )}
+            </div>
+          ) : null}
 
           <h1
             className="hero-banner-title max-w-[13ch] text-[1.8rem] font-black leading-[1.08] sm:max-w-none sm:text-4xl lg:text-5xl"

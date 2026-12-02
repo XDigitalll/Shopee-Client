@@ -9,6 +9,9 @@ const LEGACY_TOKEN_KEYS = [
 ];
 const MANUAL_LOGOUT_KEY = "shopeex-manual-logout-at";
 const MANUAL_LOGOUT_GRACE_MS = 10_000;
+// Survives the short manual-logout marker: "this tab signed out on purpose". While set, a 401 is
+// expected (there is no session to expire), so it must not be reported as an expired session.
+const ENDED_BY_LOGOUT_KEY = "shopeemz-ended-by-logout";
 const authenticatedRequestControllers = new Set<AbortController>();
 
 export type ClientSessionProfile = {
@@ -98,9 +101,32 @@ export function trackAuthenticatedRequest(controller: AbortController) {
   };
 }
 
+export function hasEndedByLogout() {
+  if (typeof window === "undefined") return false;
+  try {
+    return window.sessionStorage.getItem(ENDED_BY_LOGOUT_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+export function clearEndedByLogout() {
+  if (typeof window === "undefined") return;
+  try {
+    window.sessionStorage.removeItem(ENDED_BY_LOGOUT_KEY);
+  } catch {
+    // storage unavailable: nothing to clear
+  }
+}
+
 export function beginManualLogout() {
   if (typeof window !== "undefined") {
     window.sessionStorage.setItem(MANUAL_LOGOUT_KEY, String(Date.now()));
+    try {
+      window.sessionStorage.setItem(ENDED_BY_LOGOUT_KEY, "1");
+    } catch {
+      // storage unavailable: AuthProvider state still covers the current page
+    }
   }
   abortAuthenticatedRequests();
 }
@@ -171,7 +197,12 @@ export async function loadSessionProfile() {
     return null;
   }
 
-  return (await response.json().catch(() => null)) as ClientSessionProfile | null;
+  const profile = (await response.json().catch(() => null)) as ClientSessionProfile | null;
+  if (profile) {
+    // A valid session exists again (local or Google login): later 401s are real expirations.
+    clearEndedByLogout();
+  }
+  return profile;
 }
 
 // Module-level singleton: ensures that concurrent 401 responses from multiple
@@ -185,7 +216,8 @@ let pendingRefreshPromise: Promise<ClientSessionProfile | null> | null = null;
 export async function expireStoredSession({ redirectToLogin = false } = {}) {
   clearLegacyAuthStorage();
 
-  if (typeof window === "undefined" || isManualLogoutInProgress()) {
+  // After a voluntary logout there is no session to expire: do not emit "expired" nor redirect.
+  if (typeof window === "undefined" || isManualLogoutInProgress() || hasEndedByLogout()) {
     return;
   }
 

@@ -16,9 +16,11 @@ import {
   AUTH_EXPIRED_EVENT,
   AuthExpiredError,
   beginManualLogout,
+  clearEndedByLogout,
   clearLegacyAuthStorage,
   clearManualLogoutMarker,
   expireStoredSession,
+  hasEndedByLogout,
   isManualLogoutInProgress,
   loadSessionProfile,
   notifyAuthChanged,
@@ -33,7 +35,10 @@ type AuthContextValue = {
   user: SessionProfile | null;
   isAuthenticated: boolean;
   isReady: boolean;
+  /** True only while the voluntary logout navigation is still in progress. */
   isLoggingOut: boolean;
+  /** True after the user logged out voluntarily (cleared on the next login). Distinguishes it from an expired session. */
+  endedByLogout: boolean;
   userLabel: string;
   userInitials: string;
   userAvatarUrl: string;
@@ -111,6 +116,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [sessionProfile, setSessionProfile] = useState<SessionProfile | null>(null);
   const [isReady, setIsReady] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(() => isManualLogoutInProgress());
+  // A page reload with the logout marker still present means the logout request was already sent.
+  const [logoutSettled, setLogoutSettled] = useState(() => isManualLogoutInProgress());
+  const [endedByLogout, setEndedByLogout] = useState(() => hasEndedByLogout());
   const router = useRouter();
   const pathname = usePathname();
   const refreshFailureHandledRef = useRef(false);
@@ -305,6 +313,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, [pathname, refreshProfile, router, safeRefresh]);
 
+  // End the "logging out" phase once the logout request finished (server cookies cleared) and the
+  // user already left protected routes. Without this, isLoggingOut stayed true until a full reload,
+  // and ClientShell kept bouncing every later visit to a protected route back to "/".
+  useEffect(() => {
+    if (!isLoggingOut || !logoutSettled || isAuthRequiredPath(pathname)) {
+      return;
+    }
+    const timeoutId = window.setTimeout(() => {
+      clearManualLogoutMarker();
+      setIsLoggingOut(false);
+      setLogoutSettled(false);
+    }, 0);
+    return () => window.clearTimeout(timeoutId);
+  }, [isLoggingOut, logoutSettled, pathname]);
+
   useEffect(() => {
     const isProtectedRoute = isAuthRequiredPath(pathname);
 
@@ -317,9 +340,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         router.replace("/");
         return;
       }
-      router.replace("/login?expired=true");
+      // Same destination as ClientShell: voluntary logout → plain login; otherwise expired session.
+      router.replace(endedByLogout ? `/login?redirect=${encodeURIComponent(pathname || "/")}` : "/login?expired=true");
     }
-  }, [isAuthenticated, isLoggingOut, isReady, pathname, router]);
+  }, [endedByLogout, isAuthenticated, isLoggingOut, isReady, pathname, router]);
 
   useEffect(() => {
     if (!isReady || !isAuthenticated) return;
@@ -420,6 +444,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     isAuthenticated,
     isReady,
     isLoggingOut,
+    endedByLogout,
     userLabel,
     userInitials,
     userAvatarUrl,
@@ -435,7 +460,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     hasRealEmail,
     login: () => {
       clearManualLogoutMarker();
+      clearEndedByLogout();
       setIsLoggingOut(false);
+      setLogoutSettled(false);
+      setEndedByLogout(false);
       logoutRequestInFlightRef.current = false;
       refreshFailureHandledRef.current = false;
       currentRefreshPromiseRef.current = null;
@@ -456,11 +484,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setSessionProfile(null);
       setIsReady(true);
       setIsLoggingOut(true);
+      setLogoutSettled(false);
+      setEndedByLogout(true);
       void fetch("/api/auth/logout", {
         method: "POST",
         cache: "no-store",
         credentials: "same-origin",
       }).catch(() => {}).finally(() => {
+        setLogoutSettled(true);
         window.setTimeout(() => {
           logoutRequestInFlightRef.current = false;
         }, 1000);

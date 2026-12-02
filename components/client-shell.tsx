@@ -133,7 +133,7 @@ function normalizeOrderAttentionHref(actionUrl: string | null | undefined, order
 export function ClientShell({ children, fullWidth = false }: { children: ReactNode; fullWidth?: boolean }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { isReady, token, logout, isLoggingOut, userInitials, userLabel, userAvatarUrl, hasProfileWarning, accountCompletionPercentage, emailVerified, hasRealEmail } = useAuth();
+  const { isReady, token, logout, isLoggingOut, endedByLogout, userInitials, userLabel, userAvatarUrl, hasProfileWarning, accountCompletionPercentage, emailVerified, hasRealEmail } = useAuth();
   const { summary: ordersAttentionSummary, attentionCount } = useOrdersAttention();
   const ordersAttentionHref = ordersAttentionSummary.orders
     .map((order) => normalizeOrderAttentionHref(order.actionUrl, order.orderId))
@@ -151,8 +151,10 @@ export function ClientShell({ children, fullWidth = false }: { children: ReactNo
       router.replace("/");
       return;
     }
-    router.replace("/login?expired=true");
-  }, [isLoggingOut, isReady, needsAuth, token, router]);
+    // After a voluntary logout the user simply needs to sign in again (no "session expired" message).
+    // Expired sessions keep the same URL AuthProvider uses, so both redirects agree.
+    router.replace(endedByLogout ? `/login?redirect=${encodeURIComponent(pathname || "/")}` : "/login?expired=true");
+  }, [endedByLogout, isLoggingOut, isReady, needsAuth, pathname, token, router]);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuPanelRef = useRef<HTMLDivElement | null>(null);
   const menuButtonRef = useRef<HTMLButtonElement | null>(null);
