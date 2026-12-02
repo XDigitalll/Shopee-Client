@@ -70,3 +70,32 @@ test("users/me/avatar aceita apenas POST exacto (upload da foto de perfil)", () 
   assert.equal(isAllowedXdigitalProxyPath(["users", "42", "avatar"], "POST"), false);
   assert.equal(isAllowedXdigitalProxyPath(["admin", "users", "me", "avatar"], "POST"), false);
 });
+
+test("D2: catalog/perfume-promotions/{slug}/order aceita apenas POST exacto", () => {
+  assert.equal(isAllowedXdigitalProxyPath(["catalog", "perfume-promotions", "promo-3", "order"], "POST"), true);
+  assert.equal(isAllowedXdigitalProxyPath("catalog/perfume-promotions/promo-3/order", "POST"), true);
+  for (const method of ["PUT", "PATCH", "DELETE"]) {
+    assert.equal(isAllowedXdigitalProxyPath(["catalog", "perfume-promotions", "promo-3", "order"], method), false);
+  }
+});
+
+test("D2: encomenda de promoção não aceita segmentos a mais, em falta ou caminhos admin", () => {
+  assert.equal(isAllowedXdigitalProxyPath(["catalog", "perfume-promotions", "promo-3", "order", "extra"], "POST"), false);
+  assert.equal(isAllowedXdigitalProxyPath(["catalog", "perfume-promotions", "promo-3"], "POST"), false);
+  assert.equal(isAllowedXdigitalProxyPath(["catalog", "perfume-promotions", "order"], "POST"), false);
+  assert.equal(isAllowedXdigitalProxyPath(["catalog", "perfume-promotions", "promo-3", "pay"], "POST"), false);
+  assert.equal(isAllowedXdigitalProxyPath(["admin", "catalog", "perfume-promotions", "promo-3", "order"], "POST"), false);
+  assert.equal(isAllowedXdigitalProxyPath(["super-admin", "catalog", "perfume-promotions", "promo-3", "order"], "POST"), false);
+});
+
+test("D2: encomenda normal de produtos e leituras de promoções continuam iguais", () => {
+  assert.equal(isAllowedXdigitalProxyPath(["catalog", "products", "perfume-x", "order"], "POST"), true);
+  assert.equal(isAllowedXdigitalProxyPath(["catalog", "products", "perfume-x", "order", "extra"], "POST"), false);
+  assert.equal(isAllowedXdigitalProxyPath(["catalog", "perfume-promotions"], "GET"), true);
+  assert.equal(isAllowedXdigitalProxyPath(["catalog", "perfume-promotions", "promo-3"], "GET"), true);
+});
+
+test("D3 permanece inalterado: cancelamento com PATCH bloqueado, PUT permitido", () => {
+  assert.equal(isAllowedXdigitalProxyPath(["orders", "5", "cancel"], "PATCH"), false);
+  assert.equal(isAllowedXdigitalProxyPath(["orders", "5", "cancel"], "PUT"), true);
+});

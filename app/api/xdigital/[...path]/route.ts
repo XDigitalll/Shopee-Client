@@ -41,10 +41,12 @@ async function forward(request: NextRequest, path: string[]) {
 
   const headers = new Headers();
   const contentType = request.headers.get("content-type") ?? "";
+  // Catalog orders (single product or perfume promotion bundle) require an Idempotency-Key, which the
+  // backend uses to avoid duplicate orders. It is the only client header forwarded besides session/CSRF.
   const isCatalogOrder = request.method === "POST"
     && path.length === 4
     && path[0] === "catalog"
-    && path[1] === "products"
+    && (path[1] === "products" || path[1] === "perfume-promotions")
     && path[3] === "order";
   const idempotencyKey = request.headers.get("Idempotency-Key")?.trim() || "";
 
@@ -57,6 +59,7 @@ async function forward(request: NextRequest, path: string[]) {
 
   if (isCatalogOrder) {
     console.info("[catalog-order]", {
+      kind: path[1] === "perfume-promotions" ? "perfume-promotion" : "product",
       slug: path[2],
       hasIdempotencyKey: true,
       keyPrefix: idempotencyKey.slice(0, 8),
