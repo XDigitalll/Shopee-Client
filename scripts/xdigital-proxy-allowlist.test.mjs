@@ -95,7 +95,18 @@ test("D2: encomenda normal de produtos e leituras de promoções continuam iguai
   assert.equal(isAllowedXdigitalProxyPath(["catalog", "perfume-promotions", "promo-3"], "GET"), true);
 });
 
-test("D3 permanece inalterado: cancelamento com PATCH bloqueado, PUT permitido", () => {
-  assert.equal(isAllowedXdigitalProxyPath(["orders", "5", "cancel"], "PATCH"), false);
+test("D3: cancelamento com motivo (PATCH) e sem motivo (PUT) passam para pedidos com id numérico", () => {
+  assert.equal(isAllowedXdigitalProxyPath(["orders", "5", "cancel"], "PATCH"), true);
+  assert.equal(isAllowedXdigitalProxyPath("orders/5/cancel", "PATCH"), true);
   assert.equal(isAllowedXdigitalProxyPath(["orders", "5", "cancel"], "PUT"), true);
+});
+
+test("D3: cancelamento PATCH não aceita ids não numéricos, segmentos a mais, outros métodos nem caminhos admin", () => {
+  assert.equal(isAllowedXdigitalProxyPath(["orders", "abc", "cancel"], "PATCH"), false);
+  assert.equal(isAllowedXdigitalProxyPath(["orders", "5", "cancel", "extra"], "PATCH"), false);
+  assert.equal(isAllowedXdigitalProxyPath(["orders", "cancel"], "PATCH"), false);
+  assert.equal(isAllowedXdigitalProxyPath(["orders", "5", "cancel"], "DELETE"), false);
+  assert.equal(isAllowedXdigitalProxyPath(["orders", "5", "cancel"], "POST"), false);
+  assert.equal(isAllowedXdigitalProxyPath(["admin", "orders", "5", "cancel"], "PATCH"), false);
+  assert.equal(isAllowedXdigitalProxyPath(["admin", "orders", "5", "cancel"], "PUT"), false);
 });
