@@ -7,6 +7,7 @@ import { XSRF_COOKIE, XSRF_HEADER } from "@/lib/csrf";
 import { forwardNamedSetCookies } from "@/lib/proxy-cookies";
 import { getBackendUrl } from "@/lib/server/backend-url";
 import { isAllowedXdigitalProxyPath } from "@/lib/server/xdigital-proxy-allowlist";
+import { mediaType, requestSizeBytes, summarizeMultipartParts } from "@/lib/server/proxy-log";
 
 const BACKEND_URL = getBackendUrl();
 const FORBIDDEN_MESSAGE = "Endpoint não permitido neste canal.";
@@ -17,36 +18,9 @@ function clientIp(request: NextRequest) {
     || "unknown";
 }
 
-function summarizeFormData(form: FormData) {
-  const entries: Array<Record<string, unknown>> = [];
-  for (const [name, value] of form.entries()) {
-    if (typeof value === "string") {
-      const lower = name.toLowerCase();
-      let safeValue = value;
-      if (lower.includes("phone") || lower.includes("whatsapp")) {
-        safeValue = value.replace(/\d(?=\d{3})/g, "*");
-      } else if (lower.includes("url") || lower.includes("link")) {
-        safeValue = value ? "[redacted-url]" : "";
-      } else if (value.length > 120) {
-        safeValue = `${value.slice(0, 120)}...`;
-      }
-      entries.push({ name, type: "field", value: safeValue });
-      continue;
-    }
-
-    const file = value as File;
-    entries.push({
-      name,
-      type: "file",
-      filename: file.name,
-      size: file.size,
-      contentType: file.type,
-    });
-  }
-  return entries;
-}
-
 async function forward(request: NextRequest, path: string[]) {
+  const startedAt = Date.now();
+  // Path only (no host, no query string): query strings may carry phone numbers or tokens.
   const endpoint = `/${path.join("/")}`;
   if (!isAllowedXdigitalProxyPath(path, request.method)) {
     console.warn("[security:client-proxy-blocked]", {
@@ -120,6 +94,9 @@ async function forward(request: NextRequest, path: string[]) {
     cache: "no-store",
   };
 
+  // Structural summary only — never field values, file names or file bytes (see lib/server/proxy-log.js).
+  let multipartParts: ReturnType<typeof summarizeMultipartParts> | null = null;
+
   if (request.method !== "GET" && request.method !== "HEAD") {
     if (contentType.toLowerCase().includes("multipart/form-data")) {
       const incomingFormData = await request.formData();
@@ -129,15 +106,7 @@ async function forward(request: NextRequest, path: string[]) {
         outgoingFormData.append(key, value);
       }
 
-      console.log("[proxy:xdigital:multipart:incoming]", [...incomingFormData.entries()]);
-      console.log("[proxy:xdigital:multipart:outgoing]", [...outgoingFormData.entries()]);
-      console.info("[proxy:xdigital:multipart:summary]", {
-        endpoint,
-        method: request.method,
-        target: backendUrl.pathname,
-        incoming: summarizeFormData(incomingFormData),
-        outgoing: summarizeFormData(outgoingFormData),
-      });
+      multipartParts = summarizeMultipartParts(incomingFormData);
 
       const multipartHeaders = new Headers();
       multipartHeaders.set("Accept", "application/json");
@@ -165,7 +134,12 @@ async function forward(request: NextRequest, path: string[]) {
   try {
     backendResponse = await fetch(backendUrl, init);
   } catch (err) {
-    console.error("[proxy] Backend unreachable:", backendUrl.toString(), err);
+    console.error("[proxy] Backend unreachable:", {
+      method: request.method,
+      endpoint,
+      durationMs: Date.now() - startedAt,
+      error: err instanceof Error ? err.message : String(err),
+    });
     return NextResponse.json(
       { message: "Nao conseguimos contactar o servidor. Tenta atualizar a pagina." },
       { status: 502 }
@@ -200,9 +174,22 @@ async function forward(request: NextRequest, path: string[]) {
       status: backendResponse.status,
       method: request.method,
       endpoint,
+      durationMs: Date.now() - startedAt,
       reason: bodyMessage,
       hasAuthCookie: Boolean(cookieToken),
       hasXsrfHeader: Boolean(xsrfToken),
+    });
+  }
+
+  if (multipartParts) {
+    console.info("[proxy:xdigital:multipart]", {
+      method: request.method,
+      endpoint,
+      status: backendResponse.status,
+      durationMs: Date.now() - startedAt,
+      requestBytes: requestSizeBytes(request.headers),
+      contentType: mediaType(contentType),
+      parts: multipartParts,
     });
   }
 

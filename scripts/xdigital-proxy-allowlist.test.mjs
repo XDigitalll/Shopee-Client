@@ -60,3 +60,13 @@ test("DELETE funciona apenas para paths permitidos", () => {
   assert.equal(isAllowedXdigitalProxyPath(["cart", "items", "123"], "DELETE"), true);
   assert.equal(isAllowedXdigitalProxyPath(["products", "123"], "DELETE"), false);
 });
+
+test("users/me/avatar aceita apenas POST exacto (upload da foto de perfil)", () => {
+  assert.equal(isAllowedXdigitalProxyPath(["users", "me", "avatar"], "POST"), true);
+  assert.equal(isAllowedXdigitalProxyPath("users/me/avatar", "POST"), true);
+  assert.equal(isAllowedXdigitalProxyPath(["users", "me", "avatar"], "DELETE"), false);
+  assert.equal(isAllowedXdigitalProxyPath(["users", "me", "avatar"], "PUT"), false);
+  assert.equal(isAllowedXdigitalProxyPath(["users", "me", "avatar", "123"], "POST"), false);
+  assert.equal(isAllowedXdigitalProxyPath(["users", "42", "avatar"], "POST"), false);
+  assert.equal(isAllowedXdigitalProxyPath(["admin", "users", "me", "avatar"], "POST"), false);
+});

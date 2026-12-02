@@ -64,6 +64,61 @@ function CartIcon() {
 
 const PUBLIC_ORDER_ROUTES = ["/external-order", "/orders/external/new", "/delivery-address"];
 const PUBLIC_CATALOG_ROUTES = ["/", "/store", "/catalogo", "/cart"];
+function ProfileGlyphIcon() {
+  return (
+    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="12" cy="8" r="4" />
+      <path d="M4 21a8 8 0 0 1 16 0" />
+    </svg>
+  );
+}
+
+/**
+ * Profile glyph for the mobile bottom navigation: shows the user photo when available,
+ * a discreet placeholder while auth/image is loading, and the original icon otherwise.
+ * Remount it with `key={avatarUrl}` so the loading state resets when the photo changes.
+ */
+function BottomNavProfileGlyph({
+  isReady,
+  avatarUrl,
+  label,
+  failed,
+  active,
+  onError,
+}: {
+  isReady: boolean;
+  avatarUrl: string;
+  label: string;
+  failed: boolean;
+  active: boolean;
+  onError: () => void;
+}) {
+  const [loaded, setLoaded] = useState(false);
+
+  if (!isReady) {
+    return <span aria-hidden="true" className="block h-[22px] w-[22px] animate-pulse rounded-full bg-gray-300/70" />;
+  }
+
+  if (!avatarUrl || failed) {
+    return <ProfileGlyphIcon />;
+  }
+
+  return (
+    <span className={`relative block h-[22px] w-[22px] overflow-hidden rounded-full ${active ? "ring-2 ring-[#E8431A]" : "ring-1 ring-white/70"}`}>
+      {!loaded ? <span aria-hidden="true" className="absolute inset-0 animate-pulse bg-gray-300/70" /> : null}
+      {/* eslint-disable-next-line @next/next/no-img-element -- same plain <img> pattern as the header avatar; URL comes from storage/Google */}
+      <img
+        src={avatarUrl}
+        alt={`Foto de perfil de ${label}`}
+        className={`h-full w-full object-cover transition-opacity ${loaded ? "opacity-100" : "opacity-0"}`}
+        referrerPolicy="no-referrer"
+        onLoad={() => setLoaded(true)}
+        onError={onError}
+      />
+    </span>
+  );
+}
+
 const REQUIRES_AUTH = ["/checkout", "/orders", "/profile", "/settings"];
 const CART_COUNT_CACHE_TTL_MS = 8000;
 
@@ -476,10 +531,15 @@ export function ClientShell({ children, fullWidth = false }: { children: ReactNo
         pathname.startsWith("/profile") ? "text-[#E8431A]" : "text-gray-700"
       }`}
     >
-      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-        <circle cx="12" cy="8" r="4" />
-        <path d="M4 21a8 8 0 0 1 16 0" />
-      </svg>
+      <BottomNavProfileGlyph
+        key={token ? userAvatarUrl : "anonymous"}
+        isReady={isReady}
+        avatarUrl={token ? userAvatarUrl : ""}
+        label={userLabel}
+        failed={avatarFailed}
+        active={pathname.startsWith("/profile")}
+        onError={() => setAvatarFailed(true)}
+      />
       Perfil
     </Link>
   </div>

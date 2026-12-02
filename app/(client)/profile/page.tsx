@@ -804,15 +804,13 @@ export default function ProfilePage() {
     try {
       const formData = new FormData();
       formData.append("file", file);
-      const response = await fetch("/api/xdigital/users/me/avatar", {
+      // apiFetch keeps the multipart body intact (no Content-Type override) and adds the
+      // X-XSRF-TOKEN header required by the backend CSRF filter for this mutation.
+      const updated = await apiFetch<CustomerProfile>("users/me/avatar", {
         method: "POST",
         body: formData,
+        token,
       });
-      if (!response.ok) {
-        const err = await response.json().catch(() => null) as Record<string, unknown> | null;
-        throw new Error(typeof err?.message === "string" ? err.message : "Nao foi possivel atualizar a foto.");
-      }
-      const updated = await response.json() as CustomerProfile;
       setProfile(updated);
       setVerifyDestination(updated.verificationDestinationMasked || updated.verificationDestination || updated.email || "");
       await refreshProfile();
