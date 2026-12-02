@@ -1248,7 +1248,8 @@ export default function OrderPaymentPage() {
   }
 
   return (
-    <div className="relative mx-auto max-w-5xl pb-24 md:pb-0">
+    // Extra bottom space on mobile while the floating pay bar is shown, so no content stays hidden behind it.
+    <div className={`relative mx-auto max-w-5xl md:pb-0 ${selectedPaymentMethod !== null ? "pb-60 sm:pb-48" : "pb-24"}`}>
       {/* Full-page overlay: initial load or confirming payment after PaySuite return */}
       {isLoading ? (
         <div
@@ -1950,8 +1951,10 @@ export default function OrderPaymentPage() {
 
             {/* Pay button — mobile sticky */}
             {selectedPaymentMethod !== null ? (
+              // Floats above the app's fixed bottom navigation (8–72px from the bottom) and the WhatsApp
+              // button (up to 124px on phones, 80px from 640px), plus the device safe area, so nothing covers it.
               <div
-                className="fixed inset-x-0 bottom-0 z-20 border-t bg-white/95 p-3 shadow-[0_-8px_24px_rgba(0,0,0,0.08)] backdrop-blur md:hidden"
+                className="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom,0px)+132px)] z-[60] rounded-2xl border bg-white/95 p-3 shadow-[0_-8px_24px_rgba(0,0,0,0.12)] backdrop-blur sm:bottom-[calc(env(safe-area-inset-bottom,0px)+88px)] md:hidden"
                 style={{ borderColor: "#F2D4CC" }}
               >
                 <button
