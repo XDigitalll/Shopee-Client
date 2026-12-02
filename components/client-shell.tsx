@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
+import { PRODUCT_SEARCH_HREF, focusProductSearch, requestProductSearchFocus } from "@/lib/product-search-focus";
 import { useAuth } from "@/components/auth-provider";
 import { GlobalAppLoader } from "@/components/global-app-loader";
 import { Logo } from "@/components/logo";
@@ -488,7 +489,16 @@ export function ClientShell({ children, fullWidth = false }: { children: ReactNo
     </Link>
 
     <Link
-      href="/#produtos"
+      href={PRODUCT_SEARCH_HREF}
+      onClick={(event) => {
+        // Already on the home page: scroll + focus inside the tap (phones only open the keyboard from a user gesture).
+        if (pathname === "/" && focusProductSearch()) {
+          event.preventDefault();
+          return;
+        }
+        // Another page: the home page focuses the input once it has loaded.
+        requestProductSearchFocus();
+      }}
       className="press -my-1 flex flex-col rounded-xl py-1 active:bg-black/[0.06] items-center gap-0.5 text-[9px] font-semibold text-gray-700"
     >
       <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">

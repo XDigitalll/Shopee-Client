@@ -14,6 +14,7 @@ import { useAuth } from "@/components/auth-provider";
 import { ClientShell } from "@/components/client-shell";
 import { SharedProductCard } from "@/components/products/shared-product-card";
 import { catalogEstimatedDeliveryTime, catalogImage, fetchCatalogProducts, fetchFeaturedCatalogProducts, type CatalogProduct } from "@/lib/catalog";
+import { PRODUCT_SEARCH_ANCHOR_ID, PRODUCT_SEARCH_INPUT_ID, consumeProductSearchFocusRequest, focusProductSearch } from "@/lib/product-search-focus";
 
 // Constants
 
@@ -943,11 +944,14 @@ type ProductsSectionProps = {
   onSearch: (v: string) => void;
   onSearchSubmit: () => void;
   searchActive: boolean;
+  /** Term the list on screen was filtered by (not what is being typed). */
+  submittedQuery: string;
+  onClearSearch: () => void;
 };
 
 function ProductsSection({
   products, isLoading, hasError, token, authReady, onLoginClick,
-  searchQuery, onSearch, onSearchSubmit, searchActive,
+  searchQuery, onSearch, onSearchSubmit, searchActive, submittedQuery, onClearSearch,
 }: ProductsSectionProps) {
   const [feedback, setFeedback] = useState<FeedbackState>(null);
   const displayProducts = useMemo(() => [...products].sort((a, b) => productScore(b) - productScore(a)).slice(0, 12), [products]);
@@ -972,21 +976,28 @@ function ProductsSection({
               Mais vendidos e novidades
             </h2>
             <p className="mt-1 text-sm" style={{ color: "#9CA3AF" }}>
-              {searchActive && searchQuery
-                ? `Resultados para "${searchQuery}"`
+              {searchActive
+                ? isLoading
+                  ? `A pesquisar "${submittedQuery}"...`
+                  : `Resultados para "${submittedQuery}"`
                 : isLoading
                 ? "A carregar..."
-                : `${products.length} produto${products.length !== 1 ? "s" : ""} disponível${products.length !== 1 ? "s" : ""}`}
+                : `${products.length} ${products.length === 1 ? "produto disponível" : "produtos disponíveis"}`}
             </p>
           </div>
 
           <form
+            id={PRODUCT_SEARCH_ANCHOR_ID}
+            role="search"
             onSubmit={(e) => { e.preventDefault(); onSearchSubmit(); }}
-            className="flex w-full max-w-md overflow-hidden rounded-2xl border bg-white shadow-sm"
+            className="flex w-full max-w-md scroll-mt-24 overflow-hidden rounded-2xl border bg-white shadow-sm"
             style={{ borderColor: "#E9ECEF" }}
           >
             <input
+              id={PRODUCT_SEARCH_INPUT_ID}
               type="search"
+              enterKeyHint="search"
+              aria-label="Pesquisar produtos"
               value={searchQuery}
               onChange={(e) => onSearch(e.target.value)}
               placeholder="Pesquisar produtos..."
@@ -995,6 +1006,7 @@ function ProductsSection({
             />
             <button
               type="submit"
+              aria-label="Pesquisar"
               className="px-4 py-3 text-white transition-opacity hover:opacity-80"
               style={{ background: RED }}
             >
@@ -1037,6 +1049,27 @@ function ProductsSection({
               Estamos com dificuldade em ligar ao serviço. Tenta novamente dentro de instantes.
             </p>
           </div>
+        ) : products.length === 0 && searchActive ? (
+          <div
+            className="flex flex-col items-center justify-center rounded-3xl border-2 border-dashed px-4 py-16 text-center"
+            style={{ borderColor: "#E9ECEF" }}
+          >
+            <PackageIcon size={48} />
+            <p className="mt-4 text-sm font-semibold" style={{ color: "#6B7280" }}>
+              Nenhum produto encontrado para &apos;{submittedQuery}&apos;
+            </p>
+            <p className="mt-1 text-xs" style={{ color: "#9CA3AF" }}>
+              Experimenta outro nome ou uma categoria, por exemplo &quot;perfume&quot;.
+            </p>
+            <button
+              type="button"
+              onClick={onClearSearch}
+              className="mt-5 rounded-2xl px-5 py-2.5 text-sm font-bold text-white transition-opacity hover:opacity-90"
+              style={{ background: RED }}
+            >
+              Limpar pesquisa
+            </button>
+          </div>
         ) : products.length === 0 ? (
           <div
             className="flex flex-col items-center justify-center rounded-3xl border-2 border-dashed py-20 text-center"
@@ -1052,13 +1085,22 @@ function ProductsSection({
             <div className="mb-4 flex items-end justify-between gap-3">
               <div>
                 <p className="text-xs font-black uppercase tracking-[0.18em]" style={{ color: RED }}>
-                  Destaques
+                  {searchActive ? "Pesquisa" : "Destaques"}
                 </p>
                 <h3 className="mt-1 text-xl font-black" style={{ color: DARK, fontFamily: "'Sora', sans-serif" }}>
-                  Produtos prontos para comprar
+                  {searchActive ? "Produtos encontrados" : "Produtos prontos para comprar"}
                 </h3>
               </div>
-              <span className="text-xs font-bold" style={{ color: "#9CA3AF" }}>{displayProducts.length} produtos</span>
+              <div className="flex items-center gap-3">
+                <span className="text-xs font-bold" style={{ color: "#9CA3AF" }}>
+                  {displayProducts.length} {displayProducts.length === 1 ? "produto" : "produtos"}
+                </span>
+                {searchActive && (
+                  <button type="button" onClick={onClearSearch} className="text-xs font-bold underline-offset-2 hover:underline" style={{ color: RED }}>
+                    Limpar pesquisa
+                  </button>
+                )}
+              </div>
             </div>
             <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
               {displayProducts.map((p) => (
@@ -1275,40 +1317,45 @@ export default function Home() {
   const [choicesError, setChoicesError] = useState(false);
   const [loadingProducts, setLoadingProducts] = useState(true);
   const [productsError, setProductsError] = useState(false);
+  // What is typed in the input…
   const [searchQuery, setSearchQuery] = useState("");
-  const [searchActive, setSearchActive] = useState(false);
-  const loadPublicData = useCallback(
-    async (name?: string) => {
-      setLoadingProducts(true);
-      setProductsError(false);
-      try {
-        const params = new URLSearchParams({ page: "0", size: "16" });
-        if (name) params.set("name", name);
+  // …and the term the products on screen were actually filtered by ("" = no search).
+  const [submittedQuery, setSubmittedQuery] = useState("");
+  const searchActive = submittedQuery !== "";
+  // Only the latest products request may update the list (a slow earlier response must not overwrite a newer one).
+  const productsRequestRef = useRef(0);
 
-        const [catsRes, pageRes] = await Promise.all([
-          fetch("/api/xdigital/categories"),
-          fetch(`/api/xdigital/products?${params}`),
-        ]);
+  const loadProducts = useCallback(async (name?: string) => {
+    const requestId = ++productsRequestRef.current;
+    setLoadingProducts(true);
+    setProductsError(false);
+    try {
+      const params = new URLSearchParams({ page: "0", size: "16" });
+      // The backend (GET /products?name=) searches product name and category name, ignoring case and accents.
+      if (name) params.set("name", name);
+      const pageRes = await fetch(`/api/xdigital/products?${params}`, { cache: "no-store" });
+      if (!pageRes.ok) throw new Error("backend");
+      const page = (await pageRes.json()) as { content?: Product[] };
+      if (requestId !== productsRequestRef.current) return;
+      setProducts(Array.isArray(page?.content) ? page.content : []);
+    } catch {
+      if (requestId === productsRequestRef.current) setProductsError(true);
+    } finally {
+      if (requestId === productsRequestRef.current) setLoadingProducts(false);
+    }
+  }, []);
 
-        if (!catsRes.ok || !pageRes.ok) throw new Error("backend");
+  useEffect(() => { void loadProducts(); }, [loadProducts]);
 
-        const [cats, page] = await Promise.all([
-          catsRes.json() as Promise<Category[]>,
-          pageRes.json() as Promise<{ content: Product[] }>,
-        ]);
-
-        setCategories(Array.isArray(cats) ? cats : []);
-        setProducts(Array.isArray(page?.content) ? page.content : []);
-      } catch {
-        setProductsError(true);
-      } finally {
-        setLoadingProducts(false);
-      }
-    },
-    []
-  );
-
-  useEffect(() => { void loadPublicData(); }, [loadPublicData]);
+  // Categories do not depend on the search: load them once.
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/xdigital/categories")
+      .then((res) => (res.ok ? (res.json() as Promise<Category[]>) : []))
+      .then((cats) => { if (!cancelled) setCategories(Array.isArray(cats) ? cats : []); })
+      .catch(() => { if (!cancelled) setCategories([]); });
+    return () => { cancelled = true; };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -1356,15 +1403,40 @@ export default function Home() {
   }, [token]);
 
   const handleSearchSubmit = async () => {
-    if (!searchQuery.trim()) { setSearchActive(false); await loadPublicData(); return; }
-    setSearchActive(true);
-    await loadPublicData(searchQuery.trim());
+    const term = searchQuery.trim();
+    if (!term) { clearSearch(); return; }
+    setSubmittedQuery(term);
+    await loadProducts(term);
+  };
+
+  /** Back to the full list (empty input). */
+  const clearSearch = () => {
+    setSearchQuery("");
+    if (submittedQuery) {
+      setSubmittedQuery("");
+      void loadProducts();
+    }
   };
 
   const handleSearchChange = (v: string) => {
     setSearchQuery(v);
-    if (!v) { setSearchActive(false); void loadPublicData(); }
+    if (!v) clearSearch();
   };
+
+  // Bottom nav "Pesquisar" from another page: focus the search once the products (and the layout above) are in.
+  const focusSearchPendingRef = useRef(false);
+  useEffect(() => {
+    if (consumeProductSearchFocusRequest()) {
+      focusSearchPendingRef.current = true;
+      focusProductSearch();
+    }
+  }, []);
+  useEffect(() => {
+    if (!loadingProducts && focusSearchPendingRef.current) {
+      focusSearchPendingRef.current = false;
+      focusProductSearch();
+    }
+  }, [loadingProducts]);
 
   const handleLoginSuccess = () => { login(); setLoginModalOpen(false); };
   const openLogin = () => setLoginModalOpen(true);
@@ -1392,6 +1464,8 @@ export default function Home() {
         onSearch={handleSearchChange}
         onSearchSubmit={() => void handleSearchSubmit()}
         searchActive={searchActive}
+        submittedQuery={submittedQuery}
+        onClearSearch={() => { clearSearch(); focusProductSearch(); }}
       />
 
       <ShopeeChoicesSection products={choiceProducts} loading={loadingChoices} error={choicesError} />
