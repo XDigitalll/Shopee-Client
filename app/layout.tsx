@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 import { AuthProvider } from "@/components/auth-provider";
 import { WhatsappFloatingButton } from "@/components/support/whatsapp-floating-button";
+import { TouchFeedbackEnabler } from "@/components/touch-feedback-enabler";
 
 export const metadata: Metadata = {
   title: {
@@ -49,6 +50,7 @@ export default function RootLayout({
         />
       </head>
       <body className="min-h-full flex flex-col">
+        <TouchFeedbackEnabler />
         <AuthProvider>
           {children}
           <WhatsappFloatingButton />

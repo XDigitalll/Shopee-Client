@@ -61,3 +61,41 @@ describe("button-like links opt in with .press", () => {
     assert.match(shell, /<Link href="\/" className="flex min-w-0 items-c/);
   });
 });
+
+describe("touch feedback on phones and tablets", () => {
+  const layout = readFileSync(new URL("../app/layout.tsx", import.meta.url), "utf8");
+  const enabler = readFileSync(new URL("../components/touch-feedback-enabler.tsx", import.meta.url), "utf8");
+
+  test("a passive touchstart listener is installed app-wide (iOS Safari only applies :active with one)", () => {
+    assert.match(layout, /<TouchFeedbackEnabler \/>/);
+    assert.match(enabler, /addEventListener\("touchstart", noop, \{ passive: true \}\)/);
+  });
+
+  test("mobile menu items show a visible background while pressed and mark the current page", () => {
+    const menu = shell.slice(shell.indexOf("{menuOpen && ("), shell.indexOf('aria-label="Navegação principal mobile"'));
+    const pressable = menu.match(/active:bg-white\/(20|25|80)/g) || [];
+    assert.ok(pressable.length >= 6, `expected pressed backgrounds on menu items, found ${pressable.length}`);
+    assert.match(menu, /aria-current=\{isNavItemActive\(item\.href, pathname\) \? "page" : undefined\}/);
+  });
+
+  test("bottom navigation links get a pressed highlight without changing the bar height", () => {
+    const nav = shell.slice(shell.indexOf('aria-label="Navegação principal mobile"'));
+    assert.equal((nav.match(/-my-1 flex flex-col rounded-xl py-1 active:bg-black\/\[0\.06\]/g) || []).length, 5);
+  });
+});
+
+describe("bottom navigation selected state", () => {
+  const nav = shell.slice(shell.indexOf('aria-label="Navegação principal mobile"'));
+  test("'Pedidos' uses the most-specific-route rule, so /orders/external/new does not select it", () => {
+    assert.doesNotMatch(nav, /pathname\.startsWith\("\/orders"\) \? "text-\[#E8431A\]"/);
+    assert.match(nav, /isNavItemActive\("\/orders", pathname\) \? "text-\[#E8431A\]" : "text-gray-700"/);
+  });
+  test("'Adicionar link' shows a ring and aria-current when it is the current page", () => {
+    assert.match(nav, /aria-current=\{isNavItemActive\("\/orders\/external\/new", pathname\) \? "page" : undefined\}/);
+    assert.match(nav, /isNavItemActive\("\/orders\/external\/new", pathname\) \? "ring-2/);
+  });
+  test("the most specific nav item wins in isNavItemActive", () => {
+    assert.match(shell, /return !navItems\.some\(\(other\) => other\.href !== href && other\.href\.length > href\.length && matches\(other\.href\)\);/);
+    assert.ok(shell.includes('{ href: "/orders/external/new", label: "Comprar por Link" }') && shell.includes('{ href: "/orders", label: "Pedidos" }'));
+  });
+});

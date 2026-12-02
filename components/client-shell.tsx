@@ -23,6 +23,14 @@ const navItems = [
   { href: "/orders", label: "Pedidos" },
 ];
 
+/** Nav item matching the current route (the most specific href wins). Shared by the desktop nav and the mobile menu. */
+function isNavItemActive(href: string, pathname: string | null) {
+  const matches = (target: string) =>
+    target === "/" ? pathname === "/" : pathname === target || Boolean(pathname?.startsWith(target + "/"));
+  if (!matches(href)) return false;
+  return !navItems.some((other) => other.href !== href && other.href.length > href.length && matches(other.href));
+}
+
 function MenuIcon() {
   return (
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
@@ -277,15 +285,7 @@ export function ClientShell({ children, fullWidth = false }: { children: ReactNo
 
           <div className="hidden lg:flex flex-1 items-center justify-center gap-2">
             {navItems.map((item) => {
-              const matches = item.href === "/"
-                ? pathname === "/"
-                : pathname === item.href || pathname?.startsWith(item.href + "/");
-              const isActive = matches && !navItems.some(
-                (other) =>
-                  other.href !== item.href &&
-                  other.href.length > item.href.length &&
-                  (pathname === other.href || pathname?.startsWith(other.href + "/"))
-              );
+              const isActive = isNavItemActive(item.href, pathname);
               return (
                 <Link
                   key={item.href}
@@ -382,7 +382,7 @@ export function ClientShell({ children, fullWidth = false }: { children: ReactNo
             ) : null}
           </Link>
 
-          <button ref={menuButtonRef} type="button" className="relative sm:hidden p-2 rounded-lg text-white/90 hover:bg-white/15" onClick={() => setMenuOpen((value) => !value)} aria-label={menuOpen ? "Fechar menu" : "Abrir menu"}>
+          <button ref={menuButtonRef} type="button" className="relative lg:hidden p-2 rounded-lg text-white/90 hover:bg-white/15" onClick={() => setMenuOpen((value) => !value)} aria-label={menuOpen ? "Fechar menu" : "Abrir menu"}>
             {attentionCount > 0 ? <NotificationBadge count={attentionCount} tone="light" className="absolute -right-1 -top-1" /> : null}
             {menuOpen ? <CloseIcon /> : <MenuIcon />}
           </button>
@@ -418,14 +418,15 @@ export function ClientShell({ children, fullWidth = false }: { children: ReactNo
         ) : null}
 
         {menuOpen && (
-          <div ref={menuPanelRef} className="sm:hidden border-t" style={{ borderColor: "rgba(255,255,255,0.2)", background: RED_DARK }}>
-            <div className="space-y-2 px-4 py-4">
+          <div ref={menuPanelRef} className="lg:hidden border-t" style={{ borderColor: "rgba(255,255,255,0.2)", background: RED_DARK }}>
+            <div className="mx-auto max-w-7xl space-y-2 px-4 py-4 sm:px-6">
+              {/* Account shortcuts: phone only. From 640 px the header already shows cart, profile and Sair. */}
               {!isReady ? (
-                <div className="h-[68px] rounded-2xl animate-pulse" style={{ background: "rgba(255,255,255,0.1)" }} />
+                <div className="h-[68px] rounded-2xl animate-pulse sm:hidden" style={{ background: "rgba(255,255,255,0.1)" }} />
               ) : token ? (
-                <>
+                <div className="space-y-2 sm:hidden">
                   <div className="flex items-center justify-between rounded-2xl bg-white/10 px-3 py-3 text-white">
-                    <Link href="/profile" onClick={() => setMenuOpen(false)} className="press flex flex-1 items-center justify-between gap-3">
+                    <Link href="/profile" onClick={() => setMenuOpen(false)} className="press -m-1.5 flex flex-1 items-center justify-between gap-3 rounded-xl p-1.5 active:bg-white/20">
                       <div>
                         <p className="text-xs text-white/75">Conta</p>
                         <p className="text-sm font-bold">{userLabel}</p>
@@ -438,27 +439,27 @@ export function ClientShell({ children, fullWidth = false }: { children: ReactNo
                       )}
                     </Link>
                   </div>
-                  <Link href="/profile" onClick={() => setMenuOpen(false)} className="press flex items-center justify-between rounded-2xl px-3 py-3 text-sm font-semibold text-white/90 hover:bg-white/10">
+                  <Link href="/profile" onClick={() => setMenuOpen(false)} aria-current={pathname?.startsWith("/profile") ? "page" : undefined} className={`press flex items-center justify-between rounded-2xl px-3 py-3 text-sm font-semibold text-white/90 hover:bg-white/10 active:bg-white/25 ${pathname?.startsWith("/profile") ? "bg-white/15 font-black text-white" : ""}`}>
                     Meu perfil
                   </Link>
-                  <Link href="/cart" onClick={() => setMenuOpen(false)} className="press flex items-center justify-between rounded-2xl px-3 py-3 text-sm font-semibold text-white/90 hover:bg-white/10">
+                  <Link href="/cart" onClick={() => setMenuOpen(false)} aria-current={pathname?.startsWith("/cart") ? "page" : undefined} className={`press flex items-center justify-between rounded-2xl px-3 py-3 text-sm font-semibold text-white/90 hover:bg-white/10 active:bg-white/25 ${pathname?.startsWith("/cart") ? "bg-white/15 font-black text-white" : ""}`}>
                     Carrinho
                     {cartCount > 0 ? <span className="rounded-full bg-white px-2 py-0.5 text-xs font-black" style={{ color: RED }}>{cartCount}</span> : null}
                   </Link>
-                </>
+                </div>
               ) : (
-                <Link href="/login" onClick={() => setMenuOpen(false)} className="press flex w-full items-center justify-center rounded-2xl bg-white py-3 text-sm font-bold" style={{ color: RED }}>
+                <Link href="/login" onClick={() => setMenuOpen(false)} className="press flex w-full items-center justify-center rounded-2xl bg-white py-3 text-sm font-bold active:bg-white/80 sm:hidden" style={{ color: RED }}>
                   Entrar / Registar
                 </Link>
               )}
               {navItems.map((item) => (
-                <Link key={item.href} href={item.href === "/orders" && attentionCount > 0 ? ordersAttentionHref : item.href} onClick={() => setMenuOpen(false)} className="press flex items-center justify-between rounded-2xl px-3 py-3 text-sm font-semibold text-white/90 hover:bg-white/10">
+                <Link key={item.href} href={item.href === "/orders" && attentionCount > 0 ? ordersAttentionHref : item.href} onClick={() => setMenuOpen(false)} aria-current={isNavItemActive(item.href, pathname) ? "page" : undefined} className={`press flex items-center justify-between rounded-2xl px-3 py-3 text-sm font-semibold text-white/90 hover:bg-white/10 active:bg-white/25 ${isNavItemActive(item.href, pathname) ? "bg-white/15 font-black text-white" : ""}`}>
                   {item.label}
                   {item.href === "/orders" && attentionCount > 0 ? <NotificationBadge count={attentionCount} tone="light" /> : null}
                 </Link>
               ))}
               {token && (
-                <button type="button" onClick={() => { setMenuOpen(false); logout(); }} className="flex items-center gap-2 rounded-2xl px-3 py-3 text-sm font-semibold text-white/90 hover:bg-white/10">
+                <button type="button" onClick={() => { setMenuOpen(false); logout(); }} className="flex w-full items-center gap-2 rounded-2xl px-3 py-3 text-sm font-semibold text-white/90 hover:bg-white/10 active:scale-[0.97] active:bg-white/25 sm:hidden">
                   <LogoutIcon />Sair
                 </button>
               )}
@@ -475,7 +476,8 @@ export function ClientShell({ children, fullWidth = false }: { children: ReactNo
   <div className="mx-auto grid h-[62px] max-w-md grid-cols-5 items-center px-2">
     <Link
       href="/"
-      className={`press flex flex-col items-center gap-0.5 text-[9px] font-semibold ${
+      aria-current={pathname === "/" ? "page" : undefined}
+      className={`press -my-1 flex flex-col rounded-xl py-1 active:bg-black/[0.06] items-center gap-0.5 text-[9px] font-semibold ${
         pathname === "/" ? "text-[#E8431A]" : "text-gray-700"
       }`}
     >
@@ -487,7 +489,7 @@ export function ClientShell({ children, fullWidth = false }: { children: ReactNo
 
     <Link
       href="/#produtos"
-      className="press flex flex-col items-center gap-0.5 text-[9px] font-semibold text-gray-700"
+      className="press -my-1 flex flex-col rounded-xl py-1 active:bg-black/[0.06] items-center gap-0.5 text-[9px] font-semibold text-gray-700"
     >
       <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
         <circle cx="10.8" cy="10.8" r="6.8" />
@@ -498,21 +500,27 @@ export function ClientShell({ children, fullWidth = false }: { children: ReactNo
 
     <Link
       href="/orders/external/new"
-      className="press flex flex-col items-center justify-center gap-0.5"
+      aria-current={isNavItemActive("/orders/external/new", pathname) ? "page" : undefined}
+      className="press -my-1 flex flex-col rounded-xl py-1 active:bg-black/[0.06] items-center justify-center gap-0.5"
     >
-      <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#E8431A] text-white shadow-md shadow-orange-200/60">
+      {/* Always orange (main action); when it is the current page it also gets a ring so the selection is visible. */}
+      <span className={`flex h-9 w-9 items-center justify-center rounded-full bg-[#E8431A] text-white shadow-md shadow-orange-200/60 ${
+        isNavItemActive("/orders/external/new", pathname) ? "ring-2 ring-[#E8431A]/35 ring-offset-2 ring-offset-white" : ""
+      }`}>
         <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <path d="M10 13a5 5 0 0 0 7.1 0l3-3a5 5 0 0 0-7.1-7.1l-1.7 1.7" />
           <path d="M14 11a5 5 0 0 0-7.1 0l-3 3a5 5 0 0 0 7.1 7.1l1.7-1.7" />
         </svg>
       </span>
-      <span className="text-[9px] font-bold text-[#E8431A]">Adicionar link</span>
+      <span className={`text-[9px] text-[#E8431A] ${isNavItemActive("/orders/external/new", pathname) ? "font-black" : "font-bold"}`}>Adicionar link</span>
     </Link>
 
     <Link
       href={ordersAttentionHref}
-      className={`press relative flex flex-col items-center gap-0.5 text-[9px] font-semibold ${
-        pathname.startsWith("/orders") ? "text-[#E8431A]" : "text-gray-700"
+      aria-current={isNavItemActive("/orders", pathname) ? "page" : undefined}
+      className={`press relative -my-1 flex flex-col rounded-xl py-1 active:bg-black/[0.06] items-center gap-0.5 text-[9px] font-semibold ${
+        // most specific route wins: /orders/external/new belongs to "Adicionar link", not "Pedidos"
+        isNavItemActive("/orders", pathname) ? "text-[#E8431A]" : "text-gray-700"
       }`}
     >
       <span className="relative">
@@ -529,7 +537,8 @@ export function ClientShell({ children, fullWidth = false }: { children: ReactNo
 
     <Link
       href="/profile"
-      className={`press flex flex-col items-center gap-0.5 text-[9px] font-semibold ${
+      aria-current={pathname.startsWith("/profile") ? "page" : undefined}
+      className={`press -my-1 flex flex-col rounded-xl py-1 active:bg-black/[0.06] items-center gap-0.5 text-[9px] font-semibold ${
         pathname.startsWith("/profile") ? "text-[#E8431A]" : "text-gray-700"
       }`}
     >
