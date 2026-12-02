@@ -50,6 +50,86 @@ textarea {
   font: inherit;
 }
 
+/* ─────────────────────────────────────────────────────────────────────────────
+   Interaction feedback (buttons and button-like controls)
+   In @layer base so any Tailwind utility already on a component wins.
+   Elements with their own `active:` / `disabled:` classes keep their styling.
+   ───────────────────────────────────────────────────────────────────────────── */
+@layer base {
+  :where(button, [role="button"], input[type="submit"], input[type="button"], input[type="reset"]) {
+    -webkit-tap-highlight-color: transparent;
+    transition-property: scale, opacity, color, background-color, border-color, box-shadow;
+    transition-duration: 150ms;
+    transition-timing-function: ease-out;
+  }
+
+  /* Tailwind v4 preflight leaves buttons with the default arrow cursor. */
+  :where(button, input[type="submit"], input[type="button"], input[type="reset"]):not(:disabled),
+  :where([role="button"]):not([aria-disabled="true"]),
+  summary {
+    cursor: pointer;
+  }
+
+  /* Pressed: immediate, subtle scale (composes with Tailwind's translate/rotate properties). */
+  :where(button, input[type="submit"], input[type="button"], input[type="reset"]):not(:disabled):not([class*="active:"]):active,
+  :where([role="button"]):not([aria-disabled="true"]):not([class*="active:"]):active {
+    scale: 0.97;
+    transition-duration: 60ms;
+  }
+
+  /* Keyboard focus: brand-orange ring; white on the orange header. */
+  :where(button, a, [role="button"], summary, input[type="submit"], input[type="button"], input[type="reset"]):focus-visible {
+    outline: 2px solid var(--red);
+    outline-offset: 2px;
+  }
+  header :where(button, a, [role="button"]):focus-visible {
+    outline-color: #ffffff;
+  }
+
+  /* Disabled: distinct look only when the component has no disabled styling of its own. */
+  :where(button, input[type="submit"], input[type="button"], input[type="reset"]):disabled {
+    cursor: not-allowed;
+  }
+  :where(button, input[type="submit"], input[type="button"], input[type="reset"]):disabled:not([class*="disabled:"]) {
+    opacity: 0.55;
+  }
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+
+  /* An operation is running on this control. */
+  [aria-busy="true"] {
+    cursor: progress;
+  }
+}
+
+/* Opt-in pressed feedback for links that look and behave like buttons (navbar, bottom nav). */
+@layer components {
+  .press {
+    -webkit-tap-highlight-color: transparent;
+    transition-property: scale, opacity, color, background-color, border-color, box-shadow;
+    transition-duration: 150ms;
+    transition-timing-function: ease-out;
+  }
+  .press:active {
+    scale: 0.96;
+    transition-duration: 60ms;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where(button, a, [role="button"], input[type="submit"], input[type="button"], input[type="reset"], .press) {
+    transition-duration: 0ms !important;
+  }
+  :where(button, a, [role="button"], input[type="submit"], input[type="button"], input[type="reset"], .press):active {
+    scale: none !important;
+  }
+  /* Loading spinners are essential feedback (always paired with text): slow them down instead of stopping them. */
+  .animate-spin {
+    animation-duration: 1.6s;
+  }
+}
+
 ::selection {
   background: #E8431A;
   color: #ffffff;

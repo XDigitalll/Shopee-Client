@@ -180,6 +180,7 @@ export default function CompleteAccountPasswordPage() {
 
             <button
               type="submit"
+              aria-busy={saving}
               disabled={!canSubmit}
               className="mt-2 w-full rounded-2xl py-3 text-sm font-black text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
               style={{ background: RED }}

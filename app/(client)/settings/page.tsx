@@ -280,7 +280,7 @@ export default function SettingsPage() {
           </div>
 
           <div className="mt-6 flex flex-wrap gap-3">
-            <button type="submit" disabled={isSaving} className="rounded-2xl px-4 py-2.5 text-sm font-black text-white" style={{ background: RED }}>
+            <button type="submit" aria-busy={isSaving} disabled={isSaving} className="rounded-2xl px-4 py-2.5 text-sm font-black text-white" style={{ background: RED }}>
               {isSaving ? "A guardar..." : "Guardar definicoes"}
             </button>
             <Link href="/profile" className="rounded-2xl border px-4 py-2.5 text-sm font-bold" style={{ borderColor: "#F2D4CC", color: RED }}>

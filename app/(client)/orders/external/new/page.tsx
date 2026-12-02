@@ -1262,6 +1262,7 @@ export default function NewExternalOrderPage() {
 
                 <button
                   type="submit"
+                  aria-busy={isSubmitting}
                   disabled={isSubmitting}
                   className="w-full rounded-2xl px-5 py-4 text-base font-black text-white transition disabled:cursor-not-allowed disabled:opacity-60"
                   style={{ background: RED }}

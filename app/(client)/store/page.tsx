@@ -265,6 +265,7 @@ function ProductCard({
         <button
           type="button"
           onClick={(e) => onAddToCart(e, product.id)}
+          aria-busy={adding}
           disabled={adding || !canAdd || !authReady}
           className="w-full flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-bold text-white transition-all mt-1"
           style={{

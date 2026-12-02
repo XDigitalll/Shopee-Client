@@ -209,6 +209,7 @@ function LoginModal({ isOpen, onClose, onSuccess }: LoginModalProps) {
 
           <button
             type="submit"
+            aria-busy={loading}
             disabled={loading}
             className="w-full rounded-2xl py-3.5 text-sm font-bold text-white transition-all"
             style={{ background: loading ? "#9CA3AF" : RED }}
@@ -810,6 +811,7 @@ function ExternalOrderBanner() {
           />
           <button
             type="submit"
+            aria-busy={submitting}
             disabled={submitting}
             className="shrink-0 rounded-2xl px-6 py-3.5 text-sm font-bold text-white transition-all disabled:opacity-50"
             style={{ background: store.color }}

@@ -83,6 +83,7 @@ export default function ForgotPasswordPage() {
                 </div>
                 <button
                   type="submit"
+                  aria-busy={loading}
                   disabled={loading}
                   className="w-full rounded-2xl py-3 text-sm font-black text-white transition hover:opacity-90 disabled:opacity-60"
                   style={{ background: RED }}

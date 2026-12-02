@@ -91,6 +91,7 @@ export function GoogleMapsLocationField({
         <button
           type="button"
           onClick={useCurrentLocation}
+          aria-busy={locating}
           disabled={locating}
           className={`${buttonClassName} disabled:cursor-not-allowed disabled:opacity-60`}
           style={{ borderColor: "#EF3B18", color: "#EF3B18" }}

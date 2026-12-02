@@ -70,6 +70,8 @@ export default function OrderQuotePage() {
   const [allOrders, setAllOrders] = useState<Order[]>([]);
   const [feedback, setFeedback] = useState<{ type: "success" | "error"; msg: string } | null>(null);
   const [isBusy, setIsBusy] = useState(false);
+  // UI only: which button started the running action, so the progress label shows on that button.
+  const [busyAction, setBusyAction] = useState<"approve" | "cancel" | null>(null);
 
   useEffect(() => {
     const loadOrder = async () => {
@@ -131,6 +133,7 @@ export default function OrderQuotePage() {
     if (!requireActiveSession()) return;
 
     setIsBusy(true);
+    setBusyAction(action);
     setFeedback(null);
     try {
       const updatedOrder = await apiFetch<Order>(`orders/${order.id}/${action}`, { method: "PUT", token });
@@ -162,6 +165,7 @@ export default function OrderQuotePage() {
       setFeedback({ type: "error", msg: message });
     } finally {
       setIsBusy(false);
+      setBusyAction(null);
     }
   };
 
@@ -290,19 +294,23 @@ export default function OrderQuotePage() {
                 type="button"
                 onClick={() => void handleAction("approve")}
                 disabled={isBusy || !q}
-                className="rounded-2xl px-5 py-3 text-sm font-black text-white"
+                aria-busy={busyAction === "approve"}
+                className="inline-flex items-center justify-center gap-2 rounded-2xl px-5 py-3 text-sm font-black text-white"
                 style={{ background: isBusy || !q ? "#FDB8A7" : RED }}
               >
-                {isBusy ? "A processar..." : isPayOnDelivery ? "Aceitar proposta" : "Aceitar e seguir para pagamento"}
+                {busyAction === "approve" ? <span aria-hidden="true" className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white border-t-transparent" /> : null}
+                {busyAction === "approve" ? "A processar..." : isPayOnDelivery ? "Aceitar proposta" : "Aceitar e seguir para pagamento"}
               </button>
               <button
                 type="button"
                 onClick={() => void handleAction("cancel")}
                 disabled={isBusy}
-                className="rounded-2xl px-5 py-3 text-sm font-bold"
+                aria-busy={busyAction === "cancel"}
+                className="inline-flex items-center justify-center gap-2 rounded-2xl px-5 py-3 text-sm font-bold"
                 style={{ background: "#FCEBEB", color: "#B42318" }}
               >
-                Recusar proposta
+                {busyAction === "cancel" ? <span aria-hidden="true" className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-[#B42318] border-t-transparent" /> : null}
+                {busyAction === "cancel" ? "A recusar..." : "Recusar proposta"}
               </button>
             </>
           ) : null}

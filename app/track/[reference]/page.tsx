@@ -234,6 +234,7 @@ export default function TrackOrderPage({ params }: { params: Promise<{ reference
 
           <button
             type="submit"
+            aria-busy={isLoading}
             disabled={isLoading}
             className="w-full rounded-2xl px-5 py-4 text-sm font-black text-white transition disabled:opacity-60"
             style={{ background: RED }}

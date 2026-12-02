@@ -125,6 +125,10 @@ function LoginPageContent() {
   const [verificationCode, setVerificationCode] = useState("");
   const [verificationError, setVerificationError] = useState("");
   const [verificationBusy, setVerificationBusy] = useState(false);
+  // UI only: which verification button is running, so its own label shows progress.
+  const [verificationAction, setVerificationAction] = useState<"confirm" | "resend" | null>(null);
+  // UI only: Google login leaves the page; show progress until the browser navigates.
+  const [googleRedirecting, setGoogleRedirecting] = useState(false);
   const registerAction = useAsyncAction();
   const isLoginLoading = loginAction.isRunning;
   const isRegisterLoading = registerAction.isRunning;
@@ -305,6 +309,7 @@ function LoginPageContent() {
 
   const handleResendVerification = async () => {
     setVerificationBusy(true);
+    setVerificationAction("resend");
     setVerificationError("");
     try {
       const dispatch = await apiFetch<VerificationDispatchResponse>("users/me/email-verification/request", {
@@ -319,6 +324,7 @@ function LoginPageContent() {
       setVerificationError(error instanceof Error ? error.message : "Nao foi possivel reenviar o codigo.");
     } finally {
       setVerificationBusy(false);
+      setVerificationAction(null);
     }
   };
 
@@ -328,6 +334,7 @@ function LoginPageContent() {
       return;
     }
     setVerificationBusy(true);
+    setVerificationAction("confirm");
     setVerificationError("");
     try {
       await apiFetch<CustomerProfile>("users/me/email-verification/confirm", {
@@ -341,12 +348,21 @@ function LoginPageContent() {
       setVerificationError(error instanceof Error ? error.message : "Codigo incorreto ou expirado.");
     } finally {
       setVerificationBusy(false);
+      setVerificationAction(null);
     }
   };
 
+  // If the user comes back with the browser "back" button (page restored from bfcache), re-enable Google.
+  useEffect(() => {
+    const handlePageShow = () => setGoogleRedirecting(false);
+    window.addEventListener("pageshow", handlePageShow);
+    return () => window.removeEventListener("pageshow", handlePageShow);
+  }, []);
+
   const handleGoogleLogin = () => {
-    if (isBusy) return;
+    if (isBusy || googleRedirecting) return;
     if (typeof window !== "undefined") {
+      setGoogleRedirecting(true);
       window.sessionStorage.setItem("google_auth_redirect", redirectTo);
       window.location.href = `${BACKEND_PUBLIC_URL}/oauth2/authorization/google`;
     }
@@ -438,17 +454,21 @@ function LoginPageContent() {
                           type="button"
                           onClick={handleConfirmVerification}
                           disabled={verificationBusy}
-                          className="rounded-2xl bg-[#E8431A] px-4 py-3 text-sm font-black text-white disabled:opacity-60"
+                          aria-busy={verificationAction === "confirm"}
+                          className="inline-flex items-center justify-center gap-2 rounded-2xl bg-[#E8431A] px-4 py-3 text-sm font-black text-white disabled:opacity-60"
                         >
-                          {verificationBusy ? "A confirmar..." : "Confirmar"}
+                          {verificationAction === "confirm" ? <span aria-hidden="true" className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white border-t-transparent" /> : null}
+                          {verificationAction === "confirm" ? "A confirmar..." : "Confirmar"}
                         </button>
                         <button
                           type="button"
                           onClick={handleResendVerification}
                           disabled={verificationBusy}
-                          className="rounded-2xl border border-[#F1D4CB] px-4 py-3 text-sm font-black text-[#C93812] disabled:opacity-60"
+                          aria-busy={verificationAction === "resend"}
+                          className="inline-flex items-center justify-center gap-2 rounded-2xl border border-[#F1D4CB] px-4 py-3 text-sm font-black text-[#C93812] disabled:opacity-60"
                         >
-                          Reenviar codigo
+                          {verificationAction === "resend" ? <span aria-hidden="true" className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-[#C93812] border-t-transparent" /> : null}
+                          {verificationAction === "resend" ? "A reenviar..." : "Reenviar codigo"}
                         </button>
                       </div>
                     </div>
@@ -546,6 +566,7 @@ function LoginPageContent() {
 
                   <button
                     type="submit"
+                    aria-busy={isLoginLoading}
                     disabled={isLoginLoading}
                     className="mt-2 inline-flex w-full items-center justify-center rounded-2xl bg-[#E8431A] px-5 py-3.5 text-sm font-bold text-white transition hover:bg-[#CC3315] disabled:cursor-not-allowed disabled:bg-[#F4A691]"
                   >
@@ -563,11 +584,12 @@ function LoginPageContent() {
                 <button
                   type="button"
                   onClick={handleGoogleLogin}
-                  disabled={isBusy}
+                  disabled={isBusy || googleRedirecting}
+                  aria-busy={googleRedirecting}
                   className="inline-flex w-full items-center justify-center gap-3 rounded-2xl border border-[#E8DAD4] bg-white px-5 py-3.5 text-sm font-bold text-[#2E241F] transition hover:border-[#E8431A] hover:text-[#E8431A]"
                 >
-                  <GoogleIcon />
-                  Continuar com Google
+                  {googleRedirecting ? <span aria-hidden="true" className="h-4 w-4 animate-spin rounded-full border-2 border-[#E8431A] border-t-transparent" /> : <GoogleIcon />}
+                  {googleRedirecting ? "A abrir o Google..." : "Continuar com Google"}
                 </button>
               </div>
             ) : (
@@ -707,6 +729,7 @@ function LoginPageContent() {
 
                   <button
                     type="submit"
+                    aria-busy={isRegisterLoading}
                     disabled={isRegisterLoading}
                     className="mt-2 inline-flex w-full items-center justify-center rounded-2xl bg-[#E8431A] px-5 py-3.5 text-sm font-bold text-white transition hover:bg-[#CC3315] disabled:cursor-not-allowed disabled:bg-[#F4A691]"
                   >

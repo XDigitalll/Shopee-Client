@@ -597,6 +597,7 @@ export default function CheckoutPage() {
                     <button
                       type="button"
                       onClick={() => void handleSaveProfileName()}
+                      aria-busy={isSavingProfileName}
                       disabled={isSavingProfileName || paymentNameNeedsAttention}
                       className="rounded-2xl px-4 py-2.5 text-sm font-black text-white"
                       style={{ background: isSavingProfileName || paymentNameNeedsAttention ? "#FDB8A7" : RED }}
@@ -1014,7 +1015,7 @@ export default function CheckoutPage() {
                     Remover
                   </button>
                 ) : (
-                  <button type="button" onClick={() => void applyCoupon()} disabled={isApplyingCoupon || !couponCode.trim() || isLoading} className="w-full rounded-2xl px-4 py-3 text-sm font-bold text-white sm:w-auto" style={{ background: isApplyingCoupon || !couponCode.trim() || isLoading ? "#FDB8A7" : RED }}>
+                  <button type="button" onClick={() => void applyCoupon()} aria-busy={isApplyingCoupon} disabled={isApplyingCoupon || !couponCode.trim() || isLoading} className="w-full rounded-2xl px-4 py-3 text-sm font-bold text-white sm:w-auto" style={{ background: isApplyingCoupon || !couponCode.trim() || isLoading ? "#FDB8A7" : RED }}>
                     {isApplyingCoupon ? "A aplicar..." : "Aplicar"}
                   </button>
                 )}
@@ -1048,7 +1049,7 @@ export default function CheckoutPage() {
             ) : null}
 
             <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-              <button type="submit" disabled={isSubmitting || isLoading || !checkoutItems.length || paymentNameNeedsAttention} className="w-full rounded-2xl px-5 py-3.5 text-sm font-black text-white transition sm:w-auto" style={{ background: isSubmitting || isLoading || !checkoutItems.length || paymentNameNeedsAttention ? "#FDB8A7" : RED, fontFamily: "'Sora', sans-serif" }}>
+              <button type="submit" aria-busy={isSubmitting} disabled={isSubmitting || isLoading || !checkoutItems.length || paymentNameNeedsAttention} className="w-full rounded-2xl px-5 py-3.5 text-sm font-black text-white transition sm:w-auto" style={{ background: isSubmitting || isLoading || !checkoutItems.length || paymentNameNeedsAttention ? "#FDB8A7" : RED, fontFamily: "'Sora', sans-serif" }}>
                 {isSubmitting ? "A preparar pagamento..." : localItems.length > 0 ? "Confirmar e pagar" : "Criar proposta"}
               </button>
               <Link href="/cart" className="w-full rounded-2xl border px-5 py-3.5 text-center text-sm font-bold transition sm:w-auto" style={{ borderColor: "#F2D4CC", color: RED, background: "white" }}>Voltar ao carrinho</Link>

@@ -345,6 +345,8 @@ export default function ProductDetailPage({ source = "store" }: { source?: "stor
   const [feedback, setFeedback] = useState<{ type: "success" | "error" | "info"; msg: string } | null>(null);
   const [loading, setLoading] = useState(true);
   const [busyAction, setBusyAction] = useState<"add" | "buy" | null>(null);
+  // UI only: which related product is being added, so only that card shows progress.
+  const [pendingRelatedId, setPendingRelatedId] = useState<number | null>(null);
   const [wishlist, setWishlist] = useState(false);
   const [lightbox, setLightbox] = useState(false);
   const [imgFading, setImgFading] = useState(false);
@@ -1038,10 +1040,10 @@ export default function ProductDetailPage({ source = "store" }: { source?: "stor
 
             {/* CTAs */}
             <div className={`hidden gap-3 lg:grid ${isExternalProduct ? "lg:grid-cols-1" : "lg:grid-cols-2"}`}>
-              {!isExternalProduct && <button type="button" onClick={() => void addToCart(product.id, "add")} disabled={busyAction !== null || !canUseCta} className="rounded-2xl border px-5 py-3.5 text-sm font-black transition" style={{ borderColor: canUseCta ? RED : "#E5E7EB", color: canUseCta ? RED : "#9CA3AF", background: canUseCta ? "white" : "#F9FAFB" }}>
+              {!isExternalProduct && <button type="button" onClick={() => void addToCart(product.id, "add")} aria-busy={busyAction === "add"} disabled={busyAction !== null || !canUseCta} className="rounded-2xl border px-5 py-3.5 text-sm font-black transition" style={{ borderColor: canUseCta ? RED : "#E5E7EB", color: canUseCta ? RED : "#9CA3AF", background: canUseCta ? "white" : "#F9FAFB" }}>
                 {busyAction === "add" ? "A adicionar..." : !isReady ? "A preparar..." : canAdd ? "Adicionar ao carrinho" : "Sem stock"}
               </button>}
-              <button type="button" onClick={() => void addToCart(product.id, "buy")} disabled={busyAction !== null || !canUseCta} className="rounded-2xl px-5 py-3.5 text-sm font-black text-white shadow-md transition hover:opacity-90" style={{ background: canUseCta ? RED : "#9CA3AF" }}>
+              <button type="button" onClick={() => void addToCart(product.id, "buy")} disabled={busyAction !== null || !canUseCta} aria-busy={busyAction === "buy"} className="rounded-2xl px-5 py-3.5 text-sm font-black text-white shadow-md transition hover:opacity-90" style={{ background: canUseCta ? RED : "#9CA3AF" }}>
                 {isExternalProduct ? busyAction === "buy" ? (quoteRequired ? "A solicitar cotação..." : "A preparar encomenda...") : (quoteRequired ? "Solicitar cotação" : "Encomendar agora") : busyAction === "buy" ? "A processar..." : canAdd ? "Comprar agora" : "Indisponível"}
               </button>
             </div>
@@ -1295,8 +1297,20 @@ export default function ProductDetailPage({ source = "store" }: { source?: "stor
                         <p className="text-sm font-black" style={{ color: RED }}>{formatMoney(itemPrice)}</p>
                         {itemOriginal > itemPrice && <p className="text-xs line-through" style={{ color: "#9CA3AF" }}>{formatMoney(itemOriginal)}</p>}
                       </div>
-                      <button type="button" onClick={() => source === "catalog" ? router.push(itemHref) : void addToCart(item.id, "add", undefined, 1)} disabled={source !== "catalog" && (!isReady || busyAction !== null)} className="w-full rounded-xl py-2 text-xs font-black text-white transition hover:opacity-90 disabled:opacity-60" style={{ background: source === "catalog" || isReady ? RED : "#9CA3AF" }}>
-                        {source === "catalog" ? "Ver produto" : !isReady ? "A preparar..." : "Adicionar"}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (source === "catalog") { router.push(itemHref); return; }
+                          setPendingRelatedId(item.id);
+                          void addToCart(item.id, "add", undefined, 1).finally(() => setPendingRelatedId(null));
+                        }}
+                        disabled={source !== "catalog" && (!isReady || busyAction !== null)}
+                        aria-busy={source !== "catalog" && (!isReady || pendingRelatedId === item.id)}
+                        className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-black text-white transition hover:opacity-90 disabled:opacity-60"
+                        style={{ background: source === "catalog" || isReady ? RED : "#9CA3AF" }}
+                      >
+                        {source !== "catalog" && pendingRelatedId === item.id ? <span aria-hidden="true" className="h-3 w-3 animate-spin rounded-full border-2 border-white border-t-transparent" /> : null}
+                        {source === "catalog" ? "Ver produto" : !isReady ? "A preparar..." : pendingRelatedId === item.id ? "A adicionar..." : "Adicionar"}
                       </button>
                     </div>
                   </article>
@@ -1315,7 +1329,7 @@ export default function ProductDetailPage({ source = "store" }: { source?: "stor
             <p className="text-base font-black" style={{ color: RED }}>{quoteRequired ? "Preço sob consulta" : formatMoney(price)}</p>
           </div>
           {!isExternalProduct && <button type="button" onClick={() => void addToCart(product.id, "add")} disabled={busyAction !== null || !canUseCta} className="flex-none rounded-xl border px-4 py-2.5 text-sm font-black transition" style={{ borderColor: canUseCta ? RED : "#E5E7EB", color: canUseCta ? RED : "#9CA3AF" }}>{busyAction === "add" || !isReady ? "..." : "Carrinho"}</button>}
-          <button type="button" onClick={() => void addToCart(product.id, "buy")} disabled={busyAction !== null || !canUseCta} className="flex-none rounded-xl px-5 py-2.5 text-sm font-black text-white shadow transition hover:opacity-90" style={{ background: canUseCta ? RED : "#9CA3AF" }}>
+          <button type="button" onClick={() => void addToCart(product.id, "buy")} disabled={busyAction !== null || !canUseCta} aria-busy={busyAction === "buy"} className="flex-none rounded-xl px-5 py-2.5 text-sm font-black text-white shadow transition hover:opacity-90" style={{ background: canUseCta ? RED : "#9CA3AF" }}>
             {isExternalProduct ? busyAction === "buy" ? (quoteRequired ? "A solicitar..." : "A preparar encomenda...") : (quoteRequired ? "Solicitar cotação" : "Encomendar agora") : busyAction === "buy" || !isReady ? "..." : "Comprar"}
           </button>
         </div>

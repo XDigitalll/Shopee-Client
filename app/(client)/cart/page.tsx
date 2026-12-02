@@ -201,7 +201,7 @@ export default function CartPage() {
               </div>
               <div className="inline-flex items-center gap-3 rounded-full px-4 py-2" style={{ background: "#FFF4EF" }}>
                 <label className="inline-flex items-center gap-2 text-sm font-medium" style={{ color: "#1A1410" }}><input type="checkbox" checked={allSelected} onChange={() => setSelectedIds(allSelected ? [] : (cart?.items || []).map((item) => item.itemId))} style={{ accentColor: RED }} />Seleccionar todos</label>
-                <button type="button" onClick={() => setConfirmRemoveSelected(true)} disabled={!selectedItems.length || isRemovingSelected} className="rounded-full px-3 py-1.5 text-sm font-semibold transition" style={{ background: RED_PALE, color: !selectedItems.length || isRemovingSelected ? "#D1D5DB" : "#B42318", cursor: !selectedItems.length || isRemovingSelected ? "not-allowed" : "pointer" }}>{isRemovingSelected ? "A remover..." : "Remover seleccionados"}</button>
+                <button type="button" onClick={() => setConfirmRemoveSelected(true)} aria-busy={isRemovingSelected} disabled={!selectedItems.length || isRemovingSelected} className="rounded-full px-3 py-1.5 text-sm font-semibold transition" style={{ background: RED_PALE, color: !selectedItems.length || isRemovingSelected ? "#D1D5DB" : "#B42318", cursor: !selectedItems.length || isRemovingSelected ? "not-allowed" : "pointer" }}>{isRemovingSelected ? "A remover..." : "Remover seleccionados"}</button>
               </div>
             </div>
           </div>
@@ -278,9 +278,16 @@ export default function CartPage() {
                         </div>
 
                         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                          <div className="inline-flex items-center gap-2 rounded-full border px-2 py-2" style={{ borderColor: "#F2D4CC" }}>
+                          <div className="inline-flex items-center gap-2 rounded-full border px-2 py-2" style={{ borderColor: "#F2D4CC" }} aria-busy={isBusy}>
                             <button type="button" onClick={() => void updateQuantity(item, item.quantity - 1)} disabled={isBusy || item.quantity <= 1} className="flex h-9 w-9 items-center justify-center rounded-full border transition" style={{ borderColor: "#F2D4CC", color: isBusy || item.quantity <= 1 ? "#D1D5DB" : RED }}><MinusIcon /></button>
-                            <span className="min-w-8 text-center text-base font-black" style={{ color: "#1A1410", fontFamily: "'Sora', sans-serif" }}>{item.quantity}</span>
+                            <span className="inline-flex h-6 min-w-8 items-center justify-center text-center text-base font-black" style={{ color: "#1A1410", fontFamily: "'Sora', sans-serif" }}>
+                              {isBusy ? (
+                                <>
+                                  <span aria-hidden="true" className="h-4 w-4 animate-spin rounded-full border-2 border-[#E8431A] border-t-transparent" />
+                                  <span className="sr-only">A atualizar quantidade</span>
+                                </>
+                              ) : item.quantity}
+                            </span>
                             <button type="button" onClick={() => void updateQuantity(item, item.quantity + 1)} disabled={isBusy} className="flex h-9 w-9 items-center justify-center rounded-full border transition" style={{ borderColor: "#F2D4CC", color: isBusy ? "#D1D5DB" : RED }}><PlusIcon /></button>
                           </div>
 

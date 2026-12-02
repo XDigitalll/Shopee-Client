@@ -197,6 +197,7 @@ function ChangePasswordPageContent() {
         <div className="mt-2 flex flex-wrap gap-3">
           <button
             type="submit"
+            aria-busy={saving}
             disabled={loading || saving || !verificationOk}
             className="rounded-2xl px-4 py-2.5 text-sm font-black text-white transition hover:opacity-90 disabled:opacity-60"
             style={{ background: RED }}

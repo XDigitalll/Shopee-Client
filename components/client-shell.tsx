@@ -290,7 +290,7 @@ export function ClientShell({ children, fullWidth = false }: { children: ReactNo
                 <Link
                   key={item.href}
                   href={item.href === "/orders" && attentionCount > 0 ? ordersAttentionHref : item.href}
-                  className="rounded-full px-3 py-1.5 text-[13px] font-semibold transition xl:px-4 xl:py-2 xl:text-sm"
+                  className="press rounded-full px-3 py-1.5 text-[13px] font-semibold transition xl:px-4 xl:py-2 xl:text-sm"
                   style={{
                     background: isActive ? "white" : "transparent",
                     color: isActive ? RED : "rgba(255,255,255,0.92)",
@@ -314,7 +314,7 @@ export function ClientShell({ children, fullWidth = false }: { children: ReactNo
               <div className="h-10 w-32 rounded-full animate-pulse" style={{ background: "rgba(255,255,255,0.2)" }} />
             ) : token ? (
               <>
-                <Link href="/cart" className="relative inline-flex h-10 w-10 items-center justify-center rounded-full bg-white/16 text-white transition hover:bg-white/24" aria-label="Carrinho">
+                <Link href="/cart" className="press relative inline-flex h-10 w-10 items-center justify-center rounded-full bg-white/16 text-white transition hover:bg-white/24" aria-label="Carrinho">
                   <CartIcon />
                   {cartCount > 0 ? (
                     <span className="absolute -right-1 -top-1 min-w-5 rounded-full bg-white px-1.5 text-center text-[10px] font-black" style={{ color: RED, fontFamily: "'Sora', sans-serif" }}>{cartCount}</span>
@@ -323,7 +323,7 @@ export function ClientShell({ children, fullWidth = false }: { children: ReactNo
                 {hasProfileWarning && (
                   <Link
                     href="/profile?focus=pending"
-                    className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold transition hover:opacity-90"
+                    className="press flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold transition hover:opacity-90"
                     style={{ background: "rgba(255,255,255,0.18)", color: "white" }}
                     title="Perfil incompleto"
                   >
@@ -334,7 +334,7 @@ export function ClientShell({ children, fullWidth = false }: { children: ReactNo
                 {hasRealEmail && !emailVerified ? (
                   <Link
                     href="/profile?focus=verification"
-                    className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold transition hover:opacity-90"
+                    className="press flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold transition hover:opacity-90"
                     style={{ background: "#FFF7E8", color: "#7C2D12" }}
                     title="Email não verificado"
                   >
@@ -342,7 +342,7 @@ export function ClientShell({ children, fullWidth = false }: { children: ReactNo
                   </Link>
                 ) : null}
                 <div className="flex items-center gap-2 rounded-full bg-white/14 px-2 py-1 text-white">
-                  <Link href="/profile" className="flex items-center gap-2 rounded-full transition hover:bg-white/10">
+                  <Link href="/profile" className="press flex items-center gap-2 rounded-full transition hover:bg-white/10">
                     <span className="relative inline-flex">
                       {userAvatarUrl && !avatarFailed ? (
                         <img
@@ -367,7 +367,7 @@ export function ClientShell({ children, fullWidth = false }: { children: ReactNo
             ) : (
               <Link
                 href="/login"
-                className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-sm font-bold shadow-sm transition hover:bg-white/90"
+                className="press inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-sm font-bold shadow-sm transition hover:bg-white/90"
                 style={{ color: RED }}
               >
                 Entrar
@@ -375,7 +375,7 @@ export function ClientShell({ children, fullWidth = false }: { children: ReactNo
             )}
           </div>
 
-          <Link href="/cart" className="relative ml-auto inline-flex h-10 w-10 items-center justify-center rounded-full bg-white/16 text-white transition hover:bg-white/24 sm:hidden" aria-label="Carrinho">
+          <Link href="/cart" className="press relative ml-auto inline-flex h-10 w-10 items-center justify-center rounded-full bg-white/16 text-white transition hover:bg-white/24 sm:hidden" aria-label="Carrinho">
             <CartIcon />
             {cartCount > 0 ? (
               <span className="absolute -right-1 -top-1 min-w-5 rounded-full bg-white px-1.5 text-center text-[10px] font-black" style={{ color: RED, fontFamily: "'Sora', sans-serif" }}>{cartCount}</span>
@@ -395,7 +395,7 @@ export function ClientShell({ children, fullWidth = false }: { children: ReactNo
                 <Link
                   href="/profile?focus=verification"
                   onClick={() => setMenuOpen(false)}
-                  className="inline-flex min-h-9 min-w-[132px] flex-1 items-center justify-center rounded-full px-3 py-2 text-center text-[12px] font-black leading-tight shadow-sm"
+                  className="press inline-flex min-h-9 min-w-[132px] flex-1 items-center justify-center rounded-full px-3 py-2 text-center text-[12px] font-black leading-tight shadow-sm"
                   style={{ background: "#FFF7E8", color: "#7C2D12" }}
                 >
                   <span className="mr-1.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-[10px] font-black" style={{ background: "#FED7AA", color: "#7C2D12" }}>!</span>
@@ -406,7 +406,7 @@ export function ClientShell({ children, fullWidth = false }: { children: ReactNo
                 <Link
                   href="/profile?focus=pending"
                   onClick={() => setMenuOpen(false)}
-                  className="inline-flex min-h-9 min-w-[132px] flex-1 items-center justify-center rounded-full px-3 py-2 text-center text-[12px] font-black leading-tight text-white shadow-sm"
+                  className="press inline-flex min-h-9 min-w-[132px] flex-1 items-center justify-center rounded-full px-3 py-2 text-center text-[12px] font-black leading-tight text-white shadow-sm"
                   style={{ background: "rgba(255,255,255,0.18)" }}
                 >
                   <span className="mr-1.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-white text-[10px] font-black" style={{ color: RED }}>!</span>
@@ -425,7 +425,7 @@ export function ClientShell({ children, fullWidth = false }: { children: ReactNo
               ) : token ? (
                 <>
                   <div className="flex items-center justify-between rounded-2xl bg-white/10 px-3 py-3 text-white">
-                    <Link href="/profile" onClick={() => setMenuOpen(false)} className="flex flex-1 items-center justify-between gap-3">
+                    <Link href="/profile" onClick={() => setMenuOpen(false)} className="press flex flex-1 items-center justify-between gap-3">
                       <div>
                         <p className="text-xs text-white/75">Conta</p>
                         <p className="text-sm font-bold">{userLabel}</p>
@@ -438,21 +438,21 @@ export function ClientShell({ children, fullWidth = false }: { children: ReactNo
                       )}
                     </Link>
                   </div>
-                  <Link href="/profile" onClick={() => setMenuOpen(false)} className="flex items-center justify-between rounded-2xl px-3 py-3 text-sm font-semibold text-white/90 hover:bg-white/10">
+                  <Link href="/profile" onClick={() => setMenuOpen(false)} className="press flex items-center justify-between rounded-2xl px-3 py-3 text-sm font-semibold text-white/90 hover:bg-white/10">
                     Meu perfil
                   </Link>
-                  <Link href="/cart" onClick={() => setMenuOpen(false)} className="flex items-center justify-between rounded-2xl px-3 py-3 text-sm font-semibold text-white/90 hover:bg-white/10">
+                  <Link href="/cart" onClick={() => setMenuOpen(false)} className="press flex items-center justify-between rounded-2xl px-3 py-3 text-sm font-semibold text-white/90 hover:bg-white/10">
                     Carrinho
                     {cartCount > 0 ? <span className="rounded-full bg-white px-2 py-0.5 text-xs font-black" style={{ color: RED }}>{cartCount}</span> : null}
                   </Link>
                 </>
               ) : (
-                <Link href="/login" onClick={() => setMenuOpen(false)} className="flex w-full items-center justify-center rounded-2xl bg-white py-3 text-sm font-bold" style={{ color: RED }}>
+                <Link href="/login" onClick={() => setMenuOpen(false)} className="press flex w-full items-center justify-center rounded-2xl bg-white py-3 text-sm font-bold" style={{ color: RED }}>
                   Entrar / Registar
                 </Link>
               )}
               {navItems.map((item) => (
-                <Link key={item.href} href={item.href === "/orders" && attentionCount > 0 ? ordersAttentionHref : item.href} onClick={() => setMenuOpen(false)} className="flex items-center justify-between rounded-2xl px-3 py-3 text-sm font-semibold text-white/90 hover:bg-white/10">
+                <Link key={item.href} href={item.href === "/orders" && attentionCount > 0 ? ordersAttentionHref : item.href} onClick={() => setMenuOpen(false)} className="press flex items-center justify-between rounded-2xl px-3 py-3 text-sm font-semibold text-white/90 hover:bg-white/10">
                   {item.label}
                   {item.href === "/orders" && attentionCount > 0 ? <NotificationBadge count={attentionCount} tone="light" /> : null}
                 </Link>
@@ -475,7 +475,7 @@ export function ClientShell({ children, fullWidth = false }: { children: ReactNo
   <div className="mx-auto grid h-[62px] max-w-md grid-cols-5 items-center px-2">
     <Link
       href="/"
-      className={`flex flex-col items-center gap-0.5 text-[9px] font-semibold ${
+      className={`press flex flex-col items-center gap-0.5 text-[9px] font-semibold ${
         pathname === "/" ? "text-[#E8431A]" : "text-gray-700"
       }`}
     >
@@ -487,7 +487,7 @@ export function ClientShell({ children, fullWidth = false }: { children: ReactNo
 
     <Link
       href="/#produtos"
-      className="flex flex-col items-center gap-0.5 text-[9px] font-semibold text-gray-700"
+      className="press flex flex-col items-center gap-0.5 text-[9px] font-semibold text-gray-700"
     >
       <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
         <circle cx="10.8" cy="10.8" r="6.8" />
@@ -498,7 +498,7 @@ export function ClientShell({ children, fullWidth = false }: { children: ReactNo
 
     <Link
       href="/orders/external/new"
-      className="flex flex-col items-center justify-center gap-0.5"
+      className="press flex flex-col items-center justify-center gap-0.5"
     >
       <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#E8431A] text-white shadow-md shadow-orange-200/60">
         <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -511,7 +511,7 @@ export function ClientShell({ children, fullWidth = false }: { children: ReactNo
 
     <Link
       href={ordersAttentionHref}
-      className={`relative flex flex-col items-center gap-0.5 text-[9px] font-semibold ${
+      className={`press relative flex flex-col items-center gap-0.5 text-[9px] font-semibold ${
         pathname.startsWith("/orders") ? "text-[#E8431A]" : "text-gray-700"
       }`}
     >
@@ -529,7 +529,7 @@ export function ClientShell({ children, fullWidth = false }: { children: ReactNo
 
     <Link
       href="/profile"
-      className={`flex flex-col items-center gap-0.5 text-[9px] font-semibold ${
+      className={`press flex flex-col items-center gap-0.5 text-[9px] font-semibold ${
         pathname.startsWith("/profile") ? "text-[#E8431A]" : "text-gray-700"
       }`}
     >

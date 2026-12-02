@@ -99,6 +99,6 @@ export default function PerfumePromotionPage() {
       })}
     </section>
     {error && <p className="mt-6 rounded-xl bg-red-50 p-4 text-sm font-semibold text-red-700">{error}</p>}
-    <div className="sticky bottom-4 mt-8 rounded-2xl border border-slate-200 bg-white/95 p-4 shadow-xl backdrop-blur"><button type="button" disabled={busy || total !== promotion.choiceQuantity} onClick={order} className="w-full rounded-xl bg-[#ee3f18] px-6 py-4 font-black text-white disabled:cursor-not-allowed disabled:opacity-45">{busy ? "A preparar encomenda..." : total === promotion.choiceQuantity ? "Encomendar agora" : `Seleciona ${promotion.choiceQuantity - total} perfume(s)`}</button></div>
+    <div className="sticky bottom-4 mt-8 rounded-2xl border border-slate-200 bg-white/95 p-4 shadow-xl backdrop-blur"><button type="button" aria-busy={busy} disabled={busy || total !== promotion.choiceQuantity} onClick={order} className="w-full rounded-xl bg-[#ee3f18] px-6 py-4 font-black text-white disabled:cursor-not-allowed disabled:opacity-45">{busy ? "A preparar encomenda..." : total === promotion.choiceQuantity ? "Encomendar agora" : `Seleciona ${promotion.choiceQuantity - total} perfume(s)`}</button></div>
   </main>;
 }

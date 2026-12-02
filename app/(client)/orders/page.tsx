@@ -1002,7 +1002,7 @@ export default function OrdersPage() {
               </label>
             ))}
             <div className="flex flex-wrap gap-3">
-              <button type="button" onClick={() => void selectDeliveryAddress(order)} disabled={busyOrderId === order.id} className="rounded-2xl px-4 py-2.5 text-sm font-black text-white" style={{ background: RED }}>
+              <button type="button" onClick={() => void selectDeliveryAddress(order)} aria-busy={busyOrderId === order.id} disabled={busyOrderId === order.id} className="rounded-2xl px-4 py-2.5 text-sm font-black text-white" style={{ background: RED }}>
                 {busyOrderId === order.id ? "A guardar..." : "Usar esta morada"}
               </button>
               <button type="button" onClick={() => setAddressCreateOrderId(order.id)} className="rounded-2xl border px-4 py-2.5 text-sm font-black" style={{ borderColor: "#DDD6FE", color: "#5B21B6" }}>
@@ -1049,6 +1049,7 @@ export default function OrdersPage() {
                   <button
                     type="button"
                     onClick={() => applyCurrentLocationForAddress(order)}
+                    aria-busy={locatingOrderId === order.id}
                     disabled={locatingOrderId === order.id}
                     className="rounded-2xl border px-4 py-3 text-sm font-black disabled:opacity-60"
                     style={{ borderColor: "#DDD6FE", color: "#5B21B6", background: "#F5F3FF" }}
@@ -1067,7 +1068,7 @@ export default function OrdersPage() {
               Guardar no perfil
             </label>
             <div className="mt-4 flex flex-wrap gap-3">
-              <button type="button" onClick={() => void createDeliveryAddress(order)} disabled={busyOrderId === order.id} className="rounded-2xl px-4 py-2.5 text-sm font-black text-white" style={{ background: RED }}>
+              <button type="button" onClick={() => void createDeliveryAddress(order)} aria-busy={busyOrderId === order.id} disabled={busyOrderId === order.id} className="rounded-2xl px-4 py-2.5 text-sm font-black text-white" style={{ background: RED }}>
                 {busyOrderId === order.id ? "A guardar..." : "Guardar morada do pedido"}
               </button>
               {addresses.length ? (
@@ -1418,6 +1419,7 @@ export default function OrdersPage() {
                 <button
                   type="button"
                   onClick={() => void submitClarificationAnswer(order)}
+                  aria-busy={busyOrderId === order.id}
                   disabled={busyOrderId === order.id}
                   className="rounded-2xl px-4 py-2.5 text-sm font-black text-white disabled:opacity-60"
                   style={{ background: RED }}
@@ -1584,6 +1586,7 @@ export default function OrdersPage() {
                 <button
                   type="button"
                   onClick={() => void saveExternalEdit(order)}
+                  aria-busy={busyOrderId === order.id}
                   disabled={busyOrderId === order.id}
                   className="rounded-2xl px-4 py-2.5 text-sm font-black text-white disabled:opacity-60"
                   style={{ background: RED }}
@@ -1641,7 +1644,7 @@ export default function OrdersPage() {
             </div>
             <div className="mt-4 flex flex-wrap gap-3">
               <Link href={`/orders/${order.id}/quote`} onClick={() => void markOrderUpdatesSeen(order.id)} className="rounded-2xl px-4 py-2.5 text-sm font-black text-white" style={{ background: RED }}>{order.nextActionLabel || "Ver cotação"}</Link>
-              <button type="button" onClick={() => setConfirmAction({ kind: "cancel", orderId: order.id })} disabled={busyOrderId === order.id} className="rounded-2xl px-4 py-2.5 text-sm font-bold" style={{ background: "#FCEBEB", color: "#B42318" }}>
+              <button type="button" onClick={() => setConfirmAction({ kind: "cancel", orderId: order.id })} aria-busy={busyOrderId === order.id} disabled={busyOrderId === order.id} className="rounded-2xl px-4 py-2.5 text-sm font-bold" style={{ background: "#FCEBEB", color: "#B42318" }}>
                 {busyOrderId === order.id ? "A recusar..." : "Recusar"}
               </button>
             </div>
@@ -1961,6 +1964,7 @@ export default function OrdersPage() {
               <button
                 type="button"
                 onClick={() => setConfirmAction({ kind: "received", orderId: order.id })}
+                aria-busy={busyOrderId === order.id}
                 disabled={busyOrderId === order.id}
                 className="rounded-2xl px-4 py-2.5 text-sm font-black text-white"
                 style={{ background: busyOrderId === order.id ? "#FDB8A7" : RED }}
@@ -1974,6 +1978,7 @@ export default function OrdersPage() {
               <button
                 type="button"
                 onClick={() => openCancelOrderDialog(order.id)}
+                aria-busy={busyOrderId === order.id}
                 disabled={busyOrderId === order.id}
                 className="rounded-2xl border px-4 py-2.5 text-sm font-bold"
                 style={{ borderColor: "#FCA5A5", color: "#B91C1C", background: "#FEF2F2" }}
@@ -2166,6 +2171,7 @@ export default function OrdersPage() {
                   }
                   void handleCancel(confirmAction.orderId, cleanReason).then(closeConfirmAction);
                 }}
+                aria-busy={busyOrderId === confirmAction.orderId}
                 disabled={busyOrderId === confirmAction.orderId}
                 className="rounded-2xl px-5 py-3 text-sm font-black text-white"
                 style={{ background: busyOrderId === confirmAction.orderId ? "#FDB8A7" : RED }}

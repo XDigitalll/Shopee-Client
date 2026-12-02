@@ -175,6 +175,7 @@ export default function CompleteAccountProfilePage() {
 
             <button
               type="submit"
+              aria-busy={saving}
               disabled={saving}
               className="mt-2 w-full rounded-2xl py-3 text-sm font-black text-white transition hover:opacity-90 disabled:opacity-60"
               style={{ background: RED }}

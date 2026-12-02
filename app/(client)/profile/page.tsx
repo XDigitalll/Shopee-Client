@@ -175,6 +175,7 @@ function CameraAvatar({
         type="button"
         onClick={onTrigger}
         disabled={uploading}
+        aria-busy={uploading}
         className="absolute bottom-1 right-1 flex h-8 w-8 items-center justify-center rounded-full border-2 text-white shadow-sm transition hover:opacity-80 disabled:opacity-50"
         style={{ borderColor: "#FFF8F5", background: RED_DARK }}
         aria-label="Alterar foto de perfil"
@@ -1143,6 +1144,7 @@ export default function ProfilePage() {
                 <button
                   type="button"
                   onClick={() => (isEditingPersonal ? void handleSavePersonal() : setIsEditingPersonal(true))}
+                  aria-busy={isSavingPersonal}
                   disabled={isSavingPersonal}
                   className="rounded-2xl px-4 py-2.5 text-sm font-black text-white transition hover:opacity-90 disabled:opacity-60"
                   style={{ background: RED }}
@@ -1344,6 +1346,7 @@ export default function ProfilePage() {
               <button
                 type="button"
                 onClick={() => (isEditingPersonal ? void handleSavePersonal() : setIsEditingPersonal(true))}
+                aria-busy={isSavingPersonal}
                 disabled={isSavingPersonal}
                 className="rounded-2xl px-4 py-3 text-sm font-black text-white transition hover:opacity-90 disabled:opacity-60"
                 style={{ background: RED }}
@@ -1523,7 +1526,7 @@ export default function ProfilePage() {
                 </label>
 
                 <div className="mt-5 flex flex-wrap gap-3">
-                  <button type="button" onClick={handleSubmitAddress} disabled={savingAddress} className="rounded-2xl px-4 py-2.5 text-sm font-black text-white" style={{ background: RED }}>
+                  <button type="button" onClick={handleSubmitAddress} aria-busy={savingAddress} disabled={savingAddress} className="rounded-2xl px-4 py-2.5 text-sm font-black text-white" style={{ background: RED }}>
                     {savingAddress ? "A guardar..." : addressForm.id ? "Guardar morada" : "Adicionar morada"}
                   </button>
                   <button
@@ -1593,6 +1596,7 @@ export default function ProfilePage() {
                       <button
                         type="button"
                         onClick={handleAccountVerificationAction}
+                        aria-busy={verifySending && verifyChannel === "EMAIL"}
                         disabled={verifySending || verifyCooldown > 0 || (verifySent && verifyChannel === "EMAIL")}
                         className="w-full rounded-2xl px-4 py-2.5 text-sm font-black text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-55 sm:w-auto"
                         style={{ background: RED }}
@@ -1667,6 +1671,7 @@ export default function ProfilePage() {
                       <button
                         type="button"
                         onClick={handleConfirmVerifyCode}
+                        aria-busy={verifyConfirming}
                         disabled={verifyConfirming || verifyCode.length < 6}
                         className="rounded-2xl px-4 py-2.5 text-sm font-black text-white transition hover:opacity-90 disabled:opacity-50"
                         style={{ background: RED }}
@@ -1676,6 +1681,7 @@ export default function ProfilePage() {
                       <button
                         type="button"
                         onClick={() => handleSendVerifyCode("PHONE")}
+                        aria-busy={verifySending}
                         disabled={verifySending}
                         className="rounded-2xl border px-4 py-2.5 text-sm font-bold transition hover:opacity-80 disabled:opacity-50"
                         style={{ borderColor: "#F2D4CC", color: RED_DARK }}
@@ -1722,6 +1728,7 @@ export default function ProfilePage() {
                         <button
                           type="button"
                           onClick={() => handleSendVerifyCode("EMAIL")}
+                          aria-busy={verifySending && verifyChannel === "EMAIL"}
                           disabled={verifySending || verifyCooldown > 0 || (verifySent && verifyChannel === "EMAIL")}
                           className="rounded-2xl border px-4 py-2.5 text-sm font-bold transition hover:opacity-80 disabled:opacity-50"
                           style={{ borderColor: "#F2D4CC", color: RED_DARK }}
@@ -1754,6 +1761,7 @@ export default function ProfilePage() {
                           <button
                             type="button"
                             onClick={handleConfirmVerifyCode}
+                            aria-busy={verifyConfirming}
                             disabled={verifyConfirming || verifyCode.length < 6}
                             className="rounded-2xl px-4 py-2.5 text-sm font-black text-white transition hover:opacity-90 disabled:opacity-50"
                             style={{ background: RED }}
@@ -1763,6 +1771,7 @@ export default function ProfilePage() {
                           <button
                             type="button"
                             onClick={() => handleSendVerifyCode("EMAIL")}
+                            aria-busy={verifySending}
                             disabled={verifySending}
                             className="rounded-2xl border px-4 py-2.5 text-sm font-bold transition hover:opacity-80 disabled:opacity-50"
                             style={{ borderColor: "#F2D4CC", color: RED_DARK }}
@@ -1894,6 +1903,7 @@ export default function ProfilePage() {
               <button
                 type="button"
                 onClick={handleConfirmVerifyCode}
+                aria-busy={verifyConfirming}
                 disabled={verifyConfirming || verifyCode.length < 6}
                 className="flex-1 rounded-2xl px-4 py-3 text-sm font-black text-white transition hover:opacity-90 disabled:opacity-50"
                 style={{ background: RED }}
@@ -1903,6 +1913,7 @@ export default function ProfilePage() {
               <button
                 type="button"
                 onClick={() => handleSendVerifyCode(verifyChannel)}
+                aria-busy={verifySending}
                 disabled={verifySending || verifyCooldown > 0}
                 className="rounded-2xl border px-4 py-3 text-sm font-bold transition hover:opacity-80 disabled:opacity-50"
                 style={{ borderColor: "#F2D4CC", color: RED_DARK }}

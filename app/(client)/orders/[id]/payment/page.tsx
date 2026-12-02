@@ -1464,6 +1464,7 @@ export default function OrderPaymentPage() {
                   type="button"
                   onClick={() => void performSync()}
                   disabled={isSyncBusy}
+                  aria-busy={isSyncBusy}
                   className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold"
                   style={{
                     background: isSyncBusy ? "#E5E7EB" : paymentStateStyle.soft,
@@ -1706,6 +1707,7 @@ export default function OrderPaymentPage() {
             <button
               type="button"
               onClick={() => void handleManualPaymentSubmit()}
+              aria-busy={isManualSubmitting}
               disabled={isManualSubmitting || !officialAmount || officialAmount <= 0 || !manualProofFile}
               className="w-full rounded-2xl px-5 py-4 text-base font-black text-white disabled:cursor-not-allowed"
               style={{ background: isManualSubmitting || !officialAmount || officialAmount <= 0 || !manualProofFile ? "#9CA3AF" : GREEN }}
@@ -1919,6 +1921,7 @@ export default function OrderPaymentPage() {
                 type="button"
                 onClick={() => void (isRetryContext && canGenerateRetry ? handlePaySuiteRetry() : handlePaySuitePayment())}
                 disabled={paySuiteButtonDisabled}
+                aria-busy={isPaySuiteBusy}
                 className="w-full rounded-2xl px-5 py-4 text-base font-black text-white"
                 style={{
                   background:
@@ -1955,7 +1958,8 @@ export default function OrderPaymentPage() {
                   type="button"
                   onClick={() => void (isRetryContext && canGenerateRetry ? handlePaySuiteRetry() : handlePaySuitePayment())}
                   disabled={paySuiteButtonDisabled}
-                  className="w-full rounded-2xl px-5 py-3.5 text-sm font-black text-white"
+                  aria-busy={isPaySuiteBusy}
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-2xl px-5 py-3.5 text-sm font-black text-white"
                   style={{
                     background:
                       paySuiteButtonDisabled
@@ -1963,7 +1967,8 @@ export default function OrderPaymentPage() {
                         : GREEN,
                   }}
                 >
-                  {mobilePayButtonLabel}
+                  {isPaySuiteBusy ? <span aria-hidden="true" className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" /> : null}
+                  {isPaySuiteBusy ? "A iniciar pagamento..." : mobilePayButtonLabel}
                 </button>
               </div>
             ) : null}

@@ -1,0 +1,63 @@
+/**
+ * Guards for the global button interaction feedback (hover/pressed/focus/disabled/reduced-motion).
+ * Computed styles were validated in a headless browser; these tests keep the rules in place.
+ */
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { describe, test } from "node:test";
+
+const css = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
+const shell = readFileSync(new URL("../components/client-shell.tsx", import.meta.url), "utf8");
+const base = css.slice(css.indexOf("@layer base {"), css.indexOf("@layer components {"));
+
+describe("global button feedback (app/globals.css)", () => {
+  test("lives in @layer base so component utilities keep priority", () => {
+    assert.ok(base.length > 0, "@layer base block must exist");
+  });
+
+  test("pressed state scales buttons slightly, except components with their own active: classes", () => {
+    assert.match(base, /:not\(:disabled\):not\(\[class\*="active:"\]\):active[\s\S]*?scale: 0\.97/);
+  });
+
+  test("enabled buttons get a pointer cursor (Tailwind v4 preflight does not)", () => {
+    assert.match(base, /:not\(:disabled\),[\s\S]*?cursor: pointer/);
+  });
+
+  test("keyboard focus uses a visible brand ring, white on the orange header", () => {
+    assert.match(base, /:focus-visible \{\s*outline: 2px solid var\(--red\);\s*outline-offset: 2px;/);
+    assert.match(base, /header :where\(button, a, \[role="button"\]\):focus-visible \{\s*outline-color: #ffffff;/);
+  });
+
+  test("disabled buttons: not-allowed cursor, dimmed only when they have no disabled: styling", () => {
+    assert.match(base, /:disabled \{\s*cursor: not-allowed;/);
+    assert.match(base, /:disabled:not\(\[class\*="disabled:"\]\) \{\s*opacity: 0\.55;/);
+  });
+
+  test("busy controls show a progress cursor (no fake success state)", () => {
+    assert.match(base, /\[aria-busy="true"\] \{\s*cursor: progress;/);
+    assert.doesNotMatch(css, /success/i);
+  });
+
+  test("respects prefers-reduced-motion", () => {
+    const rm = css.slice(css.indexOf("@media (prefers-reduced-motion: reduce)"));
+    assert.match(rm, /transition-duration: 0ms !important/);
+    assert.match(rm, /:active \{\s*scale: none !important;/);
+  });
+});
+
+describe("button-like links opt in with .press", () => {
+  test(".press defines a pressed scale", () => {
+    assert.match(css, /\.press:active \{\s*scale: 0\.96;/);
+  });
+
+  test("every bottom-navigation link uses .press", () => {
+    const nav = shell.slice(shell.indexOf('aria-label="Navegação principal mobile"'));
+    const links = nav.match(/<Link[\s\S]*?className=\{?["`][^"`]*/g) || [];
+    assert.equal(links.length, 5);
+    for (const link of links) assert.match(link, /className=\{?["`]press /);
+  });
+
+  test("the logo link is not turned into a pressable control", () => {
+    assert.match(shell, /<Link href="\/" className="flex min-w-0 items-c/);
+  });
+});

@@ -274,7 +274,7 @@ export default function PublicQuotePage() {
                   <div className="grid gap-3">
                     {canDecide ? (
                       <>
-                        <button onClick={acceptQuote} disabled={working !== null} className="rounded-md px-4 py-3 text-sm font-black text-white disabled:opacity-60" style={{ background: RED }}>
+                        <button onClick={acceptQuote} aria-busy={working === "accept"} disabled={working !== null} className="rounded-md px-4 py-3 text-sm font-black text-white disabled:opacity-60" style={{ background: RED }}>
                           {working === "accept" ? "A aceitar..." : "Aceitar cotacao"}
                         </button>
                         <button onClick={() => setRejectOpen(true)} disabled={working !== null} className="rounded-md border border-slate-200 px-4 py-3 text-sm font-black text-slate-800 disabled:opacity-60">
@@ -302,7 +302,7 @@ export default function PublicQuotePage() {
                   <textarea value={rejectReason} onChange={(event) => setRejectReason(event.target.value)} rows={4} className="mt-4 w-full rounded-md border border-slate-200 p-3 text-sm outline-none focus:border-orange-400" placeholder="Motivo opcional" />
                   <div className="mt-4 flex justify-end gap-3">
                     <button onClick={() => setRejectOpen(false)} className="rounded-md border border-slate-200 px-4 py-2 text-sm font-black text-slate-700">Voltar</button>
-                    <button onClick={rejectQuote} disabled={working !== null} className="rounded-md px-4 py-2 text-sm font-black text-white disabled:opacity-60" style={{ background: RED }}>
+                    <button onClick={rejectQuote} aria-busy={working === "reject"} disabled={working !== null} className="rounded-md px-4 py-2 text-sm font-black text-white disabled:opacity-60" style={{ background: RED }}>
                       {working === "reject" ? "A recusar..." : "Confirmar recusa"}
                     </button>
                   </div>

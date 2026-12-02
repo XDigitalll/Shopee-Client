@@ -160,7 +160,7 @@ function DeliveryAddressForm() {
           {message ? <p className="rounded-2xl bg-[#E8F8EC] px-4 py-3 text-sm font-semibold text-[#137A3D]">{message}</p> : null}
 
           <div className="flex flex-wrap gap-3">
-            <button type="submit" disabled={loading} className="rounded-full bg-[#EF3B18] px-6 py-3 text-sm font-black text-white shadow-lg shadow-[#EF3B18]/20 disabled:opacity-60">
+            <button type="submit" aria-busy={loading} disabled={loading} className="rounded-full bg-[#EF3B18] px-6 py-3 text-sm font-black text-white shadow-lg shadow-[#EF3B18]/20 disabled:opacity-60">
               {loading ? "A enviar..." : "Enviar morada"}
             </button>
             <Link href="/store" className="rounded-full border border-[#F2D4CC] px-6 py-3 text-sm font-bold text-[#EF3B18]">

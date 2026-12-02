@@ -125,7 +125,7 @@ export default function CatalogPage() {
           <CatalogGrid products={products} />
           {page + 1 < totalPages ? (
             <div className="text-center">
-              <button type="button" disabled={loadingMore} onClick={() => void loadProducts(page + 1, true)} className="rounded-2xl border border-[#F2D4CC] bg-white px-5 py-3 text-sm font-black text-[#E8431A]">
+              <button type="button" aria-busy={loadingMore} disabled={loadingMore} onClick={() => void loadProducts(page + 1, true)} className="rounded-2xl border border-[#F2D4CC] bg-white px-5 py-3 text-sm font-black text-[#E8431A]">
                 {loadingMore ? "A carregar..." : "Carregar mais"}
               </button>
             </div>

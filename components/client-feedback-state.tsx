@@ -487,6 +487,7 @@ export function ClientConfirmDialog({
           <button
             type="button"
             onClick={onConfirm}
+            aria-busy={pending}
             disabled={pending}
             className="rounded-2xl px-5 py-3 text-sm font-black text-white transition disabled:opacity-60"
             style={{ background: danger ? "#B42318" : "#E8431A", fontFamily: "'Sora', sans-serif" }}
