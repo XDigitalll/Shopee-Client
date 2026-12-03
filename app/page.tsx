@@ -15,6 +15,8 @@ import { ClientShell } from "@/components/client-shell";
 import { SharedProductCard } from "@/components/products/shared-product-card";
 import { catalogEstimatedDeliveryTime, catalogImage, fetchCatalogProducts, fetchFeaturedCatalogProducts, type CatalogProduct } from "@/lib/catalog";
 import { catalogCardImages, storeCardImages } from "@/lib/card-images";
+import { LoginToAddDialog } from "@/components/cart/login-to-add-dialog";
+import { savePendingCartAdd } from "@/lib/pending-cart";
 
 // Constants
 
@@ -830,7 +832,6 @@ type ProductCardProps = {
   product: Product;
   token: string | null;
   authReady: boolean;
-  onLoginClick: () => void;
   onFeedback: (msg: string, type: "success" | "error") => void;
 };
 
@@ -842,9 +843,10 @@ function canAddToCart(product: Product) {
     : typeof product.stock !== "number" || product.stock > 0;
 }
 
-function ProductCard({ product, token, authReady, onLoginClick, onFeedback }: ProductCardProps) {
+function ProductCard({ product, token, authReady, onFeedback }: ProductCardProps) {
   const [adding, setAdding] = useState(false);
   const [cardFeedback, setCardFeedback] = useState<FeedbackState>(null);
+  const [loginPromptOpen, setLoginPromptOpen] = useState(false);
   const img =
     product.primaryThumbnailUrl ||
     product.primaryImageUrl ||
@@ -864,9 +866,9 @@ function ProductCard({ product, token, authReady, onLoginClick, onFeedback }: Pr
     e.stopPropagation();
     if (!authReady) return;
     if (!token) {
-      setCardFeedback({ msg: "Inicia sessão para adicionar ao carrinho.", type: "error" });
-      onFeedback("Inicia sessão para adicionar ao carrinho.", "error");
-      onLoginClick();
+      // Explain first (dialog); after login the product is added and the customer lands on it.
+      savePendingCartAdd({ productId: product.id, quantity: 1, productName: product.name, returnTo: `/store/${product.id}` });
+      setLoginPromptOpen(true);
       return;
     }
     setAdding(true);
@@ -887,7 +889,10 @@ function ProductCard({ product, token, authReady, onLoginClick, onFeedback }: Pr
     }
   };
 
-  return <SharedProductCard href={`/store/${product.id}`} name={product.name} imageUrl={img} imageUrls={storeCardImages(product)} price={finalPrice} originalPrice={hasDiscount ? origPrice : null} pricePrefix={product.hasVariants ? "A partir de " : undefined} availability={product.availabilityNote || (canAdd ? `${product.stockAvailable ?? product.stock ?? 0} em stock` : "Sem stock")} availabilityTone={canAdd ? "neutral" : "danger"} actionLabel={adding ? "A adicionar..." : !authReady ? "A preparar..." : canAdd ? "Carrinho" : "Sem stock"} actionIcon={<CartIconSvg size={16} />} actionDisabled={!canAdd || !authReady} actionPending={adding} onAction={(event) => void handleAdd(event)} feedback={cardFeedback ? <p className="rounded-xl px-3 py-2 text-xs font-semibold" style={{ background: cardFeedback.type === "success" ? "#F0FFF4" : "#FFF5F5", color: cardFeedback.type === "success" ? "#166534" : "#B42318" }}>{cardFeedback.msg}</p> : null} />;
+  return <>
+    <LoginToAddDialog open={loginPromptOpen} returnTo={`/store/${product.id}`} productName={product.name} onClose={() => setLoginPromptOpen(false)} />
+    <SharedProductCard href={`/store/${product.id}`} name={product.name} imageUrl={img} imageUrls={storeCardImages(product)} price={finalPrice} originalPrice={hasDiscount ? origPrice : null} pricePrefix={product.hasVariants ? "A partir de " : undefined} availability={product.availabilityNote || (canAdd ? `${product.stockAvailable ?? product.stock ?? 0} em stock` : "Sem stock")} availabilityTone={canAdd ? "neutral" : "danger"} actionLabel={adding ? "A adicionar..." : !authReady ? "A preparar..." : canAdd ? "Carrinho" : "Sem stock"} actionIcon={<CartIconSvg size={16} />} actionDisabled={!canAdd || !authReady} actionPending={adding} onAction={(event) => void handleAdd(event)} feedback={cardFeedback ? <p className="rounded-xl px-3 py-2 text-xs font-semibold" style={{ background: cardFeedback.type === "success" ? "#F0FFF4" : "#FFF5F5", color: cardFeedback.type === "success" ? "#166534" : "#B42318" }}>{cardFeedback.msg}</p> : null} />
+  </>;
 }
 
 // Products Section
@@ -1040,7 +1045,6 @@ function ProductsSection({
                   product={p}
                   token={token}
                   authReady={authReady}
-                  onLoginClick={onLoginClick}
                   onFeedback={(msg, type) => setFeedback({ msg, type })}
                 />
               ))}

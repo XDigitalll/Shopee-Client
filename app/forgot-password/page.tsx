@@ -1,10 +1,22 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
-import { Logo } from "@/components/logo";
+import { Suspense, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { AuthTopBar } from "@/components/auth/auth-top-bar";
+import { redirectFromParams } from "@/lib/safe-redirect";
 
 const RED = "#E8431A";
+
+/** "/login", keeping ?redirect so the customer still ends up where they started. */
+function LoginLink({ className, style, children }: { className?: string; style?: React.CSSProperties; children: React.ReactNode }) {
+  const redirect = redirectFromParams(useSearchParams());
+  return <Link href={redirect === "/" ? "/login" : `/login?redirect=${encodeURIComponent(redirect)}`} className={className} style={style}>{children}</Link>;
+}
+
+function SafeLoginLink(props: { className?: string; style?: React.CSSProperties; children: React.ReactNode }) {
+  return <Suspense fallback={<Link href="/login" className={props.className} style={props.style}>{props.children}</Link>}><LoginLink {...props} /></Suspense>;
+}
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
@@ -39,7 +51,7 @@ export default function ForgotPasswordPage() {
     <main className="min-h-screen bg-[#FFF8F5] px-5 py-10 text-[#1A1410] sm:px-8">
       <div className="mx-auto flex min-h-[calc(100vh-5rem)] max-w-md items-center justify-center">
         <section className="w-full rounded-[32px] border border-[#F1D4CB] bg-white p-8 shadow-[0_30px_80px_rgba(232,67,26,0.08)] sm:p-10">
-          <Logo />
+          <AuthTopBar />
 
           {sent ? (
             <div className="mt-8 text-center">
@@ -52,9 +64,9 @@ export default function ForgotPasswordPage() {
               <p className="mt-3 text-sm leading-7 text-[#6D625C]">
                 Se existe uma conta com o email <strong>{email}</strong>, receberá um link para redefinir a senha. Verifique a sua caixa de entrada.
               </p>
-              <Link href="/login" className="mt-6 inline-flex rounded-2xl px-6 py-3 text-sm font-bold text-white" style={{ background: RED }}>
+              <SafeLoginLink className="mt-6 inline-flex rounded-2xl px-6 py-3 text-sm font-bold text-white" style={{ background: RED }}>
                 Voltar ao login
-              </Link>
+              </SafeLoginLink>
             </div>
           ) : (
             <>
@@ -94,9 +106,9 @@ export default function ForgotPasswordPage() {
 
               <p className="mt-6 text-center text-sm text-[#6D625C]">
                 Lembrou-se da senha?{" "}
-                <Link href="/login" className="font-bold" style={{ color: RED }}>
+                <SafeLoginLink className="font-bold" style={{ color: RED }}>
                   Entrar
-                </Link>
+                </SafeLoginLink>
               </p>
             </>
           )}

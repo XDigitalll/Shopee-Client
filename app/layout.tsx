@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { AuthProvider } from "@/components/auth-provider";
+import { PendingCartResolver } from "@/components/cart/pending-cart-resolver";
 import { WhatsappFloatingButton } from "@/components/support/whatsapp-floating-button";
 import { TouchFeedbackEnabler } from "@/components/touch-feedback-enabler";
 
@@ -53,6 +54,7 @@ export default function RootLayout({
         <TouchFeedbackEnabler />
         <AuthProvider>
           {children}
+          <PendingCartResolver />
           <WhatsappFloatingButton />
         </AuthProvider>
       </body>

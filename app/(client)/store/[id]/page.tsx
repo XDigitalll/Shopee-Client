@@ -9,6 +9,8 @@ import { catalogEstimatedDeliveryTime, fetchCatalogProduct, fetchRelatedCatalogP
 import { formatMoney } from "@/lib/format";
 import type { Product, ProductReview, ProductReviewSummary, SpringPage } from "@/lib/types";
 import { useAuth } from "@/components/auth-provider";
+import { LoginToAddDialog } from "@/components/cart/login-to-add-dialog";
+import { savePendingCartAdd } from "@/lib/pending-cart";
 
 const RED = "#E8431A";
 const GREEN = "#16A34A";
@@ -348,6 +350,8 @@ export default function ProductDetailPage({ source = "store" }: { source?: "stor
   // UI only: which related product is being added, so only that card shows progress.
   const [pendingRelatedId, setPendingRelatedId] = useState<number | null>(null);
   const [wishlist, setWishlist] = useState(false);
+  // "Carrinho"/"Comprar" while logged out → explain and offer Entrar / Criar conta.
+  const [loginPrompt, setLoginPrompt] = useState<{ returnTo: string; productName?: string } | null>(null);
   const [lightbox, setLightbox] = useState(false);
   const [imgFading, setImgFading] = useState(false);
   const imageSwipeRef = useRef<{ x: number; y: number } | null>(null);
@@ -569,8 +573,17 @@ export default function ProductDetailPage({ source = "store" }: { source?: "stor
     }
     if (!isReady) return;
     if (!token) {
-      setFeedback({ type: "info", msg: "Inicia sessão para adicionar ao carrinho." });
-      router.push(`/login?redirect=${encodeURIComponent(`/store/${productId}`)}`);
+      // Explain first (dialog), keep the choice, and add it automatically after login → back on this product.
+      const isMainProduct = targetId === product?.id;
+      const returnTo = `/store/${productId}`;
+      savePendingCartAdd({
+        productId: targetId,
+        quantity: qty,
+        variantId: variantVal ?? (isMainProduct ? selectedVariant?.id : undefined),
+        productName: isMainProduct ? product?.name : related.find((item) => item.id === targetId)?.name,
+        returnTo,
+      });
+      setLoginPrompt({ returnTo, productName: isMainProduct ? product?.name : related.find((item) => item.id === targetId)?.name });
       return;
     }
     setBusyAction(mode);
@@ -662,6 +675,8 @@ export default function ProductDetailPage({ source = "store" }: { source?: "stor
           {images.length > 1 && <p className="absolute bottom-6 text-sm font-medium text-white/70">{activeImageIndex + 1} / {images.length}</p>}
         </div>
       )}
+
+      <LoginToAddDialog open={loginPrompt !== null} returnTo={loginPrompt?.returnTo ?? "/"} productName={loginPrompt?.productName} onClose={() => setLoginPrompt(null)} />
 
       {/* Toast feedback */}
       {feedback && (

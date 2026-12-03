@@ -5,7 +5,9 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { FormEvent, Suspense, useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/components/auth-provider";
 import { ClientActionError, ClientProcessingOverlay } from "@/components/client-feedback-state";
-import { Logo } from "@/components/logo";
+import { AuthTopBar, HomeLogoLink } from "@/components/auth/auth-top-bar";
+import { LOGIN_REASON_ADD_TO_CART } from "@/lib/pending-cart";
+import { redirectFromParams } from "@/lib/safe-redirect";
 import { apiFetch } from "@/lib/api-client";
 import { useAsyncAction } from "@/hooks/useAsyncAction";
 import { normalizeGoogleAuthMessage } from "@/lib/google-auth";
@@ -94,13 +96,11 @@ function LoginPageContent() {
   const { token, login, refreshProfile } = useAuth();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const requestedRedirect = searchParams.get("redirect") || searchParams.get("next") || searchParams.get("callbackUrl") || "/";
-  const redirectTo = requestedRedirect.startsWith("/") && !requestedRedirect.startsWith("//") && !requestedRedirect.includes("://")
-    ? requestedRedirect
-    : "/";
+  const redirectTo = redirectFromParams(searchParams);
   const initialTab = searchParams.get("tab") === "register" ? "register" : "login";
   const trackingPrompt = searchParams.get("reason") === "track-orders";
   const temporaryAccessPrompt = searchParams.get("reason") === "temporary-access";
+  const addToCartPrompt = searchParams.get("reason") === LOGIN_REASON_ADD_TO_CART;
 
   const [activeTab, setActiveTab] = useState<AuthTab>(initialTab);
   const [loginEmail, setLoginEmail] = useState("");
@@ -376,7 +376,7 @@ function LoginPageContent() {
           <div className="absolute -bottom-24 right-[-40px] h-72 w-72 rounded-full bg-white/6" />
 
           <div className="relative z-10">
-            <Logo white />
+            <HomeLogoLink white />
           </div>
 
           <div className="relative z-10 max-w-xl space-y-8">
@@ -484,10 +484,14 @@ function LoginPageContent() {
                 </div>
               </div>
             ) : null}
-            <div className="mb-8 flex items-center justify-between lg:hidden">
-              <Logo />
-              <span className="rounded-full bg-[#FFF1EA] px-3 py-1 text-xs font-semibold text-[#E8431A]">Cliente</span>
-            </div>
+            {/* Way out: logo → "/" and "← Voltar à loja" → ?redirect or "/" (on desktop the logo is in the red panel). */}
+            <AuthTopBar className="mb-6 sm:mb-8" hideLogoOnDesktop />
+
+            {addToCartPrompt ? (
+              <div data-add-to-cart-prompt className="mb-6 rounded-2xl border border-[#F2D4CC] bg-[#FFF4EF] px-4 py-3 text-sm font-semibold leading-6 text-[#6D3325]">
+                {activeTab === "register" ? "Cria a tua conta" : "Entra na tua conta"} para adicionar o produto ao carrinho. Ele é adicionado automaticamente e voltas logo ao produto.
+              </div>
+            ) : null}
 
             <div className="mb-8 flex border-b border-[#F3D8CE]">
               <button
@@ -550,7 +554,7 @@ function LoginPageContent() {
                   <div className="space-y-2">
                     <div className="flex items-center justify-between gap-3">
                       <label className="text-sm font-semibold text-[#2F2521]">Senha</label>
-                      <Link href="/forgot-password" aria-disabled={isLoginLoading} onClick={(event) => { if (isLoginLoading) event.preventDefault(); }} className={`text-sm font-semibold text-[#E8431A] hover:text-[#C93812] ${isLoginLoading ? "pointer-events-none opacity-50" : ""}`}>
+                      <Link href={redirectTo === "/" ? "/forgot-password" : `/forgot-password?redirect=${encodeURIComponent(redirectTo)}`} aria-disabled={isLoginLoading} onClick={(event) => { if (isLoginLoading) event.preventDefault(); }} className={`text-sm font-semibold text-[#E8431A] hover:text-[#C93812] ${isLoginLoading ? "pointer-events-none opacity-50" : ""}`}>
                         Esqueceu a senha?
                       </Link>
                     </div>

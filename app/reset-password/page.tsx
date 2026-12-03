@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
-import { Logo } from "@/components/logo";
+import { AuthTopBar } from "@/components/auth/auth-top-bar";
 
 const RED = "#E8431A";
 
@@ -122,7 +122,7 @@ export default function ResetPasswordPage() {
     <main className="min-h-screen bg-[#FFF8F5] px-5 py-10 text-[#1A1410] sm:px-8">
       <div className="mx-auto flex min-h-[calc(100vh-5rem)] max-w-md items-center justify-center">
         <section className="w-full rounded-[32px] border border-[#F1D4CB] bg-white p-8 shadow-[0_30px_80px_rgba(232,67,26,0.08)] sm:p-10">
-          <Logo />
+          <AuthTopBar />
           <Suspense fallback={<div className="mt-8 text-sm text-[#6D625C]">A carregar...</div>}>
             <ResetPasswordForm />
           </Suspense>

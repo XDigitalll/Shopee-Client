@@ -12,6 +12,8 @@ import type { Category, Product, SpringPage } from "@/lib/types";
 import { useAuth } from "@/components/auth-provider";
 import { SharedProductCard } from "@/components/products/shared-product-card";
 import { storeCardImages } from "@/lib/card-images";
+import { LoginToAddDialog } from "@/components/cart/login-to-add-dialog";
+import { savePendingCartAdd } from "@/lib/pending-cart";
 
 const RED = "#E8431A";
 const RED_HOVER = "#CC3315";
@@ -300,6 +302,7 @@ export default function StorePage() {
   const [feedback, setFeedback] = useState<{ type: "success" | "error" | "info"; msg: string } | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isAddingId, setIsAddingId] = useState<number | null>(null);
+  const [loginPrompt, setLoginPrompt] = useState<{ returnTo: string; productName?: string } | null>(null);
 
   useEffect(() => {
     apiFetch<Category[]>("categories", { token: token ?? undefined })
@@ -344,8 +347,10 @@ export default function StorePage() {
     e.stopPropagation();
     if (!isReady) return;
     if (!token) {
-      setFeedback({ type: "info", msg: "Inicia sessão para adicionar ao carrinho." });
-      router.push(`/login?redirect=${encodeURIComponent("/store")}`);
+      // Explain first (dialog); after login the product is added and the customer lands on it.
+      const productName = products.find((p) => p.id === productId)?.name;
+      savePendingCartAdd({ productId, quantity: 1, productName, returnTo: `/store/${productId}` });
+      setLoginPrompt({ returnTo: `/store/${productId}`, productName });
       return;
     }
     setIsAddingId(productId);
@@ -366,6 +371,7 @@ export default function StorePage() {
 
   return (
     <div className="space-y-6">
+      <LoginToAddDialog open={loginPrompt !== null} returnTo={loginPrompt?.returnTo ?? "/"} productName={loginPrompt?.productName} onClose={() => setLoginPrompt(null)} />
       {/* Header */}
       <div className="rounded-[28px] border bg-white p-5 shadow-sm" style={{ borderColor: "#F2D4CC" }}>
         <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
