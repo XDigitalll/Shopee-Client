@@ -649,11 +649,12 @@ function HowItWorks() {
 
 // Categories
 
-type CategoriesSectionProps = {
+type CategoryChipsProps = {
   categories: Category[];
 };
 
-function CategoriesSection({ categories }: CategoriesSectionProps) {
+// Category filters for the "Pronta entrega" section: every chip opens /store filtered by that category.
+function CategoryChips({ categories }: CategoryChipsProps) {
   const featuredCategories = categories.filter((category) => category.showOnHomepage);
   const visibleCategories = (featuredCategories.length > 0 ? featuredCategories : categories).slice(0, 8);
 
@@ -668,26 +669,7 @@ function CategoriesSection({ categories }: CategoriesSectionProps) {
   }
 
   return (
-    <section className="bg-white px-4 py-8 sm:px-6">
-      <div className="mx-auto max-w-7xl">
-        <div className="mb-4 flex items-end justify-between">
-          <div>
-            <p className="mb-1 text-xs font-bold uppercase tracking-[0.2em]" style={{ color: RED }}>
-              Categorias
-            </p>
-            <h2 className="text-xl font-black" style={{ fontFamily: "'Sora',sans-serif", color: DARK }}>
-              Explora por Categoria
-            </h2>
-          </div>
-          <Link href="/store" className="text-sm font-semibold transition hover:underline" style={{ color: RED }}>
-            <span className="inline-flex items-center gap-1">
-              Ver tudo
-              <ArrowRight />
-            </span>
-          </Link>
-        </div>
-
-        <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1" style={{ scrollbarWidth: "none" }}>
+        <nav aria-label="Categorias de pronta entrega" className="-mx-1 mb-6 flex gap-2 overflow-x-auto px-1 pb-1" style={{ scrollbarWidth: "none" }}>
           {/* "All" chip */}
           <Link
             href="/store"
@@ -704,12 +686,12 @@ function CategoriesSection({ categories }: CategoriesSectionProps) {
                 key={cat.id}
                 href={`/store?categoryId=${cat.id}`}
                 className="flex shrink-0 items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold transition-all"
-                style={{ background: "#F8F9FA", borderColor: "#E9ECEF", color: "#374151" }}
+                style={{ background: "white", borderColor: "#E9ECEF", color: "#374151" }}
                 onMouseEnter={(e) => {
                   (e.currentTarget as HTMLElement).style.background = "#FFF0EB";
                 }}
                 onMouseLeave={(e) => {
-                  (e.currentTarget as HTMLElement).style.background = "#F8F9FA";
+                  (e.currentTarget as HTMLElement).style.background = "white";
                 }}
               >
                 <CategoryIcon icon={cat.icon} className="h-4 w-4" />
@@ -717,9 +699,7 @@ function CategoriesSection({ categories }: CategoriesSectionProps) {
               </Link>
             );
           })}
-        </div>
-      </div>
-    </section>
+        </nav>
   );
 }
 
@@ -957,6 +937,7 @@ function buildHomepageShelves(products: Product[], searchActive: boolean) {
 
 type ProductsSectionProps = {
   products: Product[];
+  categories: Category[];
   isLoading: boolean;
   hasError: boolean;
   token: string | null;
@@ -965,7 +946,7 @@ type ProductsSectionProps = {
 };
 
 function ProductsSection({
-  products, isLoading, hasError, token, authReady, onLoginClick,
+  products, categories, isLoading, hasError, token, authReady, onLoginClick,
 }: ProductsSectionProps) {
   const [feedback, setFeedback] = useState<FeedbackState>(null);
   const displayProducts = useMemo(() => [...products].sort((a, b) => productScore(b) - productScore(a)).slice(0, 12), [products]);
@@ -981,7 +962,7 @@ function ProductsSection({
     <section id="produtos" className="py-12 px-4 sm:px-6" style={{ background: "#F8F9FA" }}>
       <div className="mx-auto max-w-7xl">
         {/* Header (search is global now: header magnifier → /pesquisa) */}
-        <div className="mb-7 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="mb-4 flex items-end justify-between gap-4">
           <div>
             <p className="mb-1 text-xs font-bold uppercase tracking-[0.2em]" style={{ color: RED }}>
               {READY_STOCK.label}
@@ -995,7 +976,15 @@ function ProductsSection({
                 : `${products.length} ${products.length === 1 ? "produto disponível" : "produtos disponíveis"}`}
             </p>
           </div>
+          <Link href="/store" className="shrink-0 text-sm font-semibold transition hover:underline" style={{ color: RED }}>
+            <span className="inline-flex items-center gap-1">
+              Ver tudo
+              <ArrowRight />
+            </span>
+          </Link>
         </div>
+
+        <CategoryChips categories={categories} />
 
         {/* Feedback toast */}
         {feedback && (
@@ -1361,12 +1350,11 @@ export default function Home() {
       <TrustStrip />
       <HowItWorks />
 
-      <CategoriesSection categories={categories} />
-
       <ExternalOrderBanner />
 
       <ProductsSection
         products={products}
+        categories={categories}
         isLoading={loadingProducts}
         hasError={productsError}
         token={token}
