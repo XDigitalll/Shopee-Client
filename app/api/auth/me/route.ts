@@ -15,7 +15,7 @@ export async function GET() {
   const token = cookieStore.get(SESSION_COOKIE)?.value || cookieStore.get(BACKEND_ACCESS_COOKIE)?.value;
 
   if (!token) {
-    const nextResponse = NextResponse.json({ message: "Nao autenticado." }, { status: 401 });
+    const nextResponse = NextResponse.json({ message: "Não autenticado." }, { status: 401 });
     nextResponse.headers.set("X-Shopee-Session-Cookie", "missing");
     return nextResponse;
   }
@@ -27,7 +27,7 @@ export async function GET() {
 
   if (!backendResponse || !backendResponse.ok) {
     const nextResponse = NextResponse.json(
-      { message: "Sessao invalida ou expirada." },
+      { message: "Sessão inválida ou expirada." },
       { status: 401 }
     );
     nextResponse.headers.set("X-Shopee-Session-Cookie", "present-invalid");

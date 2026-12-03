@@ -33,5 +33,5 @@ test("contact and how-it-works explain upcoming WhatsApp integration", () => {
   assert.match(contact, /\+258 86 469 8775/);
   assert.match(contact, /Em breve poder[áa]s consultar pedidos, receber cota[çc][õo]es e acompanhar entregas diretamente pelo WhatsApp/);
   assert.match(howItWorks, /Website \+ WhatsApp integrados/);
-  assert.match(howItWorks, /evita duplicacao de pedidos/);
+  assert.match(howItWorks, /evita duplicação de pedidos/);
 });

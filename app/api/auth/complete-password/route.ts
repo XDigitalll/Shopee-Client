@@ -36,7 +36,7 @@ export async function POST(request: Request) {
   const token = cookieStore.get(SESSION_COOKIE)?.value || cookieStore.get(BACKEND_ACCESS_COOKIE)?.value;
 
   if (!token) {
-    return NextResponse.json({ message: "Nao autenticado." }, { status: 401 });
+    return NextResponse.json({ message: "Não autenticado." }, { status: 401 });
   }
 
   const xsrfToken = cookieStore.get(XSRF_COOKIE)?.value;
@@ -59,7 +59,7 @@ export async function POST(request: Request) {
 
   if (!backendResponse) {
     return NextResponse.json(
-      { message: "Nao conseguimos contactar o servidor. Tenta atualizar a pagina." },
+      { message: "Não conseguimos contactar o servidor. Tenta atualizar a página." },
       { status: 502 }
     );
   }
@@ -69,7 +69,7 @@ export async function POST(request: Request) {
   const nextResponse = NextResponse.json(
     backendResponse.ok
       ? payload
-      : { message: getErrorMessage(payload) || "Nao foi possivel concluir a criacao da senha." },
+      : { message: getErrorMessage(payload) || "Não foi possível concluir a criação da senha." },
     { status: backendResponse.status }
   );
 

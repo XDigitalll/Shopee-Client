@@ -31,9 +31,9 @@ type RegisterResponse = {
 };
 
 const BENEFITS = [
-  "Cotacoes em menos de 24h",
+  "Cotações em menos de 24h",
   "Pagamento via M-Pesa e e-Mola",
-  "Entrega em todo Mocambique",
+  "Entrega em todo Moçambique",
   "Rastreamento em tempo real",
 ];
 
@@ -78,7 +78,7 @@ function getStrength(password: string) {
 
 function getStrengthMeta(score: number) {
   if (score <= 1) return { label: "Fraca", color: "#D94A38" };
-  if (score === 2) return { label: "Razoavel", color: "#D59727" };
+  if (score === 2) return { label: "Razoável", color: "#D59727" };
   if (score === 3) return { label: "Boa", color: "#78B84B" };
   return { label: "Forte", color: "#2F8F46" };
 }
@@ -89,7 +89,7 @@ function getRegisterError(payload: RegisterResponse) {
     const firstMessage = Object.values(payload.messages).find(Boolean);
     if (firstMessage) return firstMessage;
   }
-  return "Nao foi possivel criar a conta.";
+  return "Não foi possível criar a conta.";
 }
 
 function LoginPageContent() {
@@ -159,7 +159,7 @@ function LoginPageContent() {
     }
     if (expiredParam) {
       setActiveTab("login");
-      setLoginError("A sua sessao expirou. Entre novamente para continuar.");
+      setLoginError("A sua sessão expirou. Entre novamente para continuar.");
     }
   }, [searchParams]);
 
@@ -216,7 +216,7 @@ function LoginPageContent() {
         if (response.status === 401) {
           throw new Error(payload.message || "Email/telefone ou senha incorretos.");
         }
-        throw new Error(normalizeGoogleAuthMessage(payload.message || "Nao foi possivel entrar na conta."));
+        throw new Error(normalizeGoogleAuthMessage(payload.message || "Não foi possível entrar na conta."));
       }
 
       login();
@@ -244,13 +244,13 @@ function LoginPageContent() {
     const normalizedPhone = phoneDigits ? `+258${phoneDigits}` : "";
 
     if (!firstName.trim() || !lastName.trim() || !identifier || !registerPassword) {
-      setRegisterError("Preencha todos os campos obrigatorios.");
+      setRegisterError("Preencha todos os campos obrigatórios.");
       setRegisterSuccess("");
       return;
     }
 
     if (registerPassword !== confirmPassword) {
-      setRegisterError("As senhas nao coincidem. Verifica e tenta novamente.");
+      setRegisterError("As senhas não coincidem. Verifica e tenta novamente.");
       setRegisterSuccess("");
       return;
     }
@@ -280,12 +280,12 @@ function LoginPageContent() {
         if (response.status === 400) {
           throw new Error(getRegisterError(payload));
         }
-        throw new Error(payload.message || "Nao foi possivel criar a conta.");
+        throw new Error(payload.message || "Não foi possível criar a conta.");
       }
 
       setRegisterSuccess(identifierIsEmail
         ? "Conta criada. Enviamos um código para verificares o teu email."
-        : "Conta criada com telefone. A verificacao por telefone/WhatsApp sera solicitada para ações sensiveis.");
+        : "Conta criada com telefone. A verificação por telefone/WhatsApp será solicitada para ações sensíveis.");
       login();
       setVerificationPrompt({
         open: true,
@@ -321,7 +321,7 @@ function LoginPageContent() {
       }));
       setRegisterSuccess(dispatch.message || "Código reenviado para o teu email.");
     } catch (error) {
-      setVerificationError(error instanceof Error ? error.message : "Nao foi possivel reenviar o código.");
+      setVerificationError(error instanceof Error ? error.message : "Não foi possível reenviar o código.");
     } finally {
       setVerificationBusy(false);
       setVerificationAction(null);
@@ -330,7 +330,7 @@ function LoginPageContent() {
 
   const handleConfirmVerification = async () => {
     if (verificationCode.trim().length < 6) {
-      setVerificationError("Introduz o código de 6 digitos.");
+      setVerificationError("Introduz o código de 6 dígitos.");
       return;
     }
     setVerificationBusy(true);
@@ -416,7 +416,7 @@ function LoginPageContent() {
 
         <section className="flex min-h-screen items-center justify-center px-5 py-8 sm:px-8 lg:px-10">
           <div className="relative w-full max-w-[560px] rounded-[32px] border border-[#F1D4CB] bg-white p-5 shadow-[0_30px_80px_rgba(232,67,26,0.08)] sm:p-8 lg:p-10">
-            <ClientProcessingOverlay visible={isBusy} title={isLoginLoading ? "A entrar..." : "A criar conta..."} message="Nao feches esta janela." />
+            <ClientProcessingOverlay visible={isBusy} title={isLoginLoading ? "A entrar..." : "A criar conta..."} message="Não feches esta janela." />
             {verificationPrompt.open ? (
               <div className="absolute inset-0 z-20 flex items-center justify-center rounded-[32px] bg-white/96 p-5">
                 <div className="w-full rounded-[24px] border border-[#F1D4CB] bg-white p-5 shadow-xl">
@@ -424,12 +424,12 @@ function LoginPageContent() {
                     {verificationPrompt.channel === "EMAIL" ? "Verifica o teu email" : "Conta criada por telefone"}
                   </p>
                   <h2 className="mt-2 text-2xl font-black text-[#1A1410]">
-                    {verificationPrompt.channel === "EMAIL" ? "Enviamos um código para ti" : "Verificacao por telefone em breve"}
+                    {verificationPrompt.channel === "EMAIL" ? "Enviamos um código para ti" : "Verificação por telefone em breve"}
                   </h2>
                   <p className="mt-3 text-sm leading-7 text-[#6D625C]">
                     {verificationPrompt.channel === "EMAIL"
                       ? "Enviamos um código para teu email. Isso ajuda a proteger a tua conta e recuperar acesso."
-                      : "Podes usar a conta agora. A verificacao por telefone/WhatsApp sera solicitada para ações sensiveis."}
+                      : "Podes usar a conta agora. A verificação por telefone/WhatsApp será solicitada para ações sensíveis."}
                   </p>
                   <p className="mt-2 break-all text-xs font-bold text-[#8D817A]">{verificationPrompt.destination}</p>
 
@@ -656,7 +656,7 @@ function LoginPageContent() {
                       autoComplete="username"
                       className="w-full rounded-2xl border border-[#E8DAD4] bg-[#FFFBFA] px-4 py-3.5 outline-none transition focus:border-[#E8431A]"
                     />
-                    <p className="text-xs text-[#8D817A]">Se usares email, enviamos um código de verificacao. Se usares telefone, a verificacao por WhatsApp fica para ações sensiveis.</p>
+                    <p className="text-xs text-[#8D817A]">Se usares email, enviamos um código de verificação. Se usares telefone, a verificação por WhatsApp fica para ações sensíveis.</p>
                   </div>
 
                   <div className="space-y-2">
@@ -724,7 +724,7 @@ function LoginPageContent() {
                       )}
                     </div>
                     {passwordsMismatch && (
-                      <p className="text-xs font-semibold text-[#D94A38]">As senhas nao coincidem.</p>
+                      <p className="text-xs font-semibold text-[#D94A38]">As senhas não coincidem.</p>
                     )}
                     {passwordsMatch && (
                       <p className="text-xs font-semibold text-[#78B84B]">Senhas coincidem.</p>

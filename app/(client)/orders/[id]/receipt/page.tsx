@@ -17,7 +17,7 @@ async function fetchWithToken<T>(url: string, _token: string) {
     cache: "no-store",
   });
   const payload = await response.json().catch(() => null);
-  if (!response.ok) throw new Error(payload?.message || payload?.error || "Nao foi possivel carregar o recibo.");
+  if (!response.ok) throw new Error(payload?.message || payload?.error || "Não foi possível carregar o recibo.");
   return payload as T;
 }
 
@@ -26,7 +26,7 @@ function humanize(value?: string) {
   const map: Record<string, string> = {
     INTERNAL: "Pedido da loja",
     EXTERNAL: "Pedido externo",
-    DELIVERY: "Entrega ao domicilio",
+    DELIVERY: "Entrega ao domicílio",
     STORE_PICKUP: "Levantamento na loja",
     MPESA: "M-Pesa",
     EMOLA: "e-Mola",
@@ -67,10 +67,10 @@ export default function OrderReceiptPage() {
         const currentOrder = orders.find((item) => item.id === orderId) || null;
         setOrder(currentOrder);
         if (!currentOrder) {
-          setError("Nao foi possivel localizar este recibo.");
+          setError("Não foi possível localizar este recibo.");
         }
       } catch (loadError) {
-        setError(loadError instanceof Error ? loadError.message : "Nao foi possivel carregar o recibo.");
+        setError(loadError instanceof Error ? loadError.message : "Não foi possível carregar o recibo.");
       }
     };
 
@@ -119,8 +119,8 @@ export default function OrderReceiptPage() {
       { label: "Envio África do Sul → Maputo", value: shippingAmount },
       { label: "Reserva de risco", value: riskReserveAmount },
       { label: "Taxa das alfândegas sul-africana", value: operationalCostAmount },
-      { label: "Comissao ShopeeMz", value: siteFeeAmount },
-      { label: "Subtotal da cotacao", value: subtotalAmount, highlight: true },
+      { label: "Comissão ShopeeMz", value: siteFeeAmount },
+      { label: "Subtotal da cotação", value: subtotalAmount, highlight: true },
       { label: "Entrega local", value: localDelivery },
       { label: "Total final", value: finalAmount, accent: true },
     ];
@@ -203,7 +203,7 @@ export default function OrderReceiptPage() {
                 <div className="min-w-0"><p className="text-xs font-semibold uppercase tracking-wide" style={{ color: "#9CA3AF" }}>Modalidade</p><p className="mt-1 break-words text-sm font-semibold" style={{ color: "#1A1410" }}>{humanize(order?.deliveryMethod)}</p></div>
                 <div className="min-w-0"><p className="text-xs font-semibold uppercase tracking-wide" style={{ color: "#9CA3AF" }}>Morada</p><p className="mt-1 break-words text-sm font-semibold" style={{ color: "#1A1410" }}>{buildAddress(order || { id: 0, type: "", status: "" } as Order)}</p></div>
                 <div className="min-w-0"><p className="text-xs font-semibold uppercase tracking-wide" style={{ color: "#9CA3AF" }}>Maps</p><p className="mt-1 break-all text-sm font-semibold" style={{ color: "#1A1410" }}>{order?.googleMapsLink || "--"}</p></div>
-                <div className="min-w-0"><p className="text-xs font-semibold uppercase tracking-wide" style={{ color: "#9CA3AF" }}>Observacoes</p><p className="mt-1 break-words text-sm font-semibold" style={{ color: "#1A1410" }}>{order?.customerNotes || "--"}</p></div>
+                <div className="min-w-0"><p className="text-xs font-semibold uppercase tracking-wide" style={{ color: "#9CA3AF" }}>Observações</p><p className="mt-1 break-words text-sm font-semibold" style={{ color: "#1A1410" }}>{order?.customerNotes || "--"}</p></div>
               </div>
             </article>
 
@@ -215,7 +215,7 @@ export default function OrderReceiptPage() {
                     <tr>
                       <th className="px-4 py-3 text-left font-bold" style={{ color: "#6B7280" }}>Item</th>
                       <th className="px-4 py-3 text-center font-bold" style={{ color: "#6B7280" }}>Qtd.</th>
-                      <th className="px-4 py-3 text-right font-bold" style={{ color: "#6B7280" }}>Preco</th>
+                      <th className="px-4 py-3 text-right font-bold" style={{ color: "#6B7280" }}>Preço</th>
                       <th className="px-4 py-3 text-right font-bold" style={{ color: "#6B7280" }}>Subtotal</th>
                     </tr>
                   </thead>
@@ -238,7 +238,7 @@ export default function OrderReceiptPage() {
                           </div>
                         </td>
                         <td className="px-4 py-3 text-center" data-label="Qtd." style={{ color: "#6B7280" }}>{item.quantity || 1}</td>
-                        <td className="px-4 py-3 text-right" data-label="Preco" style={{ color: "#6B7280" }}>{formatMoney(Number(item.price || 0))}</td>
+                        <td className="px-4 py-3 text-right" data-label="Preço" style={{ color: "#6B7280" }}>{formatMoney(Number(item.price || 0))}</td>
                         <td className="px-4 py-3 text-right font-bold" data-label="Subtotal" style={{ color: "#1A1410" }}>{formatMoney(Number(item.subtotal ?? Number(item.price || 0) * Number(item.quantity || 1)))}</td>
                       </tr>
                     ))}
@@ -276,9 +276,9 @@ export default function OrderReceiptPage() {
             <article className="min-w-0 rounded-[24px] border p-4 sm:rounded-[28px] sm:p-5" style={{ borderColor: "#F2D4CC" }}>
               <h2 className="text-lg font-black sm:text-xl" style={{ color: "#1A1410", fontFamily: "'Sora', sans-serif" }}>Pagamento</h2>
               <div className="mt-4 space-y-3 text-sm">
-                <div className="receipt-info-row flex items-start justify-between gap-4"><span className="min-w-0 break-words" style={{ color: "#6B7280" }}>Metodo</span><strong className="min-w-0 break-words text-right" style={{ color: "#1A1410" }}>{humanize(order?.payment?.method)}</strong></div>
+                <div className="receipt-info-row flex items-start justify-between gap-4"><span className="min-w-0 break-words" style={{ color: "#6B7280" }}>Método</span><strong className="min-w-0 break-words text-right" style={{ color: "#1A1410" }}>{humanize(order?.payment?.method)}</strong></div>
                 <div className="receipt-info-row flex items-start justify-between gap-4"><span className="min-w-0 break-words" style={{ color: "#6B7280" }}>Estado</span><strong className="min-w-0 break-words text-right" style={{ color: GREEN }}>{humanize(order?.payment?.status || order?.status)}</strong></div>
-                <div className="receipt-info-row flex items-start justify-between gap-4"><span className="min-w-0 break-words" style={{ color: "#6B7280" }}>Referencia</span><strong className="min-w-0 break-all text-right" style={{ color: "#1A1410" }}>{order?.payment?.transactionId || order?.payment?.providerReference || "--"}</strong></div>
+                <div className="receipt-info-row flex items-start justify-between gap-4"><span className="min-w-0 break-words" style={{ color: "#6B7280" }}>Referência</span><strong className="min-w-0 break-all text-right" style={{ color: "#1A1410" }}>{order?.payment?.transactionId || order?.payment?.providerReference || "--"}</strong></div>
                 <div className="receipt-info-row flex items-start justify-between gap-4"><span className="min-w-0 break-words" style={{ color: "#6B7280" }}>Data</span><strong className="min-w-0 break-words text-right" style={{ color: "#1A1410" }}>{formatDate(order?.payment?.paymentDate || order?.paymentDate || order?.deliveryDate || order?.orderDate)}</strong></div>
                 {isExternal ? <div className="receipt-info-row flex items-start justify-between gap-4"><span className="min-w-0 break-words" style={{ color: "#6B7280" }}>Valor total pago</span><strong className="shrink-0 text-right" style={{ color: "#1A1410" }}>{formatMoney(orderVisibleTotal(order))}</strong></div> : null}
                 {isExternal && order?.quote?.currency ? <div className="receipt-info-row flex items-start justify-between gap-4"><span className="min-w-0 break-words" style={{ color: "#6B7280" }}>Moeda de compra</span><strong className="min-w-0 break-words text-right" style={{ color: "#1A1410" }}>{order.quote.currency}</strong></div> : null}

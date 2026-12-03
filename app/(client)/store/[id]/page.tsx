@@ -242,7 +242,7 @@ const ColorSwatchOption = memo(function ColorSwatchOption({
       <span className="min-w-0">
         <span className="block truncate text-sm font-black">{value}</span>
         <span className="block text-[10px] font-semibold uppercase tracking-wide" style={{ color: isLimited ? "#F97316" : "#9CA3AF" }}>
-          {isUnavailable ? "Sem stock" : isLimited ? "Poucas" : "Disponivel"}
+          {isUnavailable ? "Sem stock" : isLimited ? "Poucas" : "Disponível"}
         </span>
       </span>
       {isActive && (
@@ -886,8 +886,8 @@ export default function ProductDetailPage({ source = "store" }: { source?: "stor
                                 : sizeSelector
                                   ? "Escolhe o tamanho"
                                   : techSelector
-                                    ? "Escolhe a configuracao"
-                                    : "Escolhe uma opcao"}
+                                    ? "Escolhe a configuração"
+                                    : "Escolhe uma opção"}
                           </p>
                         </div>
                         {selected && <span className="text-xs font-bold px-3 py-1 rounded-full" style={{ background: "#FFF0EB", color: RED }}>{selected}</span>}
@@ -1147,7 +1147,7 @@ export default function ProductDetailPage({ source = "store" }: { source?: "stor
                 ) : null}
                 {product.packageItems && product.packageItems.length > 0 && (
                   <div className="mt-4 rounded-2xl border p-4" style={{ borderColor: "#F0F0F0", background: "#FAFAFA" }}>
-                    <p className="mb-2 text-xs font-bold uppercase tracking-widest" style={{ color: "#374151" }}>Conteudo da caixa</p>
+                    <p className="mb-2 text-xs font-bold uppercase tracking-widest" style={{ color: "#374151" }}>Conteúdo da caixa</p>
                     <ul className="space-y-1">
                       {product.packageItems.map((item, i) => (
                         <li key={i} className="flex items-center gap-2 text-sm" style={{ color: "#4B5563" }}>
@@ -1206,7 +1206,7 @@ export default function ProductDetailPage({ source = "store" }: { source?: "stor
                 )}
                 {product.packageItems && product.packageItems.length > 0 && (
                   <div>
-                    <p className="mb-3 text-sm font-bold" style={{ color: "#111827" }}>📦 Conteudo da caixa</p>
+                    <p className="mb-3 text-sm font-bold" style={{ color: "#111827" }}>📦 Conteúdo da caixa</p>
                     <ul className="space-y-1.5">
                       {product.packageItems.map((item, i) => (
                         <li key={i} className="flex items-center gap-2 text-sm" style={{ color: "#4B5563" }}>

@@ -75,7 +75,7 @@ export function normalizeClientError(
   }
 
   if (/network|failed to fetch|fetch failed|econnrefused|backend inacess|service unavailable/i.test(message)) {
-    return { kind: "network", message: "Estamos com dificuldade em ligar ao servico. Tenta novamente dentro de instantes." };
+    return { kind: "network", message: "Estamos com dificuldade em ligar ao serviço. Tenta novamente dentro de instantes." };
   }
 
   if (!message || isUnsafeMessage(message)) {

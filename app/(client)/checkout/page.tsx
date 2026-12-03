@@ -282,7 +282,7 @@ export default function CheckoutPage() {
     if (!isPaymentNameReady(cleanedFullName, form.primaryPhoneNumber)) {
       setSubmitFeedback({
         type: "error",
-        msg: "Completa o teu nome real para continuar. Nao uses telefone ou nome temporario.",
+        msg: "Completa o teu nome real para continuar. Não uses telefone ou nome temporário.",
       });
       requestAnimationFrame(() => document.getElementById("co-fullName")?.focus());
       return null;
@@ -306,12 +306,12 @@ export default function CheckoutPage() {
     try {
       const result = await saveProfileNameForPayment(form.fullName);
       if (result) {
-        setSubmitFeedback({ type: "success", msg: "Nome guardado. Ja podes continuar para o pagamento." });
+        setSubmitFeedback({ type: "success", msg: "Nome guardado. Já podes continuar para o pagamento." });
       }
     } catch (error: any) {
       setSubmitFeedback({
         type: "error",
-        msg: normalizeClientError(error, "Nao foi possivel guardar o nome agora. Tenta novamente.").message,
+        msg: normalizeClientError(error, "Não foi possível guardar o nome agora. Tenta novamente.").message,
       });
     } finally {
       setIsSavingProfileName(false);
@@ -624,7 +624,7 @@ export default function CheckoutPage() {
                 <div className="mb-5 grid gap-3 md:grid-cols-2">
                   {phoneVerificationPending ? (
                     <div className="rounded-[20px] border p-4" style={{ borderColor: "#F2D4CC", background: "#FFFFFF" }}>
-                      <p className="text-sm font-black" style={{ color: "#1A1410" }}>Verifica o teu numero</p>
+                      <p className="text-sm font-black" style={{ color: "#1A1410" }}>Verifica o teu número</p>
                       <p className="mt-1 text-sm leading-6" style={{ color: "#6B7280" }}>
                         A verificacao por WhatsApp estara disponivel em breve. Por agora, completa os dados principais da conta.
                       </p>
@@ -986,7 +986,7 @@ export default function CheckoutPage() {
                   />
                   <span>
                     <strong className="block" style={{ color: "#1A1410" }}>Pagar na entrega</strong>
-                    <span style={{ color: "#6B7280" }}>Disponivel apenas para produtos locais com entrega ao domicilio.</span>
+                    <span style={{ color: "#6B7280" }}>Disponível apenas para produtos locais com entrega ao domicílio.</span>
                   </span>
                 </label>
               </div>

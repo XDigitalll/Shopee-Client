@@ -77,7 +77,7 @@ export default function CompleteAccountProfilePage() {
       if (isXdigitalEmail && trimmedEmail) {
         const refreshed = await refreshStoredSession();
         if (!refreshed) {
-          throw new Error("Guardamos o perfil, mas nao conseguimos atualizar a sessao. Entra novamente.");
+          throw new Error("Guardamos o perfil, mas não conseguimos atualizar a sessão. Entra novamente.");
         }
         notifyAuthChanged();
       }

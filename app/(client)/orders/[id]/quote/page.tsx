@@ -20,7 +20,7 @@ async function fetchWithToken<T>(url: string, _token: string) {
     cache: "no-store",
   });
   const payload = await response.json().catch(() => null);
-  if (!response.ok) throw new Error(payload?.message || payload?.error || "Nao foi possivel carregar a proposta.");
+  if (!response.ok) throw new Error(payload?.message || payload?.error || "Não foi possível carregar a proposta.");
   return payload as T;
 }
 
@@ -82,7 +82,7 @@ export default function OrderQuotePage() {
         const currentOrder = orders.find((item) => item.id === orderId) || null;
         setOrder(currentOrder);
       } catch (error) {
-        setFeedback({ type: "error", msg: error instanceof Error ? error.message : "Nao foi possivel carregar a proposta." });
+        setFeedback({ type: "error", msg: error instanceof Error ? error.message : "Não foi possível carregar a proposta." });
       }
     };
 
@@ -123,7 +123,7 @@ export default function OrderQuotePage() {
 
     setFeedback({
       type: "error",
-      msg: "A tua sessao expirou. Entra novamente para aceitar a proposta.",
+      msg: "A tua sessão expirou. Entra novamente para aceitar a proposta.",
     });
     return false;
   }
@@ -144,7 +144,7 @@ export default function OrderQuotePage() {
           type: "success",
           msg:
             Boolean(updatedOrder.payOnDelivery) && updatedOrder.deliveryMethod === "DELIVERY"
-              ? "Proposta aceite. Vamos seguir com entrega e cobranca no momento da rececao."
+              ? "Proposta aceite. Vamos seguir com entrega e cobranca no momento da receção."
               : "Proposta aceite. Clica em Pagar agora para efetuar o pagamento via PaySuite.",
         });
         if (Boolean(updatedOrder.payOnDelivery) && updatedOrder.deliveryMethod === "DELIVERY") {
@@ -156,12 +156,12 @@ export default function OrderQuotePage() {
     } catch (error) {
       const message =
         error instanceof AuthExpiredError
-          ? "A tua sessao expirou. Entra novamente para aceitar a proposta."
+          ? "A tua sessão expirou. Entra novamente para aceitar a proposta."
           : error instanceof ApiRequestError && error.code === "VERIFICATION_REQUIRED"
             ? error.message || "Antes de aceitar a proposta, verifica o teu telefone pelo WhatsApp."
           : error instanceof Error
             ? error.message
-            : "Nao foi possivel atualizar o pedido.";
+            : "Não foi possível atualizar o pedido.";
       setFeedback({ type: "error", msg: message });
     } finally {
       setIsBusy(false);
@@ -196,7 +196,7 @@ export default function OrderQuotePage() {
               {formatMoney(finalAmount)}
             </p>
             <p className="mt-2 text-xs" style={{ color: "#6B7280" }}>
-              {q?.quotedAt ? `Proposta preparada em ${formatDate(q.quotedAt)}` : "Aguardando atualizacao da proposta"}
+              {q?.quotedAt ? `Proposta preparada em ${formatDate(q.quotedAt)}` : "Aguardando atualização da proposta"}
             </p>
           </div>
         </div>
@@ -209,7 +209,7 @@ export default function OrderQuotePage() {
                   Detalhe da proposta
                 </span>
                 <span className="rounded-full px-3 py-1 text-xs font-bold" style={{ background: q.active ? "#DCFCE7" : "#F3F4F6", color: q.active ? GREEN : "#6B7280" }}>
-                  {q.active ? "Versao ativa" : "Versao anterior"}
+                  {q.active ? "Versão ativa" : "Versão anterior"}
                 </span>
               </div>
 
@@ -226,7 +226,7 @@ export default function OrderQuotePage() {
                 <QuoteRow label="Subtotal base" value={q.subtotalMzn} muted />
                 {(q.riskReserveAmountMzn ?? 0) > 0 ? <QuoteRow label="Reserva de risco" value={q.riskReserveAmountMzn} /> : null}
                 {(q.customsAmountMzn ?? q.operationalCostAmountMzn ?? 0) > 0 ? <QuoteRow label={customsLabel(q)} value={q.customsAmountMzn ?? q.operationalCostAmountMzn} /> : null}
-                <QuoteRow label={`Servico ShopeeMz${q.sitePercent != null ? ` (${q.sitePercent}%)` : ""}`} value={q.siteFeeAmountMzn} />
+                <QuoteRow label={`Serviço ShopeeMz${q.sitePercent != null ? ` (${q.sitePercent}%)` : ""}`} value={q.siteFeeAmountMzn} />
                 {(q.localDeliveryAmountMzn ?? 0) > 0 ? <QuoteRow label="Entrega local" value={q.localDeliveryAmountMzn} /> : null}
                 <QuoteRow label="Total final" value={q.finalAmountWithDeliveryMzn || q.finalAmountMzn} highlight />
               </div>
@@ -237,20 +237,20 @@ export default function OrderQuotePage() {
 
             <div className="space-y-4">
               <div className="rounded-[24px] border p-5" style={{ borderColor: "#F2D4CC", background: "#FFFDFC" }}>
-                <p className="text-xs font-semibold uppercase tracking-wide" style={{ color: RED }}>O que esta incluido</p>
+                <p className="text-xs font-semibold uppercase tracking-wide" style={{ color: RED }}>O que está incluído</p>
                 <ul className="mt-4 space-y-3 text-sm" style={{ color: "#6B7280" }}>
-                  <li>Preco do produto na loja de origem</li>
-                  <li>Custos de compra e logistica internacional</li>
+                  <li>Preço do produto na loja de origem</li>
+                  <li>Custos de compra e logística internacional</li>
                   <li>Custos operacionais e de suporte local</li>
-                  <li>{(q.localDeliveryAmountMzn ?? 0) > 0 ? "Entrega local ate o teu endereco" : "Preparacao para recolha ou entrega local"}</li>
+                  <li>{(q.localDeliveryAmountMzn ?? 0) > 0 ? "Entrega local até o teu endereço" : "Preparação para recolha ou entrega local"}</li>
                 </ul>
               </div>
 
               <div className="rounded-[24px] border p-5" style={{ borderColor: "#F2D4CC", background: "#FFFDFC" }}>
-                <p className="text-xs font-semibold uppercase tracking-wide" style={{ color: RED }}>Proximo passo</p>
+                <p className="text-xs font-semibold uppercase tracking-wide" style={{ color: RED }}>Próximo passo</p>
                 <p className="mt-3 text-sm leading-7" style={{ color: "#6B7280" }}>
                   {isPayOnDelivery
-                    ? "Aceita a proposta para reservarmos a compra. O pagamento sera feito na entrega ao domicilio."
+                    ? "Aceita a proposta para reservarmos a compra. O pagamento será feito na entrega ao domicílio."
                     : "Aceita a proposta e paga via PaySuite para seguirmos com a compra internacional em teu nome."}
                 </p>
               </div>

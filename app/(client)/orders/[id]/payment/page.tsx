@@ -468,7 +468,7 @@ export default function OrderPaymentPage() {
         icon: "✅" as string | null,
         showSpinner: false,
         title: "Pagamento confirmado",
-        body: "O teu pagamento foi recebido com sucesso. O pedido ja esta em processamento.",
+        body: "O teu pagamento foi recebido com sucesso. O pedido já está em processamento.",
         detail: uiState === "confirmed"
           ? `A redirecionar para os teus pedidos em ${redirectCountdown}s.`
           : null,
@@ -493,7 +493,7 @@ export default function OrderPaymentPage() {
         showSpinner: true,
         title: "Estamos a confirmar o teu pagamento",
         body: "Estamos a confirmar o teu pagamento. Isto pode levar alguns segundos.",
-        detail: "Se o valor saiu da tua conta, nao pagues novamente. O webhook da PaySuite pode demorar alguns instantes.",
+        detail: "Se o valor saiu da tua conta, não pagues novamente. O webhook da PaySuite pode demorar alguns instantes.",
       };
     }
 
@@ -502,10 +502,10 @@ export default function OrderPaymentPage() {
         tone: "danger" as PaymentStateTone,
         icon: "❌",
         showSpinner: false,
-        title: "O pagamento nao foi confirmado",
+        title: "O pagamento não foi confirmado",
         body: cleanDisplayText(order?.adminMessageForClient)
-          || "Este pagamento nao foi concluido. Gera uma nova tentativa apenas se o valor nao saiu da tua conta.",
-        detail: canShowSafeRetry ? "Ja podes gerar uma nova tentativa segura." : null,
+          || "Este pagamento não foi concluído. Gera uma nova tentativa apenas se o valor não saiu da tua conta.",
+        detail: canShowSafeRetry ? "Já podes gerar uma nova tentativa segura." : null,
       };
     }
 
@@ -516,13 +516,13 @@ export default function OrderPaymentPage() {
         showSpinner: false,
         title: "Estamos a confirmar o teu pagamento",
         body: isExternalOrder
-          ? "Pagamento enviado para confirmacao. A confirmacao pode levar alguns minutos."
-          : "Se o valor ja saiu da tua conta, nao pagues novamente. A confirmacao pode demorar alguns minutos.",
+          ? "Pagamento enviado para confirmação. A confirmação pode levar alguns minutos."
+          : "Se o valor já saiu da tua conta, não pagues novamente. A confirmação pode demorar alguns minutos.",
         detail: canShowSafeRetry
-          ? "A ultima verificacao nao encontrou uma confirmacao activa para este pagamento."
+          ? "A última verificação não encontrou uma confirmação activa para este pagamento."
           : isExternalOrder
             ? "A equipa financeira vai validar o comprovativo enviado."
-            : "Esta pagina actualiza automaticamente quando o gateway enviar a confirmacao.",
+            : "Esta página actualiza automaticamente quando o gateway enviar a confirmação.",
       };
     }
 
@@ -531,11 +531,11 @@ export default function OrderPaymentPage() {
         tone: "warning" as PaymentStateTone,
         icon: "↻",
         showSpinner: false,
-        title: canGenerateRetry ? "Nova tentativa disponivel" : "Escolhe o metodo de pagamento",
+        title: canGenerateRetry ? "Nova tentativa disponível" : "Escolhe o método de pagamento",
         body: canGenerateRetry
-          ? "A verificacao nao encontrou evidencia financeira para a tentativa anterior. Se o valor nao saiu da tua conta, podes gerar um novo checkout."
-          : "Escolhe o metodo e paga novamente.",
-        detail: "Se o valor saiu, nao pagues novamente e fala com o suporte.",
+          ? "A verificação não encontrou evidencia financeira para a tentativa anterior. Se o valor não saiu da tua conta, podes gerar um novo checkout."
+          : "Escolhe o método e paga novamente.",
+        detail: "Se o valor saiu, não pagues novamente e fala com o suporte.",
       };
     }
 
@@ -544,8 +544,8 @@ export default function OrderPaymentPage() {
         tone: "danger" as PaymentStateTone,
         icon: "⚠️",
         showSpinner: false,
-        title: "Nao foi possivel carregar o pedido",
-        body: "Verifica a tua ligacao a internet e tenta novamente.",
+        title: "Não foi possível carregar o pedido",
+        body: "Verifica a tua ligação a internet e tenta novamente.",
         detail: null,
       };
     }
@@ -557,7 +557,7 @@ export default function OrderPaymentPage() {
         icon: "✅",
         showSpinner: false,
         title: "Proposta aceite",
-        body: "Escolhe M-Pesa, e-Mola ou transferencia bancaria e envia o comprovativo para confirmacao.",
+        body: "Escolhe M-Pesa, e-Mola ou transferencia bancaria e envia o comprovativo para confirmação.",
         detail: null,
       };
     }
@@ -871,7 +871,7 @@ export default function OrderPaymentPage() {
       return;
     }
     if (!officialAmount || officialAmount <= 0) {
-      setFieldError("Nao existe valor pendente para cobrar neste pedido.");
+      setFieldError("Não existe valor pendente para cobrar neste pedido.");
       return;
     }
     if (isChoosingAnotherPaySuiteMethod && selectedPaymentMethod === null) {
@@ -955,7 +955,7 @@ export default function OrderPaymentPage() {
       return;
     }
     if (!isAuthenticated || !token) {
-      setFeedback({ type: "error", msg: "A tua sessao expirou. Entra novamente para pagar." });
+      setFeedback({ type: "error", msg: "A tua sessão expirou. Entra novamente para pagar." });
       await expireStoredSession();
       router.replace(`/login?redirect=${encodeURIComponent(`/orders/${orderId}/payment`)}`);
       return;
@@ -995,7 +995,7 @@ export default function OrderPaymentPage() {
       setUiState(prevState);
       setFeedback({
         type: "error",
-        msg: "Nao foi possivel gerar uma nova tentativa. Se o valor saiu da tua conta, nao pagues novamente; fala com o suporte.",
+        msg: "Não foi possível gerar uma nova tentativa. Se o valor saiu da tua conta, não pagues novamente; fala com o suporte.",
       });
     }
   }
@@ -1075,7 +1075,7 @@ export default function OrderPaymentPage() {
     if (!response.ok) {
       const message = payload && typeof payload === "object" && typeof payload.message === "string"
         ? payload.message
-        : "Nao foi possivel enviar o comprovativo.";
+        : "Não foi possível enviar o comprovativo.";
       throw Object.assign(new Error(message), { status: response.status });
     }
 
@@ -1090,7 +1090,7 @@ export default function OrderPaymentPage() {
     if (status === 403 && /csrf|xsrf|seguran|expir/i.test(message)) {
       return "A tua sessão expirou. Atualiza a página e tenta novamente.";
     }
-    return normalizeClientError(error, "Nao foi possivel enviar o comprovativo.", status).message;
+    return normalizeClientError(error, "Não foi possível enviar o comprovativo.", status).message;
   }
 
   async function handleManualPaymentSubmit() {
@@ -1106,7 +1106,7 @@ export default function OrderPaymentPage() {
     manualSubmitInFlightRef.current = true;
     if (!isAuthenticated || !token) {
       manualSubmitInFlightRef.current = false;
-      setFeedback({ type: "error", msg: "A tua sessao expirou. Entra novamente para enviar o comprovativo." });
+      setFeedback({ type: "error", msg: "A tua sessão expirou. Entra novamente para enviar o comprovativo." });
       await expireStoredSession();
       router.replace(`/login?redirect=${encodeURIComponent(`/orders/${orderId}/payment`)}`);
       return;
@@ -1123,12 +1123,12 @@ export default function OrderPaymentPage() {
     }
     if (!officialAmount || officialAmount <= 0) {
       manualSubmitInFlightRef.current = false;
-      setFieldError("Nao existe valor pendente para cobrar neste pedido.");
+      setFieldError("Não existe valor pendente para cobrar neste pedido.");
       return;
     }
     if (!manualProofFile) {
       manualSubmitInFlightRef.current = false;
-      setFieldError("Envia o comprovativo do pagamento para confirmacao.");
+      setFieldError("Envia o comprovativo do pagamento para confirmação.");
       return;
     }
 
@@ -1152,7 +1152,7 @@ export default function OrderPaymentPage() {
       setManualReference("");
       setOrder((current) => current && current.id === order.id ? { ...current, status: "PAYMENT_SUBMITTED" } : current);
       setUiState("returned_pending");
-      setFeedback({ type: "success", msg: "Pagamento enviado para confirmacao. A confirmacao pode levar alguns minutos." });
+      setFeedback({ type: "success", msg: "Pagamento enviado para confirmação. A confirmação pode levar alguns minutos." });
       if (manualSubmitRefetchTimeoutRef.current) {
         window.clearTimeout(manualSubmitRefetchTimeoutRef.current);
       }
@@ -1223,7 +1223,7 @@ export default function OrderPaymentPage() {
           className="mt-5 rounded-[28px] border bg-white p-6 shadow-sm sm:p-8"
           style={{ borderColor: "#F2D4CC" }}
         >
-          <p className="text-sm font-semibold" style={{ color: RED }}>Pagamento indisponivel</p>
+          <p className="text-sm font-semibold" style={{ color: RED }}>Pagamento indisponível</p>
           <h1
             className="mt-2 text-3xl font-black"
             style={{ color: "#1A1410", fontFamily: "'Sora', sans-serif" }}
@@ -1346,8 +1346,8 @@ export default function OrderPaymentPage() {
             </h1>
             <p className="mt-2 max-w-2xl text-sm leading-7" style={{ color: "#6B7280" }}>
               {deliveryCollectionActive
-                ? "Paga a taxa de entrega via PaySuite ou envia comprovativo de transferencia. Este pagamento nao altera o checkout inicial."
-                : isExternalOrder ? "Paga por transferencia bancaria, M-Pesa ou e-Mola e envia o comprovativo para confirmacao." : "Paga via M-Pesa, eMola ou Visa. A confirmacao e automatica quando o gateway processa o pagamento."}
+                ? "Paga a taxa de entrega via PaySuite ou envia comprovativo de transferencia. Este pagamento não altera o checkout inicial."
+                : isExternalOrder ? "Paga por transferencia bancaria, M-Pesa ou e-Mola e envia o comprovativo para confirmação." : "Paga via M-Pesa, eMola ou Visa. A confirmação e automatica quando o gateway processa o pagamento."}
             </p>
             <p className="mt-2 max-w-2xl text-sm font-semibold leading-6" style={{ color: "#15803D" }}>
               Em breve poderás consultar este pedido pelo WhatsApp. Por agora, acompanha o estado nesta página ou em Meus pedidos.
@@ -1426,13 +1426,13 @@ export default function OrderPaymentPage() {
             >
               {paysuiteReference ? (
                 <div>
-                  <p className="font-semibold uppercase" style={{ color: "#6B7280" }}>Referencia</p>
+                  <p className="font-semibold uppercase" style={{ color: "#6B7280" }}>Referência</p>
                   <p className="mt-1 break-all font-black" style={{ color: "#1F2937" }}>{paysuiteReference}</p>
                 </div>
               ) : null}
               {paysuiteTransactionId ? (
                 <div>
-                  <p className="font-semibold uppercase" style={{ color: "#6B7280" }}>Transacao</p>
+                  <p className="font-semibold uppercase" style={{ color: "#6B7280" }}>Transação</p>
                   <p className="mt-1 break-all font-black" style={{ color: "#1F2937" }}>{paysuiteTransactionId}</p>
                 </div>
               ) : null}
@@ -1649,7 +1649,7 @@ export default function OrderPaymentPage() {
                       </p>
                     )}
                     <p className="mt-3 text-sm leading-6" style={{ color: "#4B5563" }}>
-                      {activeManualSetting?.instructions || "Apos pagar, anexa o comprovativo abaixo. Nao envies varios comprovativos do mesmo pagamento."}
+                      {activeManualSetting?.instructions || "Após pagar, anexa o comprovativo abaixo. Não envies vários comprovativos do mesmo pagamento."}
                     </p>
                   </div>
                   <button
@@ -1693,9 +1693,9 @@ export default function OrderPaymentPage() {
               </label>
 
               <div className="mt-4 rounded-2xl border px-4 py-3 text-sm leading-6" style={{ borderColor: "#FDE68A", background: "#FFFBEB", color: "#92400E" }}>
-                <p>Depois do pagamento, envia o comprovativo para confirmacao.</p>
-                <p>A confirmacao pode levar alguns minutos.</p>
-                <p>Nao envies varios comprovativos do mesmo pagamento.</p>
+                <p>Depois do pagamento, envia o comprovativo para confirmação.</p>
+                <p>A confirmação pode levar alguns minutos.</p>
+                <p>Não envies vários comprovativos do mesmo pagamento.</p>
               </div>
 
               {fieldError ? (
@@ -1713,7 +1713,7 @@ export default function OrderPaymentPage() {
               className="w-full rounded-2xl px-5 py-4 text-base font-black text-white disabled:cursor-not-allowed"
               style={{ background: isManualSubmitting || !officialAmount || officialAmount <= 0 || !manualProofFile ? "#9CA3AF" : GREEN }}
             >
-              {isManualSubmitting ? "A enviar comprovativo..." : "Enviar comprovativo para confirmacao"}
+              {isManualSubmitting ? "A enviar comprovativo..." : "Enviar comprovativo para confirmação"}
             </button>
           </div>
         ) : null}
@@ -1723,7 +1723,7 @@ export default function OrderPaymentPage() {
             className="mt-4 rounded-[22px] border px-4 py-4"
             style={{ background: "#FFF7E8", borderColor: "#FED7AA", color: "#7C2D12" }}
           >
-            <p className="text-sm font-black">Verificacao necessaria para pagamento</p>
+            <p className="text-sm font-black">Verificação necessária para pagamento</p>
             <p className="mt-1 text-sm leading-6">
               Confirma o teu email ou telefone antes de iniciar pagamentos. Isto protege a tua conta e ajuda na recuperacao de acesso.
             </p>
@@ -1837,7 +1837,7 @@ export default function OrderPaymentPage() {
                   className="mt-4 rounded-2xl border px-4 py-3 text-sm md:hidden"
                   style={{ borderColor: "#BBF7D0", background: "#F0FDF4", color: "#166534" }}
                 >
-                  <p className="font-black">Formas de pagamento disponiveis abaixo</p>
+                  <p className="font-black">Formas de pagamento disponíveis abaixo</p>
                   <p className="mt-1 text-xs font-semibold" style={{ color: "#4B5563" }}>
                     Escolhe uma forma de pagamento abaixo
                   </p>

@@ -102,7 +102,7 @@ export default function PublicQuotePage() {
 
   const loadQuote = useCallback(async () => {
     if (!code || !token) {
-      setError("Link de cotacao invalido.");
+      setError("Link de cotação inválido.");
       setLoading(false);
       return;
     }
@@ -112,7 +112,7 @@ export default function PublicQuotePage() {
       const data = await apiFetch<PublicQuote>(`public/quotes/${encodeURIComponent(code)}?token=${encodeURIComponent(token)}`);
       setQuote(data);
     } catch (err) {
-      setError(err instanceof ApiRequestError ? err.message : "Nao foi possivel abrir esta cotacao.");
+      setError(err instanceof ApiRequestError ? err.message : "Não foi possível abrir esta cotação.");
     } finally {
       setLoading(false);
     }
@@ -124,8 +124,8 @@ export default function PublicQuotePage() {
 
   const whatsappHref = useMemo(() => {
     const message = quote
-      ? `Ola, estou a ver a cotacao ${quote.code} e preciso de ajuda.`
-      : "Ola, preciso de ajuda com uma cotacao.";
+      ? `Olá, estou a ver a cotação ${quote.code} e preciso de ajuda.`
+      : "Olá, preciso de ajuda com uma cotação.";
     return `${SUPPORT_WHATSAPP}?text=${encodeURIComponent(message)}`;
   }, [quote]);
 
@@ -145,7 +145,7 @@ export default function PublicQuotePage() {
       }
       router.push(updated.paymentUrl || `/orders/${updated.orderId}/payment`);
     } catch (err) {
-      setError(err instanceof ApiRequestError ? err.message : "Nao foi possivel aceitar a cotacao.");
+      setError(err instanceof ApiRequestError ? err.message : "Não foi possível aceitar a cotação.");
     } finally {
       setWorking(null);
     }
@@ -163,7 +163,7 @@ export default function PublicQuotePage() {
       setQuote(updated);
       setRejectOpen(false);
     } catch (err) {
-      setError(err instanceof ApiRequestError ? err.message : "Nao foi possivel recusar a cotacao.");
+      setError(err instanceof ApiRequestError ? err.message : "Não foi possível recusar a cotação.");
     } finally {
       setWorking(null);
     }
@@ -181,10 +181,10 @@ export default function PublicQuotePage() {
         <Link href="/" className="w-fit text-sm font-black" style={{ color: RED }}>ShopeeMz</Link>
 
         {loading ? (
-          <div className="rounded-lg bg-white p-8 text-sm font-bold text-slate-600 shadow-sm">A carregar cotacao...</div>
+          <div className="rounded-lg bg-white p-8 text-sm font-bold text-slate-600 shadow-sm">A carregar cotação...</div>
         ) : error && !quote ? (
           <div className="rounded-lg bg-white p-8 shadow-sm">
-            <h1 className="text-2xl font-black text-slate-950">Cotacao indisponivel</h1>
+            <h1 className="text-2xl font-black text-slate-950">Cotação indisponível</h1>
             <p className="mt-3 text-sm font-semibold text-slate-600">{error}</p>
             <a href={whatsappHref} target="_blank" rel="noreferrer" className="mt-5 inline-flex rounded-md px-4 py-3 text-sm font-black text-white" style={{ background: RED }}>
               Falar com a equipa no WhatsApp
@@ -195,7 +195,7 @@ export default function PublicQuotePage() {
             <div className="rounded-lg bg-white p-5 shadow-sm sm:p-7">
               <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                 <div>
-                  <p className="text-xs font-black uppercase tracking-wider" style={{ color: RED }}>Cotacao ShopeeMz</p>
+                  <p className="text-xs font-black uppercase tracking-wider" style={{ color: RED }}>Cotação ShopeeMz</p>
                   <h1 className="mt-2 text-2xl font-black text-slate-950 sm:text-3xl">{quote.code}</h1>
                   <p className="mt-2 text-sm font-semibold text-slate-600">
                     {quote.storeLabel || quote.sourceStore || "Loja externa"}{quote.quantity ? ` · Quantidade ${quote.quantity}` : ""}
@@ -207,7 +207,7 @@ export default function PublicQuotePage() {
                 </div>
               </div>
 
-              {accepted ? <p className="mt-5 rounded-md bg-emerald-50 px-4 py-3 text-sm font-bold text-emerald-700">Cotacao aceite. Podes continuar para pagamento.</p> : null}
+              {accepted ? <p className="mt-5 rounded-md bg-emerald-50 px-4 py-3 text-sm font-bold text-emerald-700">Cotação aceite. Podes continuar para pagamento.</p> : null}
               {paymentBlocked ? <p className="mt-5 rounded-md bg-rose-50 px-4 py-3 text-sm font-bold text-rose-700">Pedido cancelado. Este pedido foi cancelado e já não permite pagamento.</p> : null}
               {rejected ? <p className="mt-5 rounded-md bg-rose-50 px-4 py-3 text-sm font-bold text-rose-700">Cotacao recusada{quote.quoteRejectedReason ? `: ${quote.quoteRejectedReason}` : "."}</p> : null}
               {error ? <p className="mt-5 rounded-md bg-rose-50 px-4 py-3 text-sm font-bold text-rose-700">{error}</p> : null}
@@ -247,7 +247,7 @@ export default function PublicQuotePage() {
                     {row(q?.shippingAmountOrigin && q?.currency ? `Transporte ${q?.routeName || "Africa do Sul -> Maputo"} (${q.shippingAmountOrigin} ${q.currency})` : `Transporte ${q?.routeName || "Africa do Sul -> Maputo"}`, q?.shippingAmountMzn)}
                     {row(q?.riskPercent != null ? `Reserva de risco (${q.riskPercent}%)` : "Reserva de risco", q?.riskReserveAmountMzn)}
                     {row(customsLabel(q), q?.customsAmountMzn ?? q?.operationalCostAmountMzn)}
-                    {row(q?.sitePercent != null ? `Servico ShopeeMz (${q.sitePercent}%)` : "Taxa do site", q?.siteFeeAmountMzn)}
+                    {row(q?.sitePercent != null ? `Serviço ShopeeMz (${q.sitePercent}%)` : "Taxa do site", q?.siteFeeAmountMzn)}
                     {row("Entrega local", q?.localDeliveryAmountMzn)}
                   </div>
                   <div className="mt-5 rounded-md bg-slate-950 px-4 py-3 text-white">
@@ -265,7 +265,7 @@ export default function PublicQuotePage() {
 
                 {quote.teamNote ? (
                   <div className="rounded-lg bg-white p-5 shadow-sm sm:p-6">
-                    <h2 className="text-lg font-black text-slate-950">Observacao da equipa</h2>
+                    <h2 className="text-lg font-black text-slate-950">Observação da equipa</h2>
                     <p className="mt-3 whitespace-pre-wrap text-sm font-semibold leading-6 text-slate-700">{quote.teamNote}</p>
                   </div>
                 ) : null}
@@ -275,7 +275,7 @@ export default function PublicQuotePage() {
                     {canDecide ? (
                       <>
                         <button onClick={acceptQuote} aria-busy={working === "accept"} disabled={working !== null} className="rounded-md px-4 py-3 text-sm font-black text-white disabled:opacity-60" style={{ background: RED }}>
-                          {working === "accept" ? "A aceitar..." : "Aceitar cotacao"}
+                          {working === "accept" ? "A aceitar..." : "Aceitar cotação"}
                         </button>
                         <button onClick={() => setRejectOpen(true)} disabled={working !== null} className="rounded-md border border-slate-200 px-4 py-3 text-sm font-black text-slate-800 disabled:opacity-60">
                           Recusar cotacao
@@ -297,7 +297,7 @@ export default function PublicQuotePage() {
             {rejectOpen ? (
               <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">
                 <div className="w-full max-w-md rounded-lg bg-white p-5 shadow-xl">
-                  <h2 className="text-lg font-black text-slate-950">Recusar cotacao</h2>
+                  <h2 className="text-lg font-black text-slate-950">Recusar cotação</h2>
                   <p className="mt-2 text-sm font-semibold text-slate-600">Podes deixar um motivo para a equipa ajustar a proposta.</p>
                   <textarea value={rejectReason} onChange={(event) => setRejectReason(event.target.value)} rows={4} className="mt-4 w-full rounded-md border border-slate-200 p-3 text-sm outline-none focus:border-orange-400" placeholder="Motivo opcional" />
                   <div className="mt-4 flex justify-end gap-3">

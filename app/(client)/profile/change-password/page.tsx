@@ -34,7 +34,7 @@ function ChangePasswordPageContent() {
         const me = await apiFetch<CustomerProfile>("users/me", { token });
         setProfile(me);
       } catch (error) {
-        setDanger(error instanceof Error ? error.message : "Nao foi possivel carregar os dados de seguranca.");
+        setDanger(error instanceof Error ? error.message : "Não foi possível carregar os dados de segurança.");
       } finally {
         setLoading(false);
       }
@@ -69,7 +69,7 @@ function ChangePasswordPageContent() {
     }
 
     if (newPassword !== confirmPassword) {
-      setDanger("A confirmacao da senha nao coincide.");
+      setDanger("A confirmação da senha não coincide.");
       return;
     }
 
@@ -86,7 +86,7 @@ function ChangePasswordPageContent() {
         }),
       });
       setFeedback(profile?.canSetLocalPassword
-        ? "Senha definida com sucesso. Agora ja podes entrar com Google ou com email e senha."
+        ? "Senha definida com sucesso. Agora já podes entrar com Google ou com email e senha."
         : "Senha alterada com sucesso.");
       setCurrentPassword("");
       setNewPassword("");
@@ -102,7 +102,7 @@ function ChangePasswordPageContent() {
         setProfile(refreshed);
         if (refreshed.passwordUpdatedAt !== prevUpdatedAt) {
           setFeedback(profile?.canSetLocalPassword
-            ? "Senha definida com sucesso. Agora ja podes entrar com Google ou com email e senha."
+            ? "Senha definida com sucesso. Agora já podes entrar com Google ou com email e senha."
             : "Senha alterada com sucesso.");
           setCurrentPassword("");
           setNewPassword("");
@@ -112,7 +112,7 @@ function ChangePasswordPageContent() {
       } catch {
         // ignore re-fetch failure — show original error below
       }
-      setDanger(error instanceof Error ? error.message : "Nao foi possivel atualizar a senha.");
+      setDanger(error instanceof Error ? error.message : "Não foi possível atualizar a senha.");
     } finally {
       setSaving(false);
     }
@@ -120,14 +120,14 @@ function ChangePasswordPageContent() {
 
   return (
     <div className="rounded-[28px] border bg-white p-6 shadow-sm" style={{ borderColor: "#F2D4CC" }}>
-      <p className="text-sm font-semibold" style={{ color: RED }}>Seguranca</p>
+      <p className="text-sm font-semibold" style={{ color: RED }}>Segurança</p>
       <h1 className="mt-1 text-3xl font-black" style={{ color: TEXT, fontFamily: "'Sora', sans-serif" }}>
         {profile?.canSetLocalPassword ? "Definir senha" : "Alterar senha"}
       </h1>
       <p className="mt-3 max-w-2xl text-sm leading-7" style={{ color: MUTED }}>
         {profile?.canSetLocalPassword
-          ? "A tua conta foi criada com Google. Define uma senha para tambem poderes entrar normalmente com email e senha."
-          : "Atualiza a tua senha com as praticas atuais de seguranca. Usa uma combinacao forte e exclusiva."}
+          ? "A tua conta foi criada com Google. Define uma senha para também poderes entrar normalmente com email e senha."
+          : "Atualiza a tua senha com as praticas atuais de segurança. Usa uma combinação forte e exclusiva."}
       </p>
 
       {forced ? (

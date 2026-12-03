@@ -17,7 +17,7 @@ export async function POST() {
   const refreshToken = cookieStore.get(REFRESH_COOKIE_NAME)?.value || cookieStore.get(BACKEND_REFRESH_COOKIE)?.value;
 
   if (!refreshToken) {
-    const nextResponse = NextResponse.json({ message: "Sem token de renovacao disponivel." }, { status: 401 });
+    const nextResponse = NextResponse.json({ message: "Sem token de renovação disponível." }, { status: 401 });
     nextResponse.headers.set("X-Shopee-Refresh-Cookie", "missing");
     clearClientAuthCookies(nextResponse);
     return nextResponse;
@@ -34,7 +34,7 @@ export async function POST() {
 
   if (!backendResponse.ok || !payload?.token || !payload?.refreshToken) {
     const nextResponse = NextResponse.json(
-      { message: (payload as { message?: string })?.message || "Nao foi possivel renovar a sessao." },
+      { message: (payload as { message?: string })?.message || "Não foi possível renovar a sessão." },
       { status: 401 }
     );
     nextResponse.headers.set("X-Shopee-Refresh-Cookie", "present-invalid");

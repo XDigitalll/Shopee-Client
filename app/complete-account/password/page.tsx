@@ -74,7 +74,7 @@ export default function CompleteAccountPasswordPage() {
         message?: string;
       } | null;
       if (!apiResponse.ok) {
-        throw new Error(response?.message || "Nao foi possivel atualizar a senha.");
+        throw new Error(response?.message || "Não foi possível atualizar a senha.");
       }
       setNewPassword("");
       setConfirmPassword("");

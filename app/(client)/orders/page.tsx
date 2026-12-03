@@ -25,7 +25,7 @@ const DELIVERY_ISSUE_LABELS: Record<string, string> = {
   CLIENTE_AUSENTE: "Cliente ausente",
   ENDERECO_INCORRECTO: "Morada incorreta",
   PEDIDO_DANIFICADO: "Pedido danificado",
-  IMPOSSIVEL_ENTREGAR: "Entrega impossivel",
+  IMPOSSIVEL_ENTREGAR: "Entrega impossível",
 };
 const CLIENT_CANCEL_ALLOWED_STATUSES = new Set([
   "CREATED",
@@ -230,7 +230,7 @@ function itemChips(order: Order) {
     }));
   }
 
-  const fallback = [order.sourceStore, order.deliveryMethod === "STORE_PICKUP" ? "Levantamento na loja" : "Entrega ao domicilio", order.payOnDelivery ? "Paga ao receber" : null, order.deliveryCity]
+  const fallback = [order.sourceStore, order.deliveryMethod === "STORE_PICKUP" ? "Levantamento na loja" : "Entrega ao domicílio", order.payOnDelivery ? "Paga ao receber" : null, order.deliveryCity]
     .filter(Boolean)
     .slice(0, 4);
 
@@ -316,10 +316,10 @@ function canEditExternalOrder(order: Order) {
 
 function lockedEditMessage(status: string) {
   if (status === "QUOTED") {
-    return "Este pedido ja avancou para cotacao. Para evitar erro na compra, so podes editar se a equipa pedir uma correcao.";
+    return "Este pedido já avançou para cotação. Para evitar erro na compra, só podes editar se a equipa pedir uma correção.";
   }
   if (["PENDING_PAYMENT", "PAID", "TO_PURCHASE", "PURCHASED", "ORDERED", "IN_TRANSIT", "ARRIVED", "READY_FOR_DELIVERY", "OUT_FOR_DELIVERY", "DELIVERED"].includes(status)) {
-    return "Este pedido ja avancou para cotacao ou pagamento, por isso ja nao pode ser editado diretamente.";
+    return "Este pedido já avançou para cotação ou pagamento, por isso já não pode ser editado diretamente.";
   }
   return null;
 }
@@ -450,7 +450,7 @@ async function fetchWithToken<T>(url: string, _token: string) {
   }
 
   const payload = await response.json().catch(() => null);
-  if (!response.ok) throw new Error(payload?.message || payload?.error || "Nao foi possivel carregar os pedidos.");
+  if (!response.ok) throw new Error(payload?.message || payload?.error || "Não foi possível carregar os pedidos.");
   return payload as T;
 }
 
@@ -501,7 +501,7 @@ export default function OrdersPage() {
       if (error instanceof AuthExpiredError || isManualLogoutInProgress()) {
         return;
       }
-      setFeedback({ type: "error", msg: error instanceof Error ? error.message : "Nao foi possivel carregar os pedidos." });
+      setFeedback({ type: "error", msg: error instanceof Error ? error.message : "Não foi possível carregar os pedidos." });
     } finally {
       if (!silent) {
         setIsLoading(false);
@@ -652,7 +652,7 @@ export default function OrdersPage() {
       await loadOrders({ silent: true });
       setFeedback({ type: "success", msg: "Detalhes enviados. A equipa vai rever e preparar a tua cotação." });
     } catch (error) {
-      setFeedback({ type: "error", msg: error instanceof Error ? error.message : "Nao foi possivel enviar os detalhes." });
+      setFeedback({ type: "error", msg: error instanceof Error ? error.message : "Não foi possível enviar os detalhes." });
     } finally {
       setBusyOrderId(null);
     }
@@ -690,7 +690,7 @@ export default function OrdersPage() {
     const quantity = Number.parseInt(draft.quantity, 10);
 
     if (!draft.productInput.trim()) {
-      setFeedback({ type: "error", msg: "Indica o link ou descricao do produto." });
+      setFeedback({ type: "error", msg: "Indica o link ou descrição do produto." });
       return;
     }
     if (!Number.isFinite(quantity) || quantity < 1) {
@@ -713,7 +713,7 @@ export default function OrdersPage() {
       });
       replaceOrder(updated);
       setExternalEditOrderId(null);
-      setFeedback({ type: "success", msg: "Informacoes do pedido atualizadas." });
+      setFeedback({ type: "success", msg: "Informações do pedido atualizadas." });
     } catch (error) {
       if (error instanceof ApiRequestError
         && (error.code === "ORDER_CHANGED" || error.code === "NOT_EDITABLE_STATUS" || error.status === 409)) {
@@ -726,7 +726,7 @@ export default function OrdersPage() {
         setFeedback(null);
         return;
       }
-      setFeedback({ type: "error", msg: error instanceof Error ? error.message : "Nao foi possivel atualizar este pedido." });
+      setFeedback({ type: "error", msg: error instanceof Error ? error.message : "Não foi possível atualizar este pedido." });
     } finally {
       setBusyOrderId(null);
     }
@@ -758,7 +758,7 @@ export default function OrdersPage() {
       setAddressCreateOrderId(null);
       setFeedback({ type: "success", msg: "Morada escolhida para este pedido." });
     } catch (error) {
-      setFeedback({ type: "error", msg: error instanceof Error ? error.message : "Nao foi possivel escolher a morada." });
+      setFeedback({ type: "error", msg: error instanceof Error ? error.message : "Não foi possível escolher a morada." });
     } finally {
       setBusyOrderId(null);
     }
@@ -795,7 +795,7 @@ export default function OrdersPage() {
       const { latitude, longitude } = position.coords;
       const mapsLink = `https://www.google.com/maps/search/?api=1&query=${latitude.toFixed(6)},${longitude.toFixed(6)}`;
       updateAddressDraft(order, { googleMapsLink: mapsLink });
-      setFeedback({ type: "success", msg: "Localizacao actual adicionada ao Google Maps." });
+      setFeedback({ type: "success", msg: "Localização actual adicionada ao Google Maps." });
       setLocatingOrderId(null);
     };
 
@@ -829,7 +829,7 @@ export default function OrdersPage() {
     if (!token) return;
     const draft = addressDrafts[order.id] ?? emptyAddressDraft(order);
     if (!draft.label.trim() || !draft.city.trim() || !draft.neighborhood.trim() || !draft.street.trim() || !draft.reference.trim()) {
-      setFeedback({ type: "error", msg: "Preenche nome, cidade, bairro, rua e referencia." });
+      setFeedback({ type: "error", msg: "Preenche nome, cidade, bairro, rua e referência." });
       return;
     }
 
@@ -857,7 +857,7 @@ export default function OrdersPage() {
       setAddressChangeOrderId(null);
       setFeedback({ type: "success", msg: draft.saveToProfile ? "Morada guardada e escolhida para este pedido." : "Morada escolhida apenas para este pedido." });
     } catch (error) {
-      setFeedback({ type: "error", msg: error instanceof Error ? error.message : "Nao foi possivel guardar a morada do pedido." });
+      setFeedback({ type: "error", msg: error instanceof Error ? error.message : "Não foi possível guardar a morada do pedido." });
     } finally {
       setBusyOrderId(null);
     }
@@ -911,7 +911,7 @@ export default function OrdersPage() {
       await loadOrders();
       setConfirmAction(null);
     } catch (error) {
-      setFeedback({ type: "error", msg: error instanceof Error ? error.message : "Nao foi possivel confirmar o recebimento." });
+      setFeedback({ type: "error", msg: error instanceof Error ? error.message : "Não foi possível confirmar o recebimento." });
     } finally {
       setBusyOrderId(null);
     }
@@ -1229,20 +1229,20 @@ export default function OrdersPage() {
                 <p className="mt-1 text-sm font-bold" style={{ color: "#1A1410" }}>{order.requestedQuantity || 1}</p>
               </div>
               <div className="md:col-span-2">
-                <p className="text-xs font-black uppercase tracking-[0.16em]" style={{ color: "#9CA3AF" }}>Link ou descricao enviada</p>
+                <p className="text-xs font-black uppercase tracking-[0.16em]" style={{ color: "#9CA3AF" }}>Link ou descrição enviada</p>
                 <p className="mt-1 break-words text-sm" style={{ color: "#1A1410", whiteSpace: "pre-wrap" }}>
-                  {order.externalCartUrl || order.productDetails || "Sem descricao informada"}
+                  {order.externalCartUrl || order.productDetails || "Sem descrição informada"}
                 </p>
               </div>
               <div className="md:col-span-2">
                 <p className="text-xs font-black uppercase tracking-[0.16em]" style={{ color: "#9CA3AF" }}>Caracteristicas informadas</p>
                 <p className="mt-1 text-sm" style={{ color: "#1A1410", whiteSpace: "pre-wrap" }}>
-                  {order.productDetails || "Nao informado"}
+                  {order.productDetails || "Não informado"}
                 </p>
               </div>
               <div>
                 <p className="text-xs font-black uppercase tracking-[0.16em]" style={{ color: "#9CA3AF" }}>Telefone</p>
-                <p className="mt-1 text-sm font-bold" style={{ color: "#1A1410" }}>{order.primaryPhoneNumber || "Nao informado"}</p>
+                <p className="mt-1 text-sm font-bold" style={{ color: "#1A1410" }}>{order.primaryPhoneNumber || "Não informado"}</p>
               </div>
               <div>
                 <p className="text-xs font-black uppercase tracking-[0.16em]" style={{ color: "#9CA3AF" }}>Fotos/screenshots</p>
@@ -1287,7 +1287,7 @@ export default function OrdersPage() {
                   Ja compramos o teu produto ao fornecedor.
                 </h3>
                 <p className="mt-1 text-sm" style={{ color: "#166534" }}>
-                  {order.purchaseNote || "O comprovativo da compra ja esta disponivel."}
+                  {order.purchaseNote || "O comprovativo da compra já está disponível."}
                 </p>
                 <p className="mt-2 text-xs font-semibold" style={{ color: "#4B5563" }}>
                   {order.supplierName ? `Loja: ${order.supplierName}. ` : ""}
@@ -1534,10 +1534,10 @@ export default function OrdersPage() {
 
         {editingExternal && canEditOrder ? (
           <div className="mt-5 rounded-[24px] border px-4 py-4" style={{ background: "#F9FAFB", borderColor: "#E5E7EB" }}>
-            <h3 className="text-base font-black" style={{ color: "#1A1410", fontFamily: "'Sora', sans-serif" }}>Editar informacoes do pedido</h3>
+            <h3 className="text-base font-black" style={{ color: "#1A1410", fontFamily: "'Sora', sans-serif" }}>Editar informações do pedido</h3>
             <div className="mt-4 grid gap-4">
               <label className="block">
-                <span className="mb-1 block text-sm font-bold" style={{ color: "#374151" }}>Link ou descricao</span>
+                <span className="mb-1 block text-sm font-bold" style={{ color: "#374151" }}>Link ou descrição</span>
                 <textarea
                   rows={4}
                   value={externalDraft.productInput}
@@ -1591,7 +1591,7 @@ export default function OrdersPage() {
                   className="rounded-2xl px-4 py-2.5 text-sm font-black text-white disabled:opacity-60"
                   style={{ background: RED }}
                 >
-                  {busyOrderId === order.id ? "A guardar..." : "Guardar alteracoes"}
+                  {busyOrderId === order.id ? "A guardar..." : "Guardar alterações"}
                 </button>
                 <button
                   type="button"
@@ -1638,8 +1638,8 @@ export default function OrdersPage() {
           <div className="mt-5 rounded-[24px] border px-4 py-4" style={{ background: "#FFF7ED", borderColor: "#FDBA74" }}>
             <div className="flex items-start gap-2">
               <div>
-                <h3 className="text-base font-black" style={{ color: "#9A3412", fontFamily: "'Sora', sans-serif" }}>Cotacao pronta!</h3>
-                <p className="mt-1 text-sm" style={{ color: "#9A3412" }}>Ja temos o preco final da tua compra. Revê a proposta e decide se queres continuar.</p>
+                <h3 className="text-base font-black" style={{ color: "#9A3412", fontFamily: "'Sora', sans-serif" }}>Cotação pronta!</h3>
+                <p className="mt-1 text-sm" style={{ color: "#9A3412" }}>Já temos o preço final da tua compra. Revê a proposta e decide se queres continuar.</p>
               </div>
             </div>
             <div className="mt-4 flex flex-wrap gap-3">
@@ -1659,7 +1659,7 @@ export default function OrdersPage() {
         {isInternalCod && (status === "READY_FOR_FULFILLMENT" || status === "PREPARING") && (
           <div className="mt-5 rounded-[24px] border px-4 py-4" style={{ background: "#F0FDF4", borderColor: "#BBF7D0" }}>
             <h3 className="text-base font-black" style={{ color: "#166534", fontFamily: "'Sora', sans-serif" }}>O teu pedido está a ser preparado</h3>
-            <p className="mt-1 text-sm" style={{ color: "#166534" }}>A equipa esta a preparar o teu pedido para entrega.</p>
+            <p className="mt-1 text-sm" style={{ color: "#166534" }}>A equipa está a preparar o teu pedido para entrega.</p>
             <p className="mt-2 text-sm font-semibold" style={{ color: "#166534" }}>Pagamento no ato de entrega — prepara o valor em dinheiro ou via M-Pesa.</p>
           </div>
         )}
@@ -1668,7 +1668,7 @@ export default function OrdersPage() {
           <div className="mt-5 rounded-[24px] border px-4 py-4" style={{ background: "#F5F3FF", borderColor: "#DDD6FE" }}>
             {order.lastIssueType ? (
               <>
-                <h3 className="text-base font-black" style={{ color: "#5B21B6", fontFamily: "'Sora', sans-serif" }}>Tentativa de entrega nao concluida</h3>
+                <h3 className="text-base font-black" style={{ color: "#5B21B6", fontFamily: "'Sora', sans-serif" }}>Tentativa de entrega não concluída</h3>
                 <p className="mt-1 text-sm" style={{ color: "#5B21B6" }}>
                   Motivo: {deliveryIssueLabel(order)}. A encomenda voltou para a nossa sede e a equipa vai preparar uma nova tentativa.
                 </p>
@@ -2044,7 +2044,7 @@ export default function OrdersPage() {
         {isLoading && !orderGroups.length ? (
           <ClientSectionSkeleton
             title="A carregar pedidos"
-            message="Estamos a sincronizar estados, pagamentos e entregas do teu historico."
+            message="Estamos a sincronizar estados, pagamentos e entregas do teu histórico."
             rows={3}
           />
         ) : orderGroups.length === 0 ? (
@@ -2191,10 +2191,10 @@ export default function OrdersPage() {
         }
         message={
           confirmAction?.kind === "cancel"
-            ? `O pedido ${orderDisplayCode(orders.find((order) => order.id === confirmAction.orderId))} sera marcado como recusado e a equipa sera informada.`
+            ? `O pedido ${orderDisplayCode(orders.find((order) => order.id === confirmAction.orderId))} será marcado como recusado e a equipa será informada.`
             : confirmAction?.kind === "cancel_order"
-            ? "Esta acao nao pode ser desfeita. O pedido sera cancelado e a equipa sera informada."
-            : `Confirma apenas se o pedido ${orderDisplayCode(orders.find((order) => order.id === confirmAction?.orderId))} ja foi entregue nas tuas maos. Depois disso vamos marcar esta entrega como recebida.`
+            ? "Esta ação não pode ser desfeita. O pedido será cancelado e a equipa será informada."
+            : `Confirma apenas se o pedido ${orderDisplayCode(orders.find((order) => order.id === confirmAction?.orderId))} já foi entregue nas tuas mãos. Depois disso vamos marcar esta entrega como recebida.`
         }
         confirmLabel={
           confirmAction?.kind === "cancel" || confirmAction?.kind === "cancel_order" ? "Cancelar pedido" : "Sim, recebi"

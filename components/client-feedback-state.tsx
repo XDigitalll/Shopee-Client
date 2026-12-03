@@ -62,7 +62,7 @@ export function ClientFeedbackBanner({
         )}
         <div>
           <p className="font-black" style={{ color: "#1A1410", fontFamily: "'Sora', sans-serif" }}>
-            {tone === "loading" ? "A processar o teu pedido" : tone === "success" ? "Tudo certo" : tone === "error" ? "Precisamos da tua atencao" : "Atualizacao da pagina"}
+            {tone === "loading" ? "A processar o teu pedido" : tone === "success" ? "Tudo certo" : tone === "error" ? "Precisamos da tua atenção" : "Atualização da página"}
           </p>
           <p className="mt-1">{message}</p>
         </div>
@@ -91,7 +91,7 @@ export function ClientActionError({ message }: { message?: string | null }) {
 export function ClientProcessingOverlay({
   visible,
   title = "A processar...",
-  message = "Nao feches esta janela.",
+  message = "Não feches esta janela.",
 }: {
   visible: boolean;
   title?: string;
@@ -227,8 +227,8 @@ export function ClientStateCard({
 }
 
 export function ClientSectionSkeleton({
-  title = "A preparar esta area",
-  message = "Estamos a carregar o conteudo para ti.",
+  title = "A preparar esta área",
+  message = "Estamos a carregar o conteúdo para ti.",
   rows = 3,
 }: {
   title?: string;
@@ -358,8 +358,8 @@ export function ClientFeedbackDock({
                   : feedback.type === "success"
                   ? "Tudo certo"
                   : feedback.type === "error"
-                    ? "Precisamos da tua atencao"
-                    : "Atualizacao da pagina"}
+                    ? "Precisamos da tua atenção"
+                    : "Atualização da página"}
               </p>
               <p className="mt-2 text-sm leading-6" style={{ color: "#6B7280" }}>
                 {feedback.msg}
@@ -419,8 +419,8 @@ export function ClientFeedbackDock({
                 : feedback.type === "success"
                 ? "Tudo certo"
                 : feedback.type === "error"
-                  ? "Precisamos da tua atencao"
-                  : "Atualizacao da pagina"}
+                  ? "Precisamos da tua atenção"
+                  : "Atualização da página"}
             </p>
             <p className="mt-1 text-sm" style={{ color: "#6B7280" }}>
               {feedback.msg}

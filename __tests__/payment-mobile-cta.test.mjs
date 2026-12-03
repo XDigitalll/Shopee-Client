@@ -18,7 +18,7 @@ describe("payment page mobile CTA", () => {
     assert.match(paymentPage, /selectedPaymentMethod !== null \? \(/);
     assert.match(paymentPage, /setSelectedPaymentMethod\(method\)/);
     assert.match(paymentPage, /Escolhe uma forma de pagamento abaixo/);
-    assert.match(paymentPage, /Formas de pagamento disponiveis abaixo/);
+    assert.match(paymentPage, /Formas de pagamento disponíveis abaixo/);
     assert.match(paymentPage, /Continuar com \$\{paysuiteMethodLabel\(selectedPaymentMethod\)\}/);
   });
 });

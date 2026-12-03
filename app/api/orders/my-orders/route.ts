@@ -49,7 +49,7 @@ export async function GET(request: NextRequest) {
   } catch {
     return NextResponse.json(
       {
-        message: "Nao conseguimos carregar os teus pedidos. Tenta atualizar a pagina.",
+        message: "Não conseguimos carregar os teus pedidos. Tenta atualizar a página.",
       },
       { status: 502 }
     );

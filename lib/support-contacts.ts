@@ -5,4 +5,4 @@ export const SUPPORT_WHATSAPP_ORDER_HELP_URL =
 export const SUPPORT_EMAIL = "adminShopeemz@xdigitalmz.co.mz";
 
 export const PAYMENT_SUPPORT_MESSAGE =
-  "Se fizeste o pagamento e o valor saiu da tua conta, nao repitas o pagamento. Envia-nos o comprovativo ou a mensagem da operadora pelo WhatsApp ou email.";
+  "Se fizeste o pagamento e o valor saiu da tua conta, não repitas o pagamento. Envia-nos o comprovativo ou a mensagem da operadora pelo WhatsApp ou email.";

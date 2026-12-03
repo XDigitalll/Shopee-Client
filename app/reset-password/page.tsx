@@ -20,8 +20,8 @@ function ResetPasswordForm() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (password.length < 8) { setError("A senha deve ter pelo menos 8 caracteres."); return; }
-    if (!/[A-Za-zÀ-ÿ]/.test(password) || !/\d/.test(password)) { setError("A senha deve conter letras e numeros."); return; }
-    if (password !== confirm) { setError("As senhas nao coincidem."); return; }
+    if (!/[A-Za-zÀ-ÿ]/.test(password) || !/\d/.test(password)) { setError("A senha deve conter letras e números."); return; }
+    if (password !== confirm) { setError("As senhas não coincidem."); return; }
     setLoading(true);
     setError("");
     try {
@@ -32,7 +32,7 @@ function ResetPasswordForm() {
       });
       if (!res.ok) {
         const body = await res.json().catch(() => null) as Record<string, unknown> | null;
-        throw new Error(typeof body?.message === "string" ? body.message : "Link expirado ou invalido.");
+        throw new Error(typeof body?.message === "string" ? body.message : "Link expirado ou inválido.");
       }
       setDone(true);
     } catch (err) {
@@ -45,7 +45,7 @@ function ResetPasswordForm() {
   if (!token) {
     return (
       <div className="text-center">
-        <p className="mt-8 text-sm text-[#6D625C]">Link invalido. Solicite um novo link de recuperacao.</p>
+        <p className="mt-8 text-sm text-[#6D625C]">Link inválido. Solicite um novo link de recuperação.</p>
         <Link href="/forgot-password" className="mt-4 inline-flex rounded-2xl px-6 py-3 text-sm font-bold text-white" style={{ background: RED }}>
           Recuperar senha
         </Link>
@@ -62,7 +62,7 @@ function ResetPasswordForm() {
           </svg>
         </div>
         <h2 className="text-2xl font-black">Senha atualizada com sucesso.</h2>
-        <p className="mt-3 text-sm leading-7 text-[#6D625C]">Ja podes entrar.</p>
+        <p className="mt-3 text-sm leading-7 text-[#6D625C]">Já podes entrar.</p>
         <Link href="/login" className="mt-6 inline-flex rounded-2xl px-6 py-3 text-sm font-bold text-white" style={{ background: RED }}>
           Entrar agora
         </Link>
@@ -88,7 +88,7 @@ function ResetPasswordForm() {
             minLength={8}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            placeholder="Minimo 8 caracteres"
+            placeholder="Mínimo 8 caracteres"
             className="w-full rounded-2xl border border-[#F2D4CC] bg-[#FFFBFA] px-4 py-3 text-sm outline-none focus:border-[#E8431A]"
           />
         </div>

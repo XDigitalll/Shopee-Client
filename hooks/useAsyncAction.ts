@@ -7,7 +7,7 @@ function friendlyActionError(error: unknown) {
   if (process.env.NODE_ENV !== "production") {
     console.error("[async-action]", error);
   }
-  return normalizeClientError(error, "Algo nao correu bem. Tenta novamente.").message;
+  return normalizeClientError(error, "Algo não correu bem. Tenta novamente.").message;
 }
 
 export function useAsyncAction() {

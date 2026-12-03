@@ -69,7 +69,7 @@ describe("progress shows on the button that was clicked", () => {
     const login = read("app/login/page.tsx");
     assert.match(login, /setVerificationAction\("resend"\)/);
     assert.match(login, /setVerificationAction\("confirm"\)/);
-    assert.match(login, /verificationAction === "resend" \? "A reenviar\.\.\." : "Reenviar codigo"/);
+    assert.match(login, /verificationAction === "resend" \? "A reenviar\.\.\." : "Reenviar código"/);
   });
 });
 

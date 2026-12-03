@@ -278,7 +278,7 @@ export function ClientShell({ children, fullWidth = false }: { children: ReactNo
     if (pathname?.startsWith("/store")) return "Produtos Locais";
     if (pathname?.startsWith("/profile")) return "Meu perfil";
     if (pathname?.startsWith(GLOBAL_SEARCH_PATH)) return "Pesquisar";
-    if (pathname?.startsWith("/settings")) return "Definicoes";
+    if (pathname?.startsWith("/settings")) return "Definições";
     return "Página inicial";
   }, [pathname]);
 

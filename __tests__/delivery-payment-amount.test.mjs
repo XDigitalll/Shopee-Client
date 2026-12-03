@@ -22,7 +22,7 @@ describe("delivery payment amount", () => {
     assert.match(page, /Produto pendente/);
     assert.match(page, /Taxa de entrega/);
     assert.match(page, /Total a pagar/);
-    assert.match(page, /Nao existe valor pendente para cobrar neste pedido\./);
+    assert.match(page, /Não existe valor pendente para cobrar neste pedido\./);
     assert.doesNotMatch(page, /Valor pendente nao definido|Valor pendente não definido/);
   });
 });

@@ -28,7 +28,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
 
   if (!cookieToken) {
     return NextResponse.json(
-      { message: "A tua sessao expirou. Entra novamente para enviar o comprovativo." },
+      { message: "A tua sessão expirou. Entra novamente para enviar o comprovativo." },
       { status: 401 }
     );
   }
@@ -60,7 +60,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
   const payload = await backendResponse.json().catch(() => null);
   if (!backendResponse.ok) {
     return NextResponse.json(
-      { message: jsonMessage(payload, "Nao foi possivel enviar o comprovativo.") },
+      { message: jsonMessage(payload, "Não foi possível enviar o comprovativo.") },
       { status: backendResponse.status }
     );
   }

@@ -34,7 +34,7 @@ describe("PaySuite retry UX contract", () => {
   });
 
   it("warns customers not to pay again when money left the account", () => {
-    assert.match(contacts, /nao repitas o pagamento/);
+    assert.match(contacts, /não repitas o pagamento/);
     assert.match(paymentPage, /PAYMENT_SUPPORT_MESSAGE/);
   });
 

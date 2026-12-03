@@ -52,7 +52,7 @@ export function GoogleMapsLocationField({
       const { latitude, longitude } = position.coords;
       onChange(locationLink(latitude, longitude));
       onBlur?.();
-      setLocationMessage("Localizacao atual adicionada.");
+      setLocationMessage("Localização atual adicionada.");
       setLocating(false);
     };
 
@@ -111,7 +111,7 @@ export function GoogleMapsLocationField({
         placeholder="https://maps.google.com/..."
       />
       {hint ? <p className="text-xs" style={{ color: "#8B7B74" }}>{hint}</p> : null}
-      {locationMessage ? <p className="text-xs font-medium" style={{ color: locationMessage.startsWith("Localizacao") ? "#137A3D" : "#0C4A6E" }}>{locationMessage}</p> : null}
+      {locationMessage ? <p className="text-xs font-medium" style={{ color: locationMessage.startsWith("Localização") ? "#137A3D" : "#0C4A6E" }}>{locationMessage}</p> : null}
       {error ? <p className="text-xs font-medium" style={{ color: "#B42318" }}>{error}</p> : null}
     </div>
   );

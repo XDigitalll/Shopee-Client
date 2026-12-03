@@ -345,7 +345,7 @@ export default function CartPage() {
       <ClientConfirmDialog
         open={Boolean(confirmRemoveItem)}
         title="Remover este item?"
-        message={`O item ${confirmRemoveItem?.productName ?? ""} sera retirado do carrinho.`}
+        message={`O item ${confirmRemoveItem?.productName ?? ""} será retirado do carrinho.`}
         confirmLabel="Remover item"
         danger
         pending={busyItemId === confirmRemoveItem?.itemId}

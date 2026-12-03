@@ -424,7 +424,7 @@ function HeroSection({ token, onLoginClick }: { token: string | null; onLoginCli
           </h1>
 
           {isLoadingBanners ? (
-            <div className="max-w-lg space-y-3" aria-label="A carregar descricao do destaque">
+            <div className="max-w-lg space-y-3" aria-label="A carregar descrição do destaque">
               <div className="h-4 w-full animate-pulse rounded-full bg-white/20" />
               <div className="h-4 w-11/12 animate-pulse rounded-full bg-white/20" />
               <div className="h-4 w-8/12 animate-pulse rounded-full bg-white/15" />

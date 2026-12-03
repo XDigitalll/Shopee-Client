@@ -11,20 +11,20 @@ export const metadata: Metadata = {
 
 const steps = [
   { title: "Enviar link ou foto", text: "Colas o link da loja, descreves o produto ou anexas screenshot." },
-  { title: "Recebemos o pedido", text: "A tua referencia e criada e podes acompanhar o estado." },
-  { title: "Analise", text: "A equipa verifica produto, variantes, disponibilidade e riscos." },
-  { title: "Cotacao", text: "Recebes preco final estimado, taxas, prazo e forma de pagamento." },
-  { title: "Pagamento", text: `Depois de confirmares, validamos o pagamento com seguranca. ${PAYMENT_SUPPORT_MESSAGE}` },
-  { title: "Website + WhatsApp integrados", text: "Podes pedir pelo site e, em breve, acompanhar pelo WhatsApp. O mesmo numero identifica a tua conta e evita duplicacao de pedidos." },
-  { title: "Compra internacional", text: "Compramos ao fornecedor e acompanhamos ate chegar." },
-  { title: "Entrega", text: "Confirmamos morada e coordenamos entrega em Maputo ou provincias." },
+  { title: "Recebemos o pedido", text: "A tua referência e criada e podes acompanhar o estado." },
+  { title: "Análise", text: "A equipa verifica produto, variantes, disponibilidade e riscos." },
+  { title: "Cotação", text: "Recebes preço final estimado, taxas, prazo e forma de pagamento." },
+  { title: "Pagamento", text: `Depois de confirmares, validamos o pagamento com segurança. ${PAYMENT_SUPPORT_MESSAGE}` },
+  { title: "Website + WhatsApp integrados", text: "Podes pedir pelo site e, em breve, acompanhar pelo WhatsApp. O mesmo número identifica a tua conta e evita duplicação de pedidos." },
+  { title: "Compra internacional", text: "Compramos ao fornecedor e acompanhamos até chegar." },
+  { title: "Entrega", text: "Confirmamos morada e coordenamos entrega em Maputo ou províncias." },
 ];
 
 const trustCards = [
-  "Referencia para cada pedido",
-  "Conta temporaria para acompanhar sem burocracia",
-  "Notificacoes por canais digitais",
-  "Cotacao antes de qualquer compra",
+  "Referência para cada pedido",
+  "Conta temporária para acompanhar sem burocracia",
+  "Notificações por canais digitais",
+  "Cotação antes de qualquer compra",
 ];
 
 export default function HowItWorksPage() {

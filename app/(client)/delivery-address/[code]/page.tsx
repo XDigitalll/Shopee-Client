@@ -59,7 +59,7 @@ function DeliveryAddressForm() {
     setMessage(null);
 
     if (!orderCode) {
-      setError("Codigo do pedido em falta.");
+      setError("Código do pedido em falta.");
       return;
     }
 
@@ -69,7 +69,7 @@ function DeliveryAddressForm() {
     }
 
     if (!form.city.trim() || !form.neighborhood.trim() || !form.street.trim() || !form.deliveryReference.trim()) {
-      setError("Preenche cidade, bairro, rua e uma referencia simples para a entrega.");
+      setError("Preenche cidade, bairro, rua e uma referência simples para a entrega.");
       return;
     }
 
@@ -91,7 +91,7 @@ function DeliveryAddressForm() {
 
       setMessage("Morada recebida. A equipa de delivery vai confirmar contigo antes de sair para entrega.");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Nao foi possivel enviar a morada.");
+      setError(err instanceof Error ? err.message : "Não foi possível enviar a morada.");
     } finally {
       setLoading(false);
     }
@@ -137,7 +137,7 @@ function DeliveryAddressForm() {
           </div>
 
           <div>
-            <label className="text-sm font-bold text-[#14110F]">Referencia para encontrar</label>
+            <label className="text-sm font-bold text-[#14110F]">Referência para encontrar</label>
             <textarea
               value={form.deliveryReference}
               onChange={(event) => updateField("deliveryReference", event.target.value)}
@@ -148,7 +148,7 @@ function DeliveryAddressForm() {
 
           <div className="rounded-[22px] bg-[#FFF7F4] p-4">
             <GoogleMapsLocationField
-              label="Localizacao Google Maps"
+              label="Localização Google Maps"
               value={form.googleMapsLink}
               onChange={(value) => updateField("googleMapsLink", value)}
               inputClassName={fieldClass}

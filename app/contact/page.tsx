@@ -10,10 +10,10 @@ export const metadata: Metadata = {
 };
 
 const contacts = [
-  { title: "WhatsApp", value: SUPPORT_WHATSAPP_LABEL, detail: "Ideal para cotacoes, actualizacoes e suporte rapido.", href: SUPPORT_WHATSAPP_URL },
+  { title: "WhatsApp", value: SUPPORT_WHATSAPP_LABEL, detail: "Ideal para cotações, actualizações e suporte rápido.", href: SUPPORT_WHATSAPP_URL },
   { title: "Email", value: SUPPORT_EMAIL, detail: "Para pedidos formais, privacidade, reembolsos e suporte de conta.", href: `mailto:${SUPPORT_EMAIL}` },
   { title: "Horario", value: "Segunda a sexta, 08h-18h", detail: "Pedidos podem ser enviados online a qualquer momento." },
-  { title: "ShopeeMz", value: "Maputo, Mocambique", detail: "Operacao digital focada em compra assistida internacional." },
+  { title: "ShopeeMz", value: "Maputo, Moçambique", detail: "Operação digital focada em compra assistida internacional." },
 ];
 
 export default function ContactPage() {

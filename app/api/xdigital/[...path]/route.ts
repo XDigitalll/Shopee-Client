@@ -144,7 +144,7 @@ async function forward(request: NextRequest, path: string[]) {
       error: err instanceof Error ? err.message : String(err),
     });
     return NextResponse.json(
-      { message: "Nao conseguimos contactar o servidor. Tenta atualizar a pagina." },
+      { message: "Não conseguimos contactar o servidor. Tenta atualizar a página." },
       { status: 502 }
     );
   }

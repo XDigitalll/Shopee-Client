@@ -18,8 +18,8 @@ export default function ClientSegmentError({
   return (
     <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
       <ClientStateCard
-        title="Algo falhou nesta pagina"
-        message="Houve um erro inesperado a montar esta area. Tenta novamente sem sair da tua conta."
+        title="Algo falhou nesta página"
+        message="Houve um erro inesperado a montar esta área. Tenta novamente sem sair da tua conta."
       />
       <div className="mt-4">
         <button

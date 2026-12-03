@@ -100,7 +100,7 @@ export default function ForgotPasswordPage() {
                   className="w-full rounded-2xl py-3 text-sm font-black text-white transition hover:opacity-90 disabled:opacity-60"
                   style={{ background: RED }}
                 >
-                  {loading ? "A enviar..." : "Enviar link de recuperacao"}
+                  {loading ? "A enviar..." : "Enviar link de recuperação"}
                 </button>
               </form>
 

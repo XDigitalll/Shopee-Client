@@ -18,7 +18,7 @@ export function NotificationBadge({ count = 0, dot = false, tone = "warm", class
       <span
         className={`inline-block h-2 w-2 rounded-full ${className}`}
         style={{ background }}
-        aria-label="Tem novas atualizacoes"
+        aria-label="Tem novas atualizações"
       />
     );
   }
@@ -27,7 +27,7 @@ export function NotificationBadge({ count = 0, dot = false, tone = "warm", class
     <span
       className={`inline-flex min-w-5 items-center justify-center rounded-full px-1.5 text-[10px] font-black leading-5 ${className}`}
       style={{ background, color, fontFamily: "'Sora', sans-serif" }}
-      aria-label={`${count} notificacoes nao lidas`}
+      aria-label={`${count} notificações não lidas`}
     >
       {count > 99 ? "99+" : count}
     </span>

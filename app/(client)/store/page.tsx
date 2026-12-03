@@ -156,7 +156,7 @@ function buildProductShelves(products: Product[], searchTerm: string, activeCate
   }
 
   if (activeCategory !== "all") {
-    return [{ id: "category", title: "Melhores escolhas da categoria", subtitle: "Primeiro os produtos disponiveis e mais fortes.", products: sorted }];
+    return [{ id: "category", title: "Melhores escolhas da categoria", subtitle: "Primeiro os produtos disponíveis e mais fortes.", products: sorted }];
   }
 
   const groups = sorted.reduce<Record<string, Product[]>>((acc, product) => {
@@ -516,7 +516,7 @@ export default function StorePage() {
       <ClientListLoadingOverlay
         visible={isLoading && visibleProducts.length > 0}
         title="A carregar produtos"
-        message="Estamos a buscar a pagina da loja."
+        message="Estamos a buscar a página da loja."
       />
       </div>
     </div>

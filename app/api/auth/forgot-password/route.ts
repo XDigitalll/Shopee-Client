@@ -53,7 +53,7 @@ export async function POST(request: Request) {
     if (!response.ok) {
       return NextResponse.json(
         {
-          message: getErrorMessage(payload) || "Falha ao enviar o pedido de recuperacao.",
+          message: getErrorMessage(payload) || "Falha ao enviar o pedido de recuperação.",
         },
         { status: response.status }
       );

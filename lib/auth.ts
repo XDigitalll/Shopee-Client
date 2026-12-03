@@ -37,7 +37,7 @@ export type ClientSessionProfile = {
 export class AuthExpiredError extends Error {
   code = "AUTH_EXPIRED" as const;
 
-  constructor(message = "A tua sessao expirou. Entra novamente.") {
+  constructor(message = "A tua sessão expirou. Entra novamente.") {
     super(message);
     this.name = "AuthExpiredError";
   }

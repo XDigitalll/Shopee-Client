@@ -30,7 +30,7 @@ const STEP_LABELS: Record<string, string> = {
   password: "Definir senha",
   name: "Nome completo",
   email: "Email real",
-  phone: "Telefone valido",
+  phone: "Telefone válido",
 };
 
 const passthroughImageLoader = ({ src }: ImageLoaderProps) => src;
@@ -313,7 +313,7 @@ function formatMonthYear(value?: string) {
 }
 
 function formatDate(value?: string) {
-  if (!value) return "Ainda nao definido";
+  if (!value) return "Ainda não definido";
   return new Intl.DateTimeFormat("pt-PT", {
     dateStyle: "medium",
   }).format(new Date(value));
@@ -429,7 +429,7 @@ export default function ProfilePage() {
           setAddresses(savedAddresses.value);
         }
       } catch (error) {
-        setDangerFeedback(error instanceof Error ? error.message : "Nao foi possivel carregar o perfil.");
+        setDangerFeedback(error instanceof Error ? error.message : "Não foi possível carregar o perfil.");
       }
     };
 
@@ -667,7 +667,7 @@ export default function ProfilePage() {
       // After collapsing the edit form, keep the section in view instead of drifting to footer
       window.setTimeout(() => scrollToRef(personalRef), 60);
     } catch (error) {
-      setDangerFeedback(error instanceof Error ? error.message : "Nao foi possivel guardar os dados pessoais.");
+      setDangerFeedback(error instanceof Error ? error.message : "Não foi possível guardar os dados pessoais.");
     } finally {
       setIsSavingPersonal(false);
     }
@@ -697,7 +697,7 @@ export default function ProfilePage() {
       setProfile(payload);
     } catch (error) {
       setProfile(profile);
-      setDangerFeedback(error instanceof Error ? error.message : "Nao foi possivel atualizar as notificacoes.");
+      setDangerFeedback(error instanceof Error ? error.message : "Não foi possível atualizar as notificações.");
     } finally {
       setSavingToggleField(null);
       requestAnimationFrame(() => { window.scrollTo({ top: savedY }); });
@@ -751,7 +751,7 @@ export default function ProfilePage() {
       // Scroll back to the addresses section to prevent drift to footer
       window.setTimeout(() => scrollToRef(addressesRef), 60);
     } catch (error) {
-      setDangerFeedback(error instanceof Error ? error.message : "Nao foi possivel guardar a morada.");
+      setDangerFeedback(error instanceof Error ? error.message : "Não foi possível guardar a morada.");
     } finally {
       setSavingAddress(false);
     }
@@ -788,7 +788,7 @@ export default function ProfilePage() {
       await refreshProfile();
       setFeedback("Morada removida com sucesso.");
     } catch (error) {
-      setDangerFeedback(error instanceof Error ? error.message : "Nao foi possivel remover a morada.");
+      setDangerFeedback(error instanceof Error ? error.message : "Não foi possível remover a morada.");
     }
   };
 
@@ -817,7 +817,7 @@ export default function ProfilePage() {
       await refreshProfile();
       setFeedback("Foto de perfil atualizada com sucesso.");
     } catch (error) {
-      setDangerFeedback(error instanceof Error ? error.message : "Nao foi possivel atualizar a foto.");
+      setDangerFeedback(error instanceof Error ? error.message : "Não foi possível atualizar a foto.");
     } finally {
       setIsUploadingAvatar(false);
       if (fileInputRef.current) fileInputRef.current.value = "";
@@ -857,9 +857,9 @@ export default function ProfilePage() {
       setVerifyCode("");
       setVerifyCooldown(60);
       setVerifyDestination(dispatch.destinationMasked || profile?.verificationDestinationMasked || profile?.email || userEmail || "");
-      setFeedback(dispatch.message || `Codigo enviado para ${dispatch.destinationMasked || (channel === "PHONE" ? "o teu telefone" : "o teu email")}.`);
+      setFeedback(dispatch.message || `Código enviado para ${dispatch.destinationMasked || (channel === "PHONE" ? "o teu telefone" : "o teu email")}.`);
     } catch (error) {
-      setDangerFeedback(error instanceof Error ? error.message : "Nao foi possivel enviar o codigo.");
+      setDangerFeedback(error instanceof Error ? error.message : "Não foi possível enviar o código.");
     } finally {
       setVerifySending(false);
     }
@@ -887,7 +887,7 @@ export default function ProfilePage() {
       setVerifyCode("");
       setFeedback(verifyChannel === "PHONE" ? "Telefone verificado com sucesso!" : "Email verificado com sucesso!");
     } catch (error) {
-      setDangerFeedback(error instanceof Error ? error.message : "Codigo incorreto ou expirado.");
+      setDangerFeedback(error instanceof Error ? error.message : "Código incorreto ou expirado.");
     } finally {
       setVerifyConfirming(false);
     }
@@ -984,10 +984,10 @@ export default function ProfilePage() {
           <section className="rounded-[28px] border bg-white p-3 shadow-sm" style={{ borderColor: "#F2D4CC" }}>
             <SidebarButton active={active === "personal"} icon={<ProfileIcon />} label="Dados pessoais" onClick={() => goToSection("personal")} />
             <SidebarButton active={active === "addresses"} icon={<LocationIcon />} label="Moradas" onClick={() => goToSection("addresses")} />
-            <SidebarButton active={active === "security"} icon={<ShieldIcon />} label="Seguranca" onClick={() => goToSection("security")} />
+            <SidebarButton active={active === "security"} icon={<ShieldIcon />} label="Segurança" onClick={() => goToSection("security")} />
             <SidebarButton active={active === "notifications"} icon={<BellIcon />} label="Preferencias" onClick={() => goToSection("notifications")} />
             <SidebarButton icon={<OrdersIcon />} label="Os meus pedidos" onClick={() => router.push("/orders")} />
-            <SidebarButton danger icon={<LogoutIcon />} label="Terminar sessao" onClick={() => setConfirmLogoutOpen(true)} />
+            <SidebarButton danger icon={<LogoutIcon />} label="Terminar sessão" onClick={() => setConfirmLogoutOpen(true)} />
           </section>
         </aside>
 
@@ -1127,7 +1127,7 @@ export default function ProfilePage() {
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
                 <p className="text-sm font-semibold" style={{ color: RED }}>Dados pessoais</p>
-                <h2 className="mt-1 text-2xl font-black" style={{ color: TEXT, fontFamily: "'Sora', sans-serif" }}>Informacoes da conta</h2>
+                <h2 className="mt-1 text-2xl font-black" style={{ color: TEXT, fontFamily: "'Sora', sans-serif" }}>Informações da conta</h2>
               </div>
               <div className="hidden gap-2 md:flex">
                 {isEditingPersonal && (
@@ -1240,7 +1240,7 @@ export default function ProfilePage() {
                       className="flex w-full items-center justify-between rounded-2xl border px-4 py-3 text-sm transition hover:opacity-80"
                       style={{ borderColor: "#FCA5A5", background: "#FFF5F5", color: RED_DARK }}
                     >
-                      <span className="font-medium">Email ainda nao configurado</span>
+                      <span className="font-medium">Email ainda não configurado</span>
                       <span className="rounded-full px-2.5 py-0.5 text-[11px] font-black" style={{ background: RED, color: "white" }}>Adicionar</span>
                     </button>
                   ) : (
@@ -1509,7 +1509,7 @@ export default function ProfilePage() {
                       hint="Opcional. A morada manual e o principal; o link do Google Maps apenas ajuda a entrega."
                     />
                   </Field>
-                  <Field label="Referencia" full>
+                  <Field label="Referência" full>
                     <input
                       value={addressForm.reference}
                       onChange={(event) => setAddressForm((current) => ({ ...current, reference: event.target.value }))}
@@ -1559,15 +1559,15 @@ export default function ProfilePage() {
             }}
           >
             <div>
-              <p className="text-sm font-semibold" style={{ color: RED }}>Seguranca</p>
-              <h2 className="mt-1 text-2xl font-black" style={{ color: TEXT, fontFamily: "'Sora', sans-serif" }}>Protecao da conta</h2>
+              <p className="text-sm font-semibold" style={{ color: RED }}>Segurança</p>
+              <h2 className="mt-1 text-2xl font-black" style={{ color: TEXT, fontFamily: "'Sora', sans-serif" }}>Proteção da conta</h2>
             </div>
 
             <div className="mt-6 grid gap-4">
               <div className="rounded-[24px] border p-4" style={{ borderColor: "#F2D4CC", background: "#FFFDFC" }}>
                 <div className="flex flex-wrap items-center justify-between gap-4">
                   <div>
-                    <p className="text-sm font-bold" style={{ color: TEXT }}>Seguranca e verificacao</p>
+                    <p className="text-sm font-bold" style={{ color: TEXT }}>Segurança e verificação</p>
                     <p className="mt-1 text-sm leading-6" style={{ color: MUTED }}>
                       A verificacao ajuda a proteger a tua conta e permite concluir acoes sensiveis, como pagamentos, alteracoes de dados e recuperacao de acesso.
                     </p>
@@ -1575,7 +1575,7 @@ export default function ProfilePage() {
                   <div className="flex flex-wrap gap-2">
                     <span className="rounded-full px-3 py-1 text-xs font-black" style={{ background: "#ECFDF5", color: GREEN }}>Conta ativa</span>
                     <span className="rounded-full px-3 py-1 text-xs font-black" style={{ background: isVerified ? "#ECFDF5" : "#FFF7E8", color: isVerified ? GREEN : "#A16207" }}>
-                      {isVerified ? "Conta verificada" : `${accountPct}% concluida`}
+                      {isVerified ? "Conta verificada" : `${accountPct}% concluída`}
                     </span>
                   </div>
                 </div>
@@ -1589,7 +1589,7 @@ export default function ProfilePage() {
                     <strong style={{ color: profile?.hasDeliveryAddress ? GREEN : RED }}>{profile?.hasDeliveryAddress ? "Verificado" : "Pendente"}</strong>
                   </div>
                   <div className="grid gap-2 rounded-2xl px-3 py-2 sm:flex sm:items-center sm:justify-between sm:gap-3 sm:px-0 sm:py-0">
-                    <span>Verificacao da conta</span>
+                    <span>Verificação da conta</span>
                     {verificationOk ? (
                       <strong style={{ color: GREEN }}>Conta verificada</strong>
                     ) : (
@@ -1606,7 +1606,7 @@ export default function ProfilePage() {
                           : verifySending && verifyChannel === "EMAIL"
                             ? "A enviar..."
                             : verifySent && verifyChannel === "EMAIL"
-                              ? "Codigo enviado"
+                              ? "Código enviado"
                               : "Verificar agora"}
                       </button>
                     )}
@@ -1619,7 +1619,7 @@ export default function ProfilePage() {
                   <p className="text-sm font-bold" style={{ color: TEXT }}>Senha</p>
                   <p className="mt-1 text-sm leading-6" style={{ color: MUTED }}>
                     {profile?.canSetLocalPassword
-                      ? "A tua conta entrou com Google. Define agora uma senha para tambem poderes entrar com email e senha."
+                      ? "A tua conta entrou com Google. Define agora uma senha para também poderes entrar com email e senha."
                       : `Ultima alteracao: ${formatDate(profile?.passwordUpdatedAt)}`}
                   </p>
                 </div>
@@ -1633,10 +1633,10 @@ export default function ProfilePage() {
                   <div>
                     <p className="text-sm font-bold" style={{ color: TEXT }}>Telefone</p>
                     <p className="mt-1 break-all text-sm" style={{ color: MUTED }}>
-                      {profile?.phoneNumber || "Adiciona um numero de telefone nos dados pessoais."}
+                      {profile?.phoneNumber || "Adiciona um número de telefone nos dados pessoais."}
                     </p>
                     <p className="mt-1 text-sm" style={{ color: profile?.phoneVerified ? GREEN : "#A16207" }}>
-                      {profile?.phoneVerified ? "Verificado" : "Nao verificado"}
+                      {profile?.phoneVerified ? "Verificado" : "Não verificado"}
                     </p>
                   </div>
                   {profile?.phoneVerified ? (
@@ -1676,7 +1676,7 @@ export default function ProfilePage() {
                         className="rounded-2xl px-4 py-2.5 text-sm font-black text-white transition hover:opacity-90 disabled:opacity-50"
                         style={{ background: RED }}
                       >
-                        {verifyConfirming ? "A confirmar..." : "Confirmar codigo"}
+                        {verifyConfirming ? "A confirmar..." : "Confirmar código"}
                       </button>
                       <button
                         type="button"
@@ -1686,7 +1686,7 @@ export default function ProfilePage() {
                         className="rounded-2xl border px-4 py-2.5 text-sm font-bold transition hover:opacity-80 disabled:opacity-50"
                         style={{ borderColor: "#F2D4CC", color: RED_DARK }}
                       >
-                        {verifySending ? "A reenviar..." : "Reenviar codigo"}
+                        {verifySending ? "A reenviar..." : "Reenviar código"}
                       </button>
                     </div>
                   </div>
@@ -1697,7 +1697,7 @@ export default function ProfilePage() {
                 {isXdigitalEmail ? (
                   <div className="flex flex-wrap items-center justify-between gap-4">
                     <div>
-                      <p className="text-sm font-bold" style={{ color: TEXT }}>Verificacao de email</p>
+                      <p className="text-sm font-bold" style={{ color: TEXT }}>Verificação de email</p>
                       <p className="mt-1 text-sm" style={{ color: MUTED }}>
                         Adiciona um email real nos teus dados pessoais para depois verificares a conta.
                       </p>
@@ -1715,11 +1715,11 @@ export default function ProfilePage() {
                   <>
                     <div className="flex flex-wrap items-center justify-between gap-4">
                       <div>
-                        <p className="text-sm font-bold" style={{ color: TEXT }}>Verificacao de email</p>
+                        <p className="text-sm font-bold" style={{ color: TEXT }}>Verificação de email</p>
                         <p className="mt-1 text-sm" style={{ color: MUTED }}>
                           {profile?.emailVerified || profile?.authProvider === "GOOGLE"
                             ? "Email verificado."
-                            : "Confirme o seu email para maior seguranca."}
+                            : "Confirme o seu email para maior segurança."}
                         </p>
                       </div>
                       {profile?.emailVerified || profile?.authProvider === "GOOGLE" ? (
@@ -1733,7 +1733,7 @@ export default function ProfilePage() {
                           className="rounded-2xl border px-4 py-2.5 text-sm font-bold transition hover:opacity-80 disabled:opacity-50"
                           style={{ borderColor: "#F2D4CC", color: RED_DARK }}
                         >
-                          {verifyCooldown > 0 && verifyChannel === "EMAIL" ? `Reenviar em ${verifyCooldown}s` : verifySending && verifyChannel === "EMAIL" ? "A enviar..." : verifySent && verifyChannel === "EMAIL" ? "Codigo enviado" : "Enviar codigo"}
+                          {verifyCooldown > 0 && verifyChannel === "EMAIL" ? `Reenviar em ${verifyCooldown}s` : verifySending && verifyChannel === "EMAIL" ? "A enviar..." : verifySent && verifyChannel === "EMAIL" ? "Código enviado" : "Enviar código"}
                         </button>
                       )}
                     </div>
@@ -1766,7 +1766,7 @@ export default function ProfilePage() {
                             className="rounded-2xl px-4 py-2.5 text-sm font-black text-white transition hover:opacity-90 disabled:opacity-50"
                             style={{ background: RED }}
                           >
-                            {verifyConfirming ? "A confirmar..." : "Confirmar codigo"}
+                            {verifyConfirming ? "A confirmar..." : "Confirmar código"}
                           </button>
                           <button
                             type="button"
@@ -1776,7 +1776,7 @@ export default function ProfilePage() {
                             className="rounded-2xl border px-4 py-2.5 text-sm font-bold transition hover:opacity-80 disabled:opacity-50"
                             style={{ borderColor: "#F2D4CC", color: RED_DARK }}
                           >
-                            {verifySending ? "A reenviar..." : "Reenviar codigo"}
+                            {verifySending ? "A reenviar..." : "Reenviar código"}
                           </button>
                         </div>
                       </div>
@@ -1787,7 +1787,7 @@ export default function ProfilePage() {
 
               <div className="flex flex-wrap items-center justify-between gap-4 rounded-[24px] border p-4" style={{ borderColor: "#F2D4CC", background: "#FFFDFC" }}>
                 <div>
-                  <p className="text-sm font-bold" style={{ color: TEXT }}>Sessoes activas</p>
+                  <p className="text-sm font-bold" style={{ color: TEXT }}>Sessões activas</p>
                   <p className="mt-1 text-sm leading-6" style={{ color: MUTED }}>
                     Dispositivo actual ligado a esta conta.
                   </p>
@@ -1802,15 +1802,15 @@ export default function ProfilePage() {
           <section ref={notificationsRef} className="scroll-mt-28 sm:scroll-mt-20 rounded-[28px] border bg-white p-6 shadow-sm" style={{ borderColor: "#F2D4CC" }}>
             <div>
               <p className="text-sm font-semibold" style={{ color: RED }}>Preferencias</p>
-              <h2 className="mt-1 text-2xl font-black" style={{ color: TEXT, fontFamily: "'Sora', sans-serif" }}>Notificacoes</h2>
+              <h2 className="mt-1 text-2xl font-black" style={{ color: TEXT, fontFamily: "'Sora', sans-serif" }}>Notificações</h2>
             </div>
 
             <div className="mt-6 grid gap-4">
               {[
-                { key: "notifyOrderUpdates", title: "Actualizacoes de pedidos", copy: "Receber avisos sobre cada fase da encomenda." },
-                { key: "notifyQuoteReady", title: "Cotacoes recebidas", copy: "Ser notificado quando uma cotacao estiver pronta." },
-                { key: "notifyPromotions", title: "Promocoes e descontos", copy: "Receber campanhas, novidades e oportunidades especiais." },
-                { key: "notifySms", title: "Notificacoes por SMS", copy: "Usar o numero principal para atualizacoes importantes." },
+                { key: "notifyOrderUpdates", title: "Actualizações de pedidos", copy: "Receber avisos sobre cada fase da encomenda." },
+                { key: "notifyQuoteReady", title: "Cotações recebidas", copy: "Ser notificado quando uma cotação estiver pronta." },
+                { key: "notifyPromotions", title: "Promoções e descontos", copy: "Receber campanhas, novidades e oportunidades especiais." },
+                { key: "notifySms", title: "Notificações por SMS", copy: "Usar o número principal para atualizações importantes." },
               ].map((item) => (
                 <div key={item.key} className="flex items-center justify-between gap-4 rounded-[24px] border p-4" style={{ borderColor: "#F2D4CC", background: "#FFFDFC" }}>
                   <div className="min-w-0">
@@ -1839,7 +1839,7 @@ export default function ProfilePage() {
       <ClientConfirmDialog
         open={confirmDeleteAddressId !== null}
         title="Remover esta morada?"
-        message="A morada sera retirada do teu perfil e deixara de aparecer nas proximas compras."
+        message="A morada será retirada do teu perfil e deixara de aparecer nas proximas compras."
         confirmLabel="Remover morada"
         danger
         pending={false}
@@ -1851,9 +1851,9 @@ export default function ProfilePage() {
       />
       <ClientConfirmDialog
         open={confirmLogoutOpen}
-        title="Terminar a sessao?"
-        message="Vamos encerrar esta sessao da tua conta neste dispositivo."
-        confirmLabel="Terminar sessao"
+        title="Terminar a sessão?"
+        message="Vamos encerrar esta sessão da tua conta neste dispositivo."
+        confirmLabel="Terminar sessão"
         danger
         onCancel={() => setConfirmLogoutOpen(false)}
         onConfirm={() => {
@@ -1867,7 +1867,7 @@ export default function ProfilePage() {
             <div className="flex items-start justify-between gap-4">
               <div>
                 <p className="text-sm font-semibold" style={{ color: RED }}>
-                  {verifyChannel === "PHONE" ? "Verificacao por WhatsApp" : "Verificacao de email"}
+                  {verifyChannel === "PHONE" ? "Verificação por WhatsApp" : "Verificação de email"}
                 </p>
                 <h3 className="mt-1 text-2xl font-black" style={{ color: TEXT, fontFamily: "'Sora', sans-serif" }}>
                   Introduz o codigo recebido
@@ -1918,7 +1918,7 @@ export default function ProfilePage() {
                 className="rounded-2xl border px-4 py-3 text-sm font-bold transition hover:opacity-80 disabled:opacity-50"
                 style={{ borderColor: "#F2D4CC", color: RED_DARK }}
               >
-                {verifyCooldown > 0 ? `Reenviar em ${verifyCooldown}s` : verifySending ? "A reenviar..." : "Reenviar codigo"}
+                {verifyCooldown > 0 ? `Reenviar em ${verifyCooldown}s` : verifySending ? "A reenviar..." : "Reenviar código"}
               </button>
             </div>
           </div>

@@ -13,8 +13,8 @@ const GREEN = "#2E8B57";
 const SECTIONS = [
   { key: "profile", label: "Perfil" },
   { key: "delivery", label: "Entrega" },
-  { key: "notifications", label: "Notificacoes" },
-  { key: "security", label: "Seguranca" },
+  { key: "notifications", label: "Notificações" },
+  { key: "security", label: "Segurança" },
   { key: "privacy", label: "Privacidade" },
 ] as const;
 
@@ -102,7 +102,7 @@ export default function SettingsPage() {
         setProfile(payload);
         setForm(payload);
       } catch (error) {
-        setFeedback({ type: "error", msg: error instanceof Error ? error.message : "Nao foi possivel carregar as definicoes." });
+        setFeedback({ type: "error", msg: error instanceof Error ? error.message : "Não foi possível carregar as definições." });
       } finally {
         setIsLoading(false);
       }
@@ -142,9 +142,9 @@ export default function SettingsPage() {
       });
       setProfile(payload);
       setForm(payload);
-      setFeedback({ type: "success", msg: "Definicoes guardadas com sucesso." });
+      setFeedback({ type: "success", msg: "Definições guardadas com sucesso." });
     } catch (error) {
-      setFeedback({ type: "error", msg: error instanceof Error ? error.message : "Nao foi possivel guardar as definicoes." });
+      setFeedback({ type: "error", msg: error instanceof Error ? error.message : "Não foi possível guardar as definições." });
     } finally {
       setIsSaving(false);
     }
@@ -154,9 +154,9 @@ export default function SettingsPage() {
     if (activeSection === "profile") {
       return (
         <div className="grid gap-4 md:grid-cols-2">
-          <InputField label="Nome" value={form.name || userLabel || "Cliente ShopeeMz"} hint="Este nome ja aparece no header e nos pedidos." />
-          <InputField label="Email" value={(form.email?.endsWith("@xdigital.local") ? "" : form.email) || userEmail || "Email ainda nao configurado"} hint={form.email?.endsWith("@xdigital.local") ? "Adiciona um email real no teu perfil para receber confirmacoes de pedidos." : "Quando o Google entrar, este campo vai refletir os dados reais da conta."} />
-          <InputField label="Telefone" value={form.phoneNumber || ""} onChange={(event) => updateField("phoneNumber", event.target.value)} hint="Vamos usar este numero para pagamentos e notificacoes." />
+          <InputField label="Nome" value={form.name || userLabel || "Cliente ShopeeMz"} hint="Este nome já aparece no header e nos pedidos." />
+          <InputField label="Email" value={(form.email?.endsWith("@xdigital.local") ? "" : form.email) || userEmail || "Email ainda não configurado"} hint={form.email?.endsWith("@xdigital.local") ? "Adiciona um email real no teu perfil para receber confirmações de pedidos." : "Quando o Google entrar, este campo vai refletir os dados reais da conta."} />
+          <InputField label="Telefone" value={form.phoneNumber || ""} onChange={(event) => updateField("phoneNumber", event.target.value)} hint="Vamos usar este número para pagamentos e notificações." />
           <InputField label="Origem da conta" value={authSourceLabel} hint="Preparado para sincronizar dados reais do login Google." />
         </div>
       );
@@ -168,8 +168,8 @@ export default function SettingsPage() {
           <InputField label="Cidade" value={form.deliveryCity || ""} onChange={(event) => updateField("deliveryCity", event.target.value)} />
           <InputField label="Bairro" value={form.deliveryNeighborhood || ""} onChange={(event) => updateField("deliveryNeighborhood", event.target.value)} />
           <InputField label="Rua" value={form.deliveryStreet || ""} onChange={(event) => updateField("deliveryStreet", event.target.value)} />
-          <InputField label="Numero da casa" value={form.houseNumber || ""} onChange={(event) => updateField("houseNumber", event.target.value)} />
-          <InputField label="Referencia" value={form.deliveryReference || ""} onChange={(event) => updateField("deliveryReference", event.target.value)} hint="Vai ajudar no checkout e nas entregas ao domicilio." />
+          <InputField label="Número da casa" value={form.houseNumber || ""} onChange={(event) => updateField("houseNumber", event.target.value)} />
+          <InputField label="Referência" value={form.deliveryReference || ""} onChange={(event) => updateField("deliveryReference", event.target.value)} hint="Vai ajudar no checkout e nas entregas ao domicílio." />
           <GoogleMapsLocationField
             value={form.googleMapsLink || ""}
             onChange={(value) => updateField("googleMapsLink", value)}
@@ -184,9 +184,9 @@ export default function SettingsPage() {
     if (activeSection === "notifications") {
       return (
         <div className="grid gap-4">
-          <ToggleRow title="Atualizacoes do pedido" copy="Receber avisos sempre que o estado do pedido mudar." enabled={form.notifyOrderUpdates} onToggle={() => updateField("notifyOrderUpdates", !form.notifyOrderUpdates)} />
-          <ToggleRow title="Cotacoes prontas" copy="Ser avisado quando um pedido externo ficar pronto para aprovacao." enabled={form.notifyQuoteReady} onToggle={() => updateField("notifyQuoteReady", !form.notifyQuoteReady)} />
-          <ToggleRow title="Promocoes e novidades" copy="Receber campanhas e oportunidades especiais da loja." enabled={form.notifyPromotions} onToggle={() => updateField("notifyPromotions", !form.notifyPromotions)} />
+          <ToggleRow title="Atualizações do pedido" copy="Receber avisos sempre que o estado do pedido mudar." enabled={form.notifyOrderUpdates} onToggle={() => updateField("notifyOrderUpdates", !form.notifyOrderUpdates)} />
+          <ToggleRow title="Cotações prontas" copy="Ser avisado quando um pedido externo ficar pronto para aprovação." enabled={form.notifyQuoteReady} onToggle={() => updateField("notifyQuoteReady", !form.notifyQuoteReady)} />
+          <ToggleRow title="Promoções e novidades" copy="Receber campanhas e oportunidades especiais da loja." enabled={form.notifyPromotions} onToggle={() => updateField("notifyPromotions", !form.notifyPromotions)} />
         </div>
       );
     }
@@ -195,17 +195,17 @@ export default function SettingsPage() {
       return (
         <div className="grid gap-4">
           <ToggleRow title="Login com Google" copy="Vamos ativar isto para captar nome, email e avatar reais da tua conta." enabled={authSource === "GOOGLE"} />
-          <ToggleRow title="Alteracao de senha" copy="Disponivel para contas locais na proxima fase do perfil." />
-          <ToggleRow title="Sessoes ativas" copy="No futuro vais poder terminar sessoes abertas noutros dispositivos." />
+          <ToggleRow title="Alteração de senha" copy="Disponível para contas locais na próxima fase do perfil." />
+          <ToggleRow title="Sessões ativas" copy="No futuro vais poder terminar sessões abertas noutros dispositivos." />
         </div>
       );
     }
 
     return (
       <div className="grid gap-4">
-        <ToggleRow title="Dados pessoais" copy="Vamos permitir descarregar os teus dados quando a area de privacidade estiver completa." />
+        <ToggleRow title="Dados pessoais" copy="Vamos permitir descarregar os teus dados quando a área de privacidade estiver completa." />
         <ToggleRow title="Consentimentos" copy="As preferencias de contacto e privacidade vao ficar centralizadas aqui." enabled />
-        <ToggleRow title="Desativar conta" copy="Acao sensivel que vamos expor com confirmacao forte e historico." />
+        <ToggleRow title="Desativar conta" copy="Ação sensível que vamos expor com confirmação forte e histórico." />
       </div>
     );
   }, [activeSection, authSource, authSourceLabel, form, userEmail, userLabel]);
@@ -216,7 +216,7 @@ export default function SettingsPage() {
         <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <div>
             <p className="text-sm font-semibold" style={{ color: RED }}>Conta do cliente</p>
-            <h1 className="mt-1 text-3xl font-black" style={{ color: "#1A1410", fontFamily: "'Sora', sans-serif" }}>Definicoes</h1>
+            <h1 className="mt-1 text-3xl font-black" style={{ color: "#1A1410", fontFamily: "'Sora', sans-serif" }}>Definições</h1>
             <p className="mt-2 max-w-2xl text-sm leading-7" style={{ color: "#6B7280" }}>
               Esta area organiza os dados principais da conta e ja deixa tudo preparado para capturarmos informacao real quando o login com Google entrar.
             </p>
@@ -273,7 +273,7 @@ export default function SettingsPage() {
           {content}
 
           <div className="mt-6 rounded-[24px] border px-4 py-4" style={{ borderColor: "#D1FAE5", background: "#ECFDF5" }}>
-            <p className="text-sm font-bold" style={{ color: "#166534" }}>Proximo passo recomendado</p>
+            <p className="text-sm font-bold" style={{ color: "#166534" }}>Próximo passo recomendado</p>
             <p className="mt-1 text-sm leading-6" style={{ color: "#166534" }}>
               Ligar backend para guardar telefone, morada padrao e preferencias de notificacao. Depois disso, integrar Google para preencher dados reais automaticamente.
             </p>
@@ -281,7 +281,7 @@ export default function SettingsPage() {
 
           <div className="mt-6 flex flex-wrap gap-3">
             <button type="submit" aria-busy={isSaving} disabled={isSaving} className="rounded-2xl px-4 py-2.5 text-sm font-black text-white" style={{ background: RED }}>
-              {isSaving ? "A guardar..." : "Guardar definicoes"}
+              {isSaving ? "A guardar..." : "Guardar definições"}
             </button>
             <Link href="/profile" className="rounded-2xl border px-4 py-2.5 text-sm font-bold" style={{ borderColor: "#F2D4CC", color: RED }}>
               Voltar ao perfil
