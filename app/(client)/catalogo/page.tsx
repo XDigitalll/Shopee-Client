@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import { CatalogFilters, type CatalogFilterState } from "@/components/catalog/catalog-filters";
 import { CatalogGrid } from "@/components/catalog/catalog-grid";
 import { ClientProductGridSkeleton, ClientStateCard } from "@/components/client-feedback-state";
+import { MADE_TO_ORDER } from "@/lib/shopping-paths";
 import {
   fetchCatalogBrands,
   fetchCatalogCategories,
@@ -89,14 +90,14 @@ export default function CatalogPage() {
       <nav className="text-sm font-semibold text-slate-500">
         <Link href="/" className="hover:text-[#E8431A]">Início</Link>
         <span className="mx-2">/</span>
-        <span className="text-[#1A1410]">Escolhas da ShopeeMz</span>
+        <span className="text-[#1A1410]">{MADE_TO_ORDER.label}</span>
       </nav>
 
       <section className="rounded-[24px] bg-white px-5 py-6 shadow-sm sm:px-7">
-        <p className="text-xs font-black uppercase tracking-[0.18em] text-[#E8431A]">Produtos por encomenda</p>
-        <h1 className="mt-2 font-[family-name:var(--font-sora)] text-3xl font-black text-[#1A1410]">Escolhas da ShopeeMz</h1>
+        <p className="text-xs font-black uppercase tracking-[0.18em] text-[#E8431A]">Escolhas da ShopeeMz</p>
+        <h1 className="mt-2 font-[family-name:var(--font-sora)] text-3xl font-black text-[#1A1410]">{MADE_TO_ORDER.label}</h1>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">
-          Produtos escolhidos pela ShopeeMz, com preço final em Meticais. Seleciona as opções, encomenda e acompanha tudo pela tua conta.
+          Produtos escolhidos pela ShopeeMz, que encomendamos para ti, com preço final em Meticais. O prazo de entrega aparece em cada produto. Seleciona as opções, encomenda e acompanha tudo pela tua conta.
         </p>
       </section>
 

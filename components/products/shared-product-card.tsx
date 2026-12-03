@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { formatMoney } from "@/lib/format";
+import { SHOPPING_PATH_BADGE_COLORS } from "@/lib/shopping-paths";
 
 const RED = "#E8431A";
 const RED_HOVER = "#C0360F";
@@ -87,7 +88,7 @@ function CardGallery({ href, name, images, badges }: { href: string; name: strin
         </div>
       )}
 
-      {badges.length ? <div className="pointer-events-none absolute left-2 top-2 flex max-w-[calc(100%-1rem)] flex-wrap gap-1.5">{badges.map((badge) => <span key={badge} className="rounded-full px-2 py-0.5 text-[10px] font-black text-white" style={{ background: RED }}>{badge}</span>)}</div> : null}
+      {badges.length ? <div className="pointer-events-none absolute left-2 top-2 flex max-w-[calc(100%-1rem)] flex-wrap gap-1.5">{badges.map((badge) => <span key={badge} className="rounded-full px-2 py-0.5 text-[10px] font-black text-white" style={{ background: SHOPPING_PATH_BADGE_COLORS[badge] ?? RED }}>{badge}</span>)}</div> : null}
 
       {multi ? (
         <>

@@ -74,7 +74,7 @@ export default function PerfumePromotionPage() {
   if (!promotion) return <main className="mx-auto min-h-[60vh] max-w-7xl px-4 py-16 text-red-600">{error}</main>;
 
   return <main className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
-    <nav className="mb-6 text-sm text-slate-500"><Link href="/">Início</Link> / <Link href="/catalogo">Escolhas da ShopeeMz</Link> / {promotion.name}</nav>
+    <nav className="mb-6 text-sm text-slate-500"><Link href="/">Início</Link> / <Link href="/catalogo">Por encomenda</Link> / {promotion.name}</nav>
     <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-9">
       <p className="text-xs font-extrabold uppercase tracking-[.2em] text-[#ee3f18]">Promoção de perfumes</p>
       <h1 className="mt-2 text-3xl font-black text-slate-950">{promotion.name}</h1>

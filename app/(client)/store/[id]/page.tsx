@@ -11,6 +11,7 @@ import type { Product, ProductReview, ProductReviewSummary, SpringPage } from "@
 import { useAuth } from "@/components/auth-provider";
 import { LoginToAddDialog } from "@/components/cart/login-to-add-dialog";
 import { savePendingCartAdd } from "@/lib/pending-cart";
+import { MADE_TO_ORDER, READY_STOCK } from "@/lib/shopping-paths";
 
 const RED = "#E8431A";
 const GREEN = "#16A34A";
@@ -692,7 +693,7 @@ export default function ProductDetailPage({ source = "store" }: { source?: "stor
         {/* Breadcrumb — phone: one short line ("< Loja · categoria", cut with an ellipsis) so the name and price fit on the first screen. */}
         <nav aria-label="Caminho" className="flex min-w-0 items-center gap-1 whitespace-nowrap text-sm sm:hidden" style={{ color: "#9CA3AF" }}>
           <Link href={source === "catalog" ? "/catalogo" : "/store"} className="inline-flex shrink-0 items-center gap-0.5 font-semibold transition hover:text-gray-700" style={{ color: "#374151" }}>
-            <ChevronLeftIcon /> {source === "catalog" ? "Escolhas da ShopeeMz" : "Loja"}
+            <ChevronLeftIcon /> {source === "catalog" ? MADE_TO_ORDER.label : READY_STOCK.label}
           </Link>
           {product.category?.name && <span className="min-w-0 truncate">· {product.category.name}</span>}
         </nav>
@@ -700,7 +701,7 @@ export default function ProductDetailPage({ source = "store" }: { source?: "stor
         <nav aria-label="Caminho" className="hidden items-center gap-1.5 text-sm sm:flex" style={{ color: "#9CA3AF" }}>
           <Link href="/" className="transition hover:text-gray-700">Início</Link>
           <ChevronRightIcon />
-          <Link href={source === "catalog" ? "/catalogo" : "/store"} className="transition hover:text-gray-700">{source === "catalog" ? "Escolhas da ShopeeMz" : "Loja"}</Link>
+          <Link href={source === "catalog" ? "/catalogo" : "/store"} className="transition hover:text-gray-700">{source === "catalog" ? MADE_TO_ORDER.label : READY_STOCK.label}</Link>
           {product.category?.name && (
             <>
               <ChevronRightIcon />

@@ -8,6 +8,7 @@ import { catalogEstimatedDeliveryTime, catalogImage, type CatalogPage, type Cata
 import { GLOBAL_SEARCH_INPUT_ID, globalSearchHref } from "@/lib/global-search";
 import type { Product } from "@/lib/types";
 import { catalogCardImages, storeCardImages } from "@/lib/card-images";
+import { MADE_TO_ORDER, READY_STOCK, storeProductBadge } from "@/lib/shopping-paths";
 
 const RED = "#E8431A";
 const DARK = "#1A1410";
@@ -133,7 +134,7 @@ function GlobalSearch() {
   return (
     <div className="mx-auto w-full max-w-7xl pb-10">
       <h1 className="text-xl font-black sm:text-2xl" style={{ color: DARK, fontFamily: "'Sora', sans-serif" }}>Pesquisar</h1>
-      <p className="mt-1 text-sm" style={{ color: "#6B7280" }}>Procura em todos os produtos: loja e Escolhas da ShopeeMz.</p>
+      <p className="mt-1 text-sm" style={{ color: "#6B7280" }}>Procura em todos os produtos: pronta entrega e por encomenda.</p>
 
       <form role="search" onSubmit={submit} className="mt-4 flex w-full overflow-hidden rounded-2xl border bg-white shadow-sm focus-within:ring-2 focus-within:ring-[#E8431A]/30" style={{ borderColor: "#E9ECEF" }}>
         <span className="flex items-center pl-4" style={{ color: "#9CA3AF" }}><SearchIcon /></span>
@@ -189,11 +190,11 @@ function GlobalSearch() {
             </p>
             {(showing.store.failed || showing.catalog.failed) && (
               <p className="mt-2 rounded-xl px-3 py-2 text-xs" style={{ background: "#FFF7E8", color: "#7C2D12" }}>
-                Parte dos produtos não pôde ser pesquisada agora ({showing.store.failed ? "loja" : "Escolhas da ShopeeMz"}).
+                Parte dos produtos não pôde ser pesquisada agora ({showing.store.failed ? "pronta entrega" : "por encomenda"}).
               </p>
             )}
             {storeItems.length > 0 && (
-              <ResultsGrid title="Produtos da loja" subtitle="Disponíveis em Moçambique." total={showing.store.total} shown={storeItems.length}>
+              <ResultsGrid title={READY_STOCK.label} subtitle="Produtos já em Moçambique." total={showing.store.total} shown={storeItems.length}>
                 {storeItems.map((p) => (
                   <SharedProductCard
                     key={`store-${p.id}`}
@@ -205,7 +206,7 @@ function GlobalSearch() {
                     originalPrice={p.originalPrice}
                     pricePrefix={p.hasVariants ? "A partir de " : undefined}
                     priceLabel={p.pricingMode === "QUOTE_REQUIRED" ? "Preço sob consulta" : undefined}
-                    badges={p.madeToOrder ? ["Por encomenda"] : []}
+                    badges={[storeProductBadge(p.madeToOrder)]}
                     availability={p.category?.name ?? null}
                     actionLabel="Ver produto"
                   />
@@ -213,7 +214,7 @@ function GlobalSearch() {
               </ResultsGrid>
             )}
             {catalogItems.length > 0 && (
-              <ResultsGrid title="Escolhas da ShopeeMz" subtitle="Por encomenda, com preço final em Meticais." total={showing.catalog.total} shown={catalogItems.length}>
+              <ResultsGrid title={MADE_TO_ORDER.label} subtitle="Encomendamos para ti, com preço final em Meticais. Prazo indicado em cada produto." total={showing.catalog.total} shown={catalogItems.length}>
                 {catalogItems.map((p) => (
                   <SharedProductCard
                     key={`catalog-${p.id ?? p.slug}`}
@@ -222,7 +223,7 @@ function GlobalSearch() {
                     imageUrl={catalogImage(p)}
                     imageUrls={catalogCardImages(p)}
                     price={Number(p.finalPrice ?? 0)}
-                    badges={["Por encomenda"]}
+                    badges={[MADE_TO_ORDER.label]}
                     availability={`Prazo estimado: ${catalogEstimatedDeliveryTime(p)}`}
                     actionLabel="Ver produto"
                   />

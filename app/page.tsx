@@ -17,6 +17,7 @@ import { catalogEstimatedDeliveryTime, catalogImage, fetchCatalogProducts, fetch
 import { catalogCardImages, storeCardImages } from "@/lib/card-images";
 import { LoginToAddDialog } from "@/components/cart/login-to-add-dialog";
 import { savePendingCartAdd } from "@/lib/pending-cart";
+import { MADE_TO_ORDER, READY_STOCK, storeProductBadge } from "@/lib/shopping-paths";
 
 // Constants
 
@@ -891,7 +892,7 @@ function ProductCard({ product, token, authReady, onFeedback }: ProductCardProps
 
   return <>
     <LoginToAddDialog open={loginPromptOpen} returnTo={`/store/${product.id}`} productName={product.name} onClose={() => setLoginPromptOpen(false)} />
-    <SharedProductCard href={`/store/${product.id}`} name={product.name} imageUrl={img} imageUrls={storeCardImages(product)} price={finalPrice} originalPrice={hasDiscount ? origPrice : null} pricePrefix={product.hasVariants ? "A partir de " : undefined} availability={product.availabilityNote || (canAdd ? `${product.stockAvailable ?? product.stock ?? 0} em stock` : "Sem stock")} availabilityTone={canAdd ? "neutral" : "danger"} actionLabel={adding ? "A adicionar..." : !authReady ? "A preparar..." : canAdd ? "Carrinho" : "Sem stock"} actionIcon={<CartIconSvg size={16} />} actionDisabled={!canAdd || !authReady} actionPending={adding} onAction={(event) => void handleAdd(event)} feedback={cardFeedback ? <p className="rounded-xl px-3 py-2 text-xs font-semibold" style={{ background: cardFeedback.type === "success" ? "#F0FFF4" : "#FFF5F5", color: cardFeedback.type === "success" ? "#166534" : "#B42318" }}>{cardFeedback.msg}</p> : null} />
+    <SharedProductCard href={`/store/${product.id}`} name={product.name} imageUrl={img} imageUrls={storeCardImages(product)} price={finalPrice} originalPrice={hasDiscount ? origPrice : null} pricePrefix={product.hasVariants ? "A partir de " : undefined} badges={[storeProductBadge(product.madeToOrder)]} availability={product.availabilityNote || (canAdd ? `${product.stockAvailable ?? product.stock ?? 0} em stock` : "Sem stock")} availabilityTone={canAdd ? "neutral" : "danger"} actionLabel={adding ? "A adicionar..." : !authReady ? "A preparar..." : canAdd ? "Carrinho" : "Sem stock"} actionIcon={<CartIconSvg size={16} />} actionDisabled={!canAdd || !authReady} actionPending={adding} onAction={(event) => void handleAdd(event)} feedback={cardFeedback ? <p className="rounded-xl px-3 py-2 text-xs font-semibold" style={{ background: cardFeedback.type === "success" ? "#F0FFF4" : "#FFF5F5", color: cardFeedback.type === "success" ? "#166534" : "#B42318" }}>{cardFeedback.msg}</p> : null} />
   </>;
 }
 
@@ -964,10 +965,10 @@ function ProductsSection({
         <div className="mb-7 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <p className="mb-1 text-xs font-bold uppercase tracking-[0.2em]" style={{ color: RED }}>
-              Catálogo
+              {READY_STOCK.label}
             </p>
             <h2 className="text-xl font-black" style={{ fontFamily: "'Sora',sans-serif", color: DARK }}>
-              Mais vendidos e novidades
+              Produtos já em Moçambique
             </h2>
             <p className="mt-1 text-sm" style={{ color: "#9CA3AF" }}>
               {isLoading
@@ -1091,7 +1092,7 @@ function choiceBadge(product: CatalogProduct) {
 function CatalogHomeCard({ product }: { product: CatalogProduct }) {
   const badge = choiceBadge(product);
   return (
-    <SharedProductCard href={`/catalogo/${product.slug}`} name={product.name} imageUrl={catalogImage(product)} imageUrls={catalogCardImages(product)} price={Number(product.finalPrice)} badges={["Por encomenda", ...(badge ? [badge] : [])]} availability={`Prazo estimado: ${catalogEstimatedDeliveryTime(product)}`} actionLabel="Ver produto" />
+    <SharedProductCard href={`/catalogo/${product.slug}`} name={product.name} imageUrl={catalogImage(product)} imageUrls={catalogCardImages(product)} price={Number(product.finalPrice)} badges={[MADE_TO_ORDER.label, ...(badge ? [badge] : [])]} availability={`Prazo estimado: ${catalogEstimatedDeliveryTime(product)}`} actionLabel="Ver produto" />
   );
 }
 
@@ -1118,13 +1119,13 @@ function ShopeeChoicesSection({
         <div className="mb-5">
           <div>
             <p className="text-xs font-black uppercase tracking-[0.18em]" style={{ color: RED }}>
-              ESCOLHAS DA SHOPEEMZ
+              {MADE_TO_ORDER.label}
             </p>
             <h2 className="mt-1 font-[family-name:var(--font-sora)] text-2xl font-black" style={{ color: DARK }}>
               Produtos selecionados para encomenda
             </h2>
             <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">
-              Compra produtos escolhidos pela ShopeeMz com preço final em Meticais.
+              Escolhidos pela ShopeeMz. Encomendamos para ti, com preço final em Meticais. O prazo de entrega aparece em cada produto.
             </p>
           </div>
         </div>
@@ -1148,7 +1149,7 @@ function ShopeeChoicesSection({
               className="inline-flex items-center gap-2 rounded-2xl border-2 px-6 py-3 text-sm font-bold transition-all hover:border-[#E8431A] hover:text-[#E8431A]"
               style={{ borderColor: "#E9ECEF", color: "#374151" }}
             >
-              Ver todas as Escolhas <ArrowRight />
+              Ver todos os produtos por encomenda <ArrowRight />
             </Link>
           </div>
         )}

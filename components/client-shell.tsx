@@ -12,15 +12,17 @@ import { SiteFooter } from "@/components/site-footer";
 import { useOrdersAttention } from "@/hooks/useOrdersAttention";
 import type { Cart } from "@/lib/types";
 import { CLIENT_DATA_CHANGED_EVENT } from "@/lib/api-client";
+import { MADE_TO_ORDER, READY_STOCK } from "@/lib/shopping-paths";
 
 const RED = "#E8431A";
 const RED_DARK = "#CC3315";
 
-const navItems = [
+/** `hint`: short second line that tells the two ways of buying apart ("Pronta entrega" vs "Por encomenda"). */
+const navItems: { href: string; label: string; hint?: string }[] = [
   { href: "/", label: "Início" },
   { href: "/orders/external/new", label: "Comprar por Link" },
-  { href: "/catalogo", label: "Escolhas da ShopeeMz" },
-  { href: "/store", label: "Produtos Locais" },
+  { href: "/store", label: READY_STOCK.label, hint: READY_STOCK.hint },
+  { href: "/catalogo", label: MADE_TO_ORDER.label, hint: "Prazo em cada produto" },
   { href: "/orders", label: "Pedidos" },
 ];
 
@@ -270,12 +272,12 @@ export function ClientShell({ children, fullWidth = false }: { children: ReactNo
 
   const pageTitle = useMemo(() => {
     if (pathname?.startsWith("/orders/external/new")) return "Comprar do estrangeiro";
-    if (pathname?.startsWith("/catalogo")) return "Escolhas da ShopeeMz";
+    if (pathname?.startsWith("/catalogo")) return MADE_TO_ORDER.label;
     if (pathname?.startsWith("/orders")) return "Meus pedidos";
     if (pathname?.startsWith("/cart")) return "Carrinho";
     if (pathname?.startsWith("/checkout")) return "Checkout";
     if (pathname?.startsWith("/external-order")) return "Comprar do estrangeiro";
-    if (pathname?.startsWith("/store")) return "Produtos Locais";
+    if (pathname?.startsWith("/store")) return READY_STOCK.label;
     if (pathname?.startsWith("/profile")) return "Meu perfil";
     if (pathname?.startsWith(GLOBAL_SEARCH_PATH)) return "Pesquisar";
     if (pathname?.startsWith("/settings")) return "Definições";
@@ -300,21 +302,26 @@ export function ClientShell({ children, fullWidth = false }: { children: ReactNo
             <Logo size="sm" white />
           </Link>
 
-          <div className="hidden lg:flex flex-1 items-center justify-center gap-2">
+          <div className="hidden lg:flex flex-1 items-center justify-center gap-1 xl:gap-2">
             {navItems.map((item) => {
               const isActive = isNavItemActive(item.href, pathname);
               return (
                 <Link
                   key={item.href}
                   href={item.href === "/orders" && attentionCount > 0 ? ordersAttentionHref : item.href}
-                  className="press rounded-full px-3 py-1.5 text-[13px] font-semibold transition xl:px-4 xl:py-2 xl:text-sm"
+                  className={`press whitespace-nowrap rounded-full px-2.5 text-[13px] font-semibold transition xl:px-4 xl:text-sm ${item.hint ? "py-1" : "py-1.5 xl:py-2"}`}
                   style={{
                     background: isActive ? "white" : "transparent",
                     color: isActive ? RED : "rgba(255,255,255,0.92)",
                   }}
                 >
                   <span className="inline-flex items-center gap-1.5">
-                    {item.label}
+                    {item.hint ? (
+                      <span className="flex flex-col items-center leading-tight">
+                        <span>{item.label}</span>
+                        <span className="text-[10px] font-medium" style={{ color: isActive ? "#9A3412" : "rgba(255,255,255,0.78)" }}>{item.hint}</span>
+                      </span>
+                    ) : item.label}
                     {item.href === "/orders" && attentionCount > 0 ? <NotificationBadge count={attentionCount} tone={isActive ? "warm" : "light"} /> : null}
                   </span>
                 </Link>
@@ -326,7 +333,7 @@ export function ClientShell({ children, fullWidth = false }: { children: ReactNo
             <p className="text-sm font-black text-white" style={{ fontFamily: "'Sora', sans-serif" }}>{pageTitle}</p>
           </div>
 
-          {/* Global search (all pages, all widths): products from the store and "Escolhas da ShopeeMz". */}
+          {/* Global search (all pages, all widths): products from both "Pronta entrega" (/store) and "Por encomenda" (/catalogo). */}
           <Link
             href={GLOBAL_SEARCH_PATH}
             onClick={handleSearchLinkClick}
@@ -338,17 +345,19 @@ export function ClientShell({ children, fullWidth = false }: { children: ReactNo
             <span className="hidden text-sm font-semibold md:inline lg:hidden xl:inline">Pesquisar</span>
           </Link>
 
+          {/* Cart: always visible (phone and desktop, with or without session). Without session the count is 0 and /cart offers Entrar. */}
+          <Link href="/cart" className="press relative inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/16 text-white transition hover:bg-white/24" aria-label={cartCount > 0 ? `Carrinho, ${cartCount} ${cartCount === 1 ? "item" : "itens"}` : "Carrinho"}>
+            <CartIcon />
+            {cartCount > 0 ? (
+              <span className="absolute -right-1 -top-1 min-w-5 rounded-full bg-white px-1.5 text-center text-[10px] font-black" style={{ color: RED, fontFamily: "'Sora', sans-serif" }}>{cartCount}</span>
+            ) : null}
+          </Link>
+
           <div className="hidden sm:flex items-center gap-3">
             {!isReady ? (
               <div className="h-10 w-32 rounded-full animate-pulse" style={{ background: "rgba(255,255,255,0.2)" }} />
             ) : token ? (
               <>
-                <Link href="/cart" className="press relative inline-flex h-10 w-10 items-center justify-center rounded-full bg-white/16 text-white transition hover:bg-white/24" aria-label="Carrinho">
-                  <CartIcon />
-                  {cartCount > 0 ? (
-                    <span className="absolute -right-1 -top-1 min-w-5 rounded-full bg-white px-1.5 text-center text-[10px] font-black" style={{ color: RED, fontFamily: "'Sora', sans-serif" }}>{cartCount}</span>
-                  ) : null}
-                </Link>
                 {hasProfileWarning && (
                   <Link
                     href="/profile?focus=pending"
@@ -403,13 +412,6 @@ export function ClientShell({ children, fullWidth = false }: { children: ReactNo
               </Link>
             )}
           </div>
-
-          <Link href="/cart" className="press relative inline-flex h-10 w-10 items-center justify-center rounded-full bg-white/16 text-white transition hover:bg-white/24 sm:hidden" aria-label="Carrinho">
-            <CartIcon />
-            {cartCount > 0 ? (
-              <span className="absolute -right-1 -top-1 min-w-5 rounded-full bg-white px-1.5 text-center text-[10px] font-black" style={{ color: RED, fontFamily: "'Sora', sans-serif" }}>{cartCount}</span>
-            ) : null}
-          </Link>
 
           <button ref={menuButtonRef} type="button" className="relative lg:hidden p-2 rounded-lg text-white/90 hover:bg-white/15" onClick={() => setMenuOpen((value) => !value)} aria-label={menuOpen ? "Fechar menu" : "Abrir menu"}>
             {attentionCount > 0 ? <NotificationBadge count={attentionCount} tone="light" className="absolute -right-1 -top-1" /> : null}
@@ -483,7 +485,12 @@ export function ClientShell({ children, fullWidth = false }: { children: ReactNo
               )}
               {navItems.map((item) => (
                 <Link key={item.href} href={item.href === "/orders" && attentionCount > 0 ? ordersAttentionHref : item.href} onClick={() => setMenuOpen(false)} aria-current={isNavItemActive(item.href, pathname) ? "page" : undefined} className={`press flex items-center justify-between rounded-2xl px-3 py-3 text-sm font-semibold text-white/90 hover:bg-white/10 active:bg-white/25 ${isNavItemActive(item.href, pathname) ? "bg-white/15 font-black text-white" : ""}`}>
-                  {item.label}
+                  {item.hint ? (
+                    <span className="flex flex-col">
+                      <span>{item.label}</span>
+                      <span className="text-xs font-medium text-white/70">{item.hint}</span>
+                    </span>
+                  ) : item.label}
                   {item.href === "/orders" && attentionCount > 0 ? <NotificationBadge count={attentionCount} tone="light" /> : null}
                 </Link>
               ))}

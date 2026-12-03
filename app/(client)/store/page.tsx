@@ -14,6 +14,7 @@ import { SharedProductCard } from "@/components/products/shared-product-card";
 import { storeCardImages } from "@/lib/card-images";
 import { LoginToAddDialog } from "@/components/cart/login-to-add-dialog";
 import { savePendingCartAdd } from "@/lib/pending-cart";
+import { READY_STOCK, storeProductBadge } from "@/lib/shopping-paths";
 
 const RED = "#E8431A";
 const RED_HOVER = "#CC3315";
@@ -187,7 +188,7 @@ function ProductCard({
   const canAdd = canAddToCart(product);
   const discount = discountPct(product);
 
-  return <SharedProductCard href={`/store/${product.id}`} name={product.name} imageUrl={img} imageUrls={storeCardImages(product)} price={Number(product.finalPrice)} originalPrice={product.originalPrice} pricePrefix={product.hasVariants ? "A partir de " : undefined} badges={product.madeToOrder ? ["Por encomenda"] : []} availability={product.madeToOrder ? (product.availabilityNote || "Por encomenda") : canAdd ? `${product.stockAvailable ?? product.stock ?? 0} em stock` : "Sem stock"} availabilityTone={canAdd ? "neutral" : "danger"} actionLabel={adding ? "A adicionar..." : !authReady ? "A preparar..." : canAdd ? "Carrinho" : "Sem stock"} actionIcon={<CartPlusIcon />} actionDisabled={!canAdd || !authReady} actionPending={adding} onAction={(event) => onAddToCart(event, product.id)} />;
+  return <SharedProductCard href={`/store/${product.id}`} name={product.name} imageUrl={img} imageUrls={storeCardImages(product)} price={Number(product.finalPrice)} originalPrice={product.originalPrice} pricePrefix={product.hasVariants ? "A partir de " : undefined} badges={[storeProductBadge(product.madeToOrder)]} availability={product.madeToOrder ? (product.availabilityNote || "Por encomenda") : canAdd ? `${product.stockAvailable ?? product.stock ?? 0} em stock` : "Sem stock"} availabilityTone={canAdd ? "neutral" : "danger"} actionLabel={adding ? "A adicionar..." : !authReady ? "A preparar..." : canAdd ? "Carrinho" : "Sem stock"} actionIcon={<CartPlusIcon />} actionDisabled={!canAdd || !authReady} actionPending={adding} onAction={(event) => onAddToCart(event, product.id)} />;
 
   /* Legacy markup retained temporarily for safe comparison during this refactor. */
   // eslint-disable-next-line no-unreachable
@@ -376,12 +377,12 @@ export default function StorePage() {
       <div className="rounded-[28px] border bg-white p-5 shadow-sm" style={{ borderColor: "#F2D4CC" }}>
         <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-widest" style={{ color: RED }}>Catálogo</p>
+            <p className="text-xs font-semibold uppercase tracking-widest" style={{ color: RED }}>Loja ShopeeMz</p>
             <h1 className="mt-1 text-2xl font-black tracking-tight" style={{ color: "#1A1410", fontFamily: "'Sora', sans-serif" }}>
-              Loja ShopeeMz
+              {READY_STOCK.label}
             </h1>
             <p className="mt-1 text-sm" style={{ color: "#9CA3AF" }}>
-              Produtos prontos para comprar, pagamento local e entrega em Mocambique.
+              Produtos já em Moçambique, prontos para comprar, com pagamento local.
             </p>
           </div>
           <div className="w-full max-w-sm">
@@ -457,7 +458,7 @@ export default function StorePage() {
           <div className="mb-4 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <p className="text-xs font-black uppercase tracking-[0.18em]" style={{ color: RED }}>
-                Catálogo
+                {READY_STOCK.label}
               </p>
               <h2 className="mt-1 text-xl font-black" style={{ color: "#1A1410", fontFamily: "'Sora', sans-serif" }}>
                 {searchTerm.trim() ? "Resultados encontrados" : activeCategory === "all" ? "Todos os produtos" : "Produtos da categoria"}
