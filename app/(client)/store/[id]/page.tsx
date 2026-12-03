@@ -124,6 +124,38 @@ function isSizeAttr(key: string): boolean {
   return ["tamanho", "size", "numero", "medida"].some((term) => norm.includes(term));
 }
 
+/** Backend keys sometimes come in English ("size", "color"): show them in Portuguese, keep the key for data. */
+const ATTR_LABELS: Record<string, string> = { size: "Tamanho", color: "Cor", colour: "Cor" };
+
+function attrLabel(key: string): string {
+  const label = ATTR_LABELS[normalizeKey(key).trim()] ?? key.trim();
+  return label.charAt(0).toUpperCase() + label.slice(1);
+}
+
+const LETTER_SIZE_ORDER = ["XXS", "XS", "S", "M", "L", "XL", "XXL", "2XL", "XXXL", "3XL", "4XL", "5XL"];
+
+/** Sizes in a natural order: 35, 36 … 45, 46 (numbers) or XS, S, M, L (letters). Anything else keeps the backend order. */
+function sortSizeValues(values: string[]): string[] {
+  const asNumber = (value: string) => Number(value.trim().replace(",", "."));
+  if (values.every((value) => value.trim() !== "" && Number.isFinite(asNumber(value)))) {
+    return [...values].sort((a, b) => asNumber(a) - asNumber(b));
+  }
+  const rank = (value: string) => LETTER_SIZE_ORDER.indexOf(value.trim().toUpperCase());
+  if (values.every((value) => rank(value) >= 0)) {
+    return [...values].sort((a, b) => rank(a) - rank(b));
+  }
+  return values;
+}
+
+/** Message shown when the customer tries to buy without choosing this attribute. */
+function chooseAttrMessage(key: string): string {
+  if (isColorAttr(key)) return "Escolhe a cor";
+  if (isSizeAttr(key)) return "Escolhe o tamanho";
+  if (isPhotoAttr(key)) return "Escolhe o modelo";
+  if (isTechAttr(key)) return "Escolhe a configuração";
+  return `Escolhe: ${attrLabel(key)}`;
+}
+
 function isTechAttr(key: string): boolean {
   const norm = normalizeKey(key);
   return ["ram", "armazenamento", "capacidade", "cpu", "processador", "memoria", "storage"].some((term) => norm.includes(term));
@@ -359,6 +391,12 @@ export default function ProductDetailPage({ source = "store" }: { source?: "stor
   const suppressImageClickRef = useRef(false);
   const catalogOrderKeyRef = useRef<string | null>(null);
   const catalogSubmittingRef = useRef(false);
+  // Main CTA in the page vs the fixed bar: the bar only shows while the main button is off screen.
+  const mainCtaRef = useRef<HTMLDivElement | null>(null);
+  const [mainCtaVisible, setMainCtaVisible] = useState(false);
+  // Variant choices: nothing is pre-selected; buying without a choice scrolls to the selector and marks it in red.
+  const selectorRefs = useRef<Record<string, HTMLDivElement | null>>({});
+  const [missingAttrKey, setMissingAttrKey] = useState<string | null>(null);
 
   useEffect(() => {
     const loadPage = async () => {
@@ -377,14 +415,18 @@ export default function ProductDetailPage({ source = "store" }: { source?: "stor
         setSelectedSize(sizes[0] || "");
         setSelectedColor(colors[0] || "");
 
-        // Pre-select first option for each attribute key
+        // Nothing is pre-selected for real choices (size, colour…): the customer must pick them.
+        // Attributes with a single value are not a choice (shown as "Características incluídas"), so they are filled in.
+        setMissingAttrKey(null);
         if (data.hasVariants && data.variantAttributeKeys?.length) {
           const defaults: Record<string, string> = {};
           for (const key of data.variantAttributeKeys) {
-            const firstVal = activeVariants.map((v) => v.attributes?.[key]).find(Boolean);
-            if (firstVal) defaults[key] = firstVal;
+            const values = new Set(activeVariants.map((v) => v.attributes?.[key]).filter(Boolean) as string[]);
+            if (values.size === 1) defaults[key] = [...values][0];
           }
           setSelectedAttrValues(defaults);
+        } else {
+          setSelectedAttrValues({});
         }
 
         const [revPayload] = source === "catalog" ? [] : await Promise.allSettled([
@@ -492,6 +534,45 @@ export default function ProductDetailPage({ source = "store" }: { source?: "stor
 
   const selectorKeys = (product?.variantAttributeKeys ?? []).filter((k) => (attrValueCounts[k]?.size ?? 0) > 1);
   const characteristicKeys = (product?.variantAttributeKeys ?? []).filter((k) => (attrValueCounts[k]?.size ?? 0) === 1);
+
+  const missingSelectorKeys = selectorKeys.filter((key) => !selectedAttrValues[key]);
+  const selectionComplete = missingSelectorKeys.length === 0;
+
+  // Show the fixed bar only while the main CTA is NOT on screen. The bottom 80px are covered by the bottom nav.
+  useEffect(() => {
+    const target = mainCtaRef.current;
+    if (!target || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(([entry]) => setMainCtaVisible(entry.isIntersecting), { rootMargin: "0px 0px -80px 0px" });
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [product]);
+
+  const buyBarVisible = Boolean(product) && !mainCtaVisible;
+  // globals.css lifts the WhatsApp button above the bar only while the bar is visible.
+  useEffect(() => {
+    document.documentElement.toggleAttribute("data-buy-bar-visible", buyBarVisible);
+    return () => document.documentElement.removeAttribute("data-buy-bar-visible");
+  }, [buyBarVisible]);
+
+  const chooseAttrValue = (key: string, value: string) => {
+    setSelectedAttrValues((prev) => ({ ...prev, [key]: value }));
+    setMissingAttrKey((current) => (current === key ? null : current));
+  };
+
+  /** true = every choice is made. Otherwise scroll to the first missing selector and mark it. */
+  const ensureSelections = () => {
+    const firstMissing = missingSelectorKeys[0];
+    if (!firstMissing) return true;
+    setMissingAttrKey(firstMissing);
+    selectorRefs.current[firstMissing]?.scrollIntoView({ behavior: "smooth", block: "center" });
+    return false;
+  };
+
+  // Same function for the button in the page and the one in the fixed bar.
+  const handleMainAction = (mode: "add" | "buy") => {
+    if (!product || !ensureSelections()) return;
+    void addToCart(product.id, mode);
+  };
 
   // Fallback image for variant thumbs that have no individual mainImageUrl
   const productFallbackImage = useMemo(
@@ -865,9 +946,11 @@ export default function ProductDetailPage({ source = "store" }: { source?: "stor
               <div className="space-y-5">
                 {selectorKeys.map((attrKey) => {
                   const activeVariants = product.variants || [];
-                  const values = Array.from(new Set(
+                  const uniqueValues = Array.from(new Set(
                     activeVariants.map((v) => v.attributes?.[attrKey]).filter(Boolean) as string[]
                   ));
+                  const values = isSizeAttr(attrKey) ? sortSizeValues(uniqueValues) : uniqueValues;
+                  const isMissing = missingAttrKey === attrKey;
                   if (values.length === 0) return null;
                   const selected = selectedAttrValues[attrKey];
                   const colorSelector = isColorAttr(attrKey);
@@ -875,10 +958,20 @@ export default function ProductDetailPage({ source = "store" }: { source?: "stor
                   const sizeSelector = isSizeAttr(attrKey);
                   const techSelector = isTechAttr(attrKey);
                   return (
-                    <div key={attrKey} className="rounded-3xl border p-4" style={{ borderColor: "#F1E7E2", background: "rgba(255,255,255,0.72)" }}>
+                    <div
+                      key={attrKey}
+                      ref={(element) => { selectorRefs.current[attrKey] = element; }}
+                      data-attr-selector={attrKey}
+                      data-missing={isMissing ? "true" : undefined}
+                      className="rounded-3xl border p-4 transition-colors"
+                      style={{ borderColor: isMissing ? "#DC2626" : "#F1E7E2", borderWidth: isMissing ? 2 : 1, background: isMissing ? "#FEF2F2" : "rgba(255,255,255,0.72)" }}
+                    >
                       <div className="mb-3 flex items-center justify-between">
                         <div>
-                          <p className="text-sm font-black" style={{ color: "#111827" }}>{attrKey}</p>
+                          <p className="text-sm font-black" style={{ color: "#111827" }}>{attrLabel(attrKey)}</p>
+                          {isMissing ? (
+                            <p role="alert" className="text-xs font-bold" style={{ color: "#DC2626" }}>{chooseAttrMessage(attrKey)}</p>
+                          ) : (
                           <p className="text-xs" style={{ color: "#9CA3AF" }}>
                             {colorSelector
                               ? "Escolhe a cor"
@@ -890,6 +983,7 @@ export default function ProductDetailPage({ source = "store" }: { source?: "stor
                                     ? "Escolhe a configuração"
                                     : "Escolhe uma opção"}
                           </p>
+                          )}
                         </div>
                         {selected && <span className="text-xs font-bold px-3 py-1 rounded-full" style={{ background: "#FFF0EB", color: RED }}>{selected}</span>}
                       </div>
@@ -903,7 +997,7 @@ export default function ProductDetailPage({ source = "store" }: { source?: "stor
                                 value={val}
                                 stockStatus={stockStatus}
                                 isActive={selected === val}
-                                onClick={() => setSelectedAttrValues((prev) => ({ ...prev, [attrKey]: val }))}
+                                onClick={() => chooseAttrValue(attrKey, val)}
                               />
                             );
                           })}
@@ -921,7 +1015,7 @@ export default function ProductDetailPage({ source = "store" }: { source?: "stor
                                 fallbackUrl={productFallbackImage}
                                 stockStatus={stockStatus}
                                 isActive={selected === val}
-                                onClick={() => setSelectedAttrValues((prev) => ({ ...prev, [attrKey]: val }))}
+                                onClick={() => chooseAttrValue(attrKey, val)}
                               />
                             );
                           })}
@@ -937,7 +1031,7 @@ export default function ProductDetailPage({ source = "store" }: { source?: "stor
                                 stockStatus={stockStatus}
                                 isActive={selected === val}
                                 tone={sizeSelector ? "size" : techSelector ? "tech" : "default"}
-                                onClick={() => setSelectedAttrValues((prev) => ({ ...prev, [attrKey]: val }))}
+                                onClick={() => chooseAttrValue(attrKey, val)}
                               />
                             );
                           })}
@@ -958,7 +1052,7 @@ export default function ProductDetailPage({ source = "store" }: { source?: "stor
                     const val = selectedVariant?.attributes?.[k] ?? [...(attrValueCounts[k] ?? new Set())][0];
                     return val ? (
                       <div key={k} className="flex items-center justify-between text-sm">
-                        <span style={{ color: "#6B7280" }}>{k}</span>
+                        <span style={{ color: "#6B7280" }}>{attrLabel(k)}</span>
                         <span className="font-semibold" style={{ color: "#374151" }}>{val}</span>
                       </div>
                     ) : null;
@@ -968,14 +1062,14 @@ export default function ProductDetailPage({ source = "store" }: { source?: "stor
             )}
 
             {/* Selected variant summary */}
-            {product.hasVariants && selectedVariant && (
+            {product.hasVariants && selectedVariant && selectionComplete && (
               <div className="rounded-2xl border p-4" style={{ borderColor: "#E8431A22", background: "#FFF8F7" }}>
                 <p className="mb-2 text-xs font-bold uppercase tracking-widest" style={{ color: "#374151" }}>Selecionado</p>
                 {Object.keys(selectedVariant.attributes ?? {}).length > 0 && (
                   <div className="mb-2 flex flex-wrap gap-1.5">
                     {Object.entries(selectedVariant.attributes ?? {}).map(([k, v]) => (
                       <span key={k} className="rounded-full px-2.5 py-0.5 text-xs font-semibold" style={{ background: "#F3F4F6", color: "#374151" }}>
-                        {k}: <span style={{ color: RED }}>{v}</span>
+                        {attrLabel(k)}: <span style={{ color: RED }}>{v}</span>
                       </span>
                     ))}
                   </div>
@@ -1067,11 +1161,11 @@ export default function ProductDetailPage({ source = "store" }: { source?: "stor
 
             {/* CTAs */}
             {/* Visible at every width (it used to be display:none below lg, i.e. a 0x0 button in the DOM). */}
-            <div className={`grid gap-3 ${isExternalProduct ? "grid-cols-1" : "grid-cols-1 sm:grid-cols-2"}`}>
-              {!isExternalProduct && <button type="button" onClick={() => void addToCart(product.id, "add")} aria-busy={busyAction === "add"} disabled={busyAction !== null || !canUseCta} className="rounded-2xl border px-5 py-3.5 text-sm font-black transition" style={{ borderColor: canUseCta ? RED : "#E5E7EB", color: canUseCta ? RED : "#9CA3AF", background: canUseCta ? "white" : "#F9FAFB" }}>
+            <div ref={mainCtaRef} data-main-cta className={`grid gap-3 ${isExternalProduct ? "grid-cols-1" : "grid-cols-1 sm:grid-cols-2"}`}>
+              {!isExternalProduct && <button type="button" onClick={() => handleMainAction("add")} aria-busy={busyAction === "add"} disabled={busyAction !== null || !canUseCta} className="rounded-2xl border px-5 py-3.5 text-sm font-black transition" style={{ borderColor: canUseCta ? RED : "#E5E7EB", color: canUseCta ? RED : "#9CA3AF", background: canUseCta ? "white" : "#F9FAFB" }}>
                 {busyAction === "add" ? "A adicionar..." : !isReady ? "A preparar..." : canAdd ? "Adicionar ao carrinho" : "Sem stock"}
               </button>}
-              <button type="button" onClick={() => void addToCart(product.id, "buy")} disabled={busyAction !== null || !canUseCta} aria-busy={busyAction === "buy"} className="rounded-2xl px-5 py-3.5 text-sm font-black text-white shadow-md transition hover:opacity-90" style={{ background: canUseCta ? RED : "#9CA3AF" }}>
+              <button type="button" onClick={() => handleMainAction("buy")} disabled={busyAction !== null || !canUseCta} aria-busy={busyAction === "buy"} className="rounded-2xl px-5 py-3.5 text-sm font-black text-white shadow-md transition hover:opacity-90" style={{ background: canUseCta ? RED : "#9CA3AF" }}>
                 {isExternalProduct ? busyAction === "buy" ? (quoteRequired ? "A solicitar cotação..." : "A preparar encomenda...") : (quoteRequired ? "Solicitar cotação" : "Encomendar agora") : busyAction === "buy" ? "A processar..." : canAdd ? "Comprar agora" : "Indisponível"}
               </button>
             </div>
@@ -1079,9 +1173,14 @@ export default function ProductDetailPage({ source = "store" }: { source?: "stor
             {/* Trust badges */}
             <div className="grid grid-cols-3 gap-2 rounded-2xl border p-4" style={{ borderColor: "#F0F0F0", background: "#FAFAFA" }}>
               {[
-                { icon: "🚚", title: "Entrega rápida", sub: "Maputo e arredores" },
+                product.madeToOrder
+                  ? { icon: "🚚", title: "Entrega em casa", sub: "Após chegada a Moçambique" }
+                  : { icon: "🚚", title: "Entrega rápida", sub: "Maputo e arredores" },
                 { icon: "🔒", title: "Pagamento seguro", sub: "M-Pesa · e-Mola" },
-                { icon: "↩️", title: "7 dias", sub: "Devolução simples" },
+                // Made-to-order: returns only when the product arrives defective (store policy for ordered items).
+                product.madeToOrder
+                  ? { icon: "↩️", title: "Devolução", sub: "Só se chegar com defeito" }
+                  : { icon: "↩️", title: "7 dias", sub: "Devolução simples" },
               ].map((badge) => (
                 <div key={badge.title} className="flex flex-col items-center gap-1 text-center">
                   <span className="text-xl">{badge.icon}</span>
@@ -1351,18 +1450,26 @@ export default function ProductDetailPage({ source = "store" }: { source?: "stor
 
       {/* ── Sticky mobile CTA ──
           Floats ABOVE the shell's fixed bottom nav (bottom-2 + 62px + border ≈ 72px, plus the safe area).
-          z-[55]: over the bottom nav (z-50), under the lightbox (z-60) and the WhatsApp button (z-80), which
-          is lifted above this bar on product pages (see whatsapp-floating-button.tsx).
+          z-[55]: over the bottom nav (z-50), under the lightbox (z-60) and the WhatsApp button (z-80).
+          Only visible while the main CTA is off screen (IntersectionObserver above); while visible, <html> gets
+          data-buy-bar-visible and globals.css lifts the WhatsApp button above it.
           data-product-buy-bar: globals.css pads the body while this bar is on screen so the footer is not hidden. */}
-      <div data-product-buy-bar className="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom,0px)+80px)] z-[55] rounded-2xl border bg-white/95 px-4 py-3 shadow-[0_-8px_24px_rgba(0,0,0,0.12)] backdrop-blur lg:hidden" style={{ borderColor: "#F0F0F0" }}>
+      <div
+        data-product-buy-bar
+        data-visible={buyBarVisible ? "true" : "false"}
+        aria-hidden={!buyBarVisible}
+        inert={!buyBarVisible}
+        className={`fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom,0px)+80px)] z-[55] rounded-2xl border bg-white/95 px-4 py-3 shadow-[0_-8px_24px_rgba(0,0,0,0.12)] backdrop-blur transition-[transform,opacity] duration-300 ease-out motion-reduce:transition-none lg:hidden ${buyBarVisible ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-6 opacity-0"}`}
+        style={{ borderColor: "#F0F0F0" }}
+      >
         <div className="flex items-center gap-2">
           {/* The price is always shown whole (never cut); only the name gets an ellipsis. */}
           <div className="min-w-0 flex-1">
             <p className="truncate text-xs font-semibold" style={{ color: "#6B7280" }}>{product.name}</p>
             <p data-buy-bar-price className="whitespace-nowrap text-base font-black" style={{ color: RED }}>{quoteRequired ? "Sob consulta" : formatMoney(price)}</p>
           </div>
-          {!isExternalProduct && <button type="button" onClick={() => void addToCart(product.id, "add")} disabled={busyAction !== null || !canUseCta} className="flex-none rounded-xl border px-3 py-2.5 text-sm font-black transition" style={{ borderColor: canUseCta ? RED : "#E5E7EB", color: canUseCta ? RED : "#9CA3AF" }}>{busyAction === "add" || !isReady ? "..." : "Carrinho"}</button>}
-          <button type="button" onClick={() => void addToCart(product.id, "buy")} disabled={busyAction !== null || !canUseCta} aria-busy={busyAction === "buy"} className="flex-none rounded-xl px-4 py-2.5 text-sm font-black text-white shadow transition hover:opacity-90" style={{ background: canUseCta ? RED : "#9CA3AF" }}>
+          {!isExternalProduct && <button type="button" onClick={() => handleMainAction("add")} disabled={busyAction !== null || !canUseCta} className="flex-none rounded-xl border px-3 py-2.5 text-sm font-black transition" style={{ borderColor: canUseCta ? RED : "#E5E7EB", color: canUseCta ? RED : "#9CA3AF" }}>{busyAction === "add" || !isReady ? "..." : "Carrinho"}</button>}
+          <button type="button" onClick={() => handleMainAction("buy")} disabled={busyAction !== null || !canUseCta} aria-busy={busyAction === "buy"} className="flex-none rounded-xl px-4 py-2.5 text-sm font-black text-white shadow transition hover:opacity-90" style={{ background: canUseCta ? RED : "#9CA3AF" }}>
             {isExternalProduct ? busyAction === "buy" ? (quoteRequired ? "A solicitar..." : "A preparar encomenda...") : (quoteRequired ? "Solicitar cotação" : "Encomendar agora") : busyAction === "buy" || !isReady ? "..." : "Comprar"}
           </button>
         </div>

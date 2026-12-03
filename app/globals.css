@@ -270,4 +270,14 @@ textarea {
   body:has([data-product-buy-bar]) {
     padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 14rem);
   }
+
+  /* Product page: while the fixed buy bar is visible (bar at safe-area + 80px, ~66px tall), the WhatsApp
+     button moves above it so it never covers "Encomendar agora". It slides back when the bar hides. */
+  html[data-buy-bar-visible] [data-whatsapp-fab] {
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 156px);
+  }
+}
+
+html [data-whatsapp-fab] {
+  transition-property: color, background-color, box-shadow, transform, bottom;
 }
