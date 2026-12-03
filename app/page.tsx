@@ -1,5 +1,6 @@
 ﻿"use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { FormEvent, type PointerEvent as ReactPointerEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -42,19 +43,23 @@ const STATUS_STEP: Record<string, number> = {
 
 const ALL_CATEGORIES_ICON = "package";
 
-const STORES_META = [
-  { id: "SHEIN",       label: "Shein",      color: "#E83B6D", abbr: "SH", hint: "shein.com" },
-  { id: "AMAZON",      label: "Amazon",     color: "#FF9900", abbr: "AZ", hint: "amazon.com" },
-  { id: "TEMU",        label: "Temu",       color: "#F5321F", abbr: "TM", hint: "temu.com" },
-  { id: "ALI_EXPRESS", label: "AliExpress", color: "#FF4100", abbr: "AE", hint: "aliexpress.com" },
-  { id: "ALI_BABA",    label: "Alibaba",    color: "#FF6A00", abbr: "AB", hint: "alibaba.com" },
-  { id: "MR_PRICE",    label: "Mr Price",   color: "#CC0000", abbr: "MP", hint: "mrprice.co.za" },
-  { id: "MAKRO",       label: "Makro",      color: "#003087", abbr: "MK", hint: "makro.co.za" },
-  { id: "BASH",        label: "Bash",       color: "#2D2D3F", abbr: "BS", hint: "bash.com" },
-  { id: "ZARA",        label: "Zara",       color: "#000000", abbr: "ZR", hint: "zara.com" },
-  { id: "PINDUODUO",   label: "Pinduoduo",  color: "#D91F11", abbr: "PD", hint: "pinduoduo.com" },
-  { id: "YUPOO",       label: "Yupoo",      color: "#2563EB", abbr: "YP", hint: "yupoo.com" },
-  { id: "OTHER",       label: "Outras",     color: "#6B7280", abbr: "OU", hint: "outra loja" },
+// Lojas aceites na encomenda por link. `logo` aponta para o logótipo oficial em /public/stores;
+// sem logo, o cartão mostra o nome da loja até o ficheiro oficial ser adicionado.
+type StoreMeta = { id: string; label: string; hint: string; logo?: string };
+
+const STORES_META: StoreMeta[] = [
+  { id: "SHEIN",       label: "SHEIN",      hint: "shein.com" },
+  { id: "AMAZON",      label: "Amazon",     hint: "amazon.com",     logo: "/stores/amazon.svg" },
+  { id: "TEMU",        label: "Temu",       hint: "temu.com" },
+  { id: "ALI_EXPRESS", label: "AliExpress", hint: "aliexpress.com", logo: "/stores/aliexpress.svg" },
+  { id: "ALI_BABA",    label: "Alibaba",    hint: "alibaba.com",    logo: "/stores/alibaba.svg" },
+  { id: "ZARA",        label: "Zara",       hint: "zara.com",       logo: "/stores/zara.svg" },
+  { id: "MR_PRICE",    label: "Mr Price",   hint: "mrprice.co.za" },
+  { id: "MAKRO",       label: "Makro",      hint: "makro.co.za" },
+  { id: "BASH",        label: "Bash",       hint: "bash.com" },
+  { id: "PINDUODUO",   label: "Pinduoduo",  hint: "pinduoduo.com" },
+  { id: "YUPOO",       label: "Yupoo",      hint: "yupoo.com" },
+  { id: "OTHER",       label: "Outra loja", hint: "outra loja" },
 ];
 
 // Icons
@@ -726,6 +731,7 @@ function ExternalOrderBanner() {
   const [selectedStore, setSelectedStore] = useState("SHEIN");
   const [submitting, setSubmitting] = useState(false);
   const store = STORES_META.find((s) => s.id === selectedStore)!;
+  const placeholder = store.id === "OTHER" ? "Cole o link ou descreva o produto" : `Cole aqui o link da ${store.label}`;
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -739,83 +745,96 @@ function ExternalOrderBanner() {
   };
 
   return (
-    <section id="pedido-externo" className="py-16 px-4 sm:px-6" style={{ background: BLUE_DARK }}>
-      <div className="mx-auto max-w-3xl text-center text-white">
-        {/* Icon */}
-        <div
-          className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl"
-          style={{ background: "rgba(255,255,255,0.10)" }}
-        >
-          <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round">
-            <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
-            <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
-          </svg>
-        </div>
-
-        <p className="mb-2 text-xs font-bold uppercase tracking-[0.2em] text-white/50">
+    <section id="pedido-externo" className="bg-white px-4 py-12 sm:px-6 sm:py-14">
+      <div className="mx-auto max-w-4xl">
+        <p className="mb-1.5 text-[11px] font-bold uppercase tracking-[0.18em]" style={{ color: RED }}>
           Compra internacional
         </p>
-        <h2 className="mb-4 text-2xl font-black sm:text-3xl" style={{ fontFamily: "'Sora',sans-serif" }}>
-          Compra no estrangeiro com apoio local em Moçambique
+        <h2 className="text-xl font-black sm:text-2xl" style={{ fontFamily: "'Sora',sans-serif", color: DARK }}>
+          Encomenda por link
         </h2>
-        <p className="mb-8 max-w-xl mx-auto text-sm leading-7 text-white/70">
-          Cola o link agora. Depois, confirmamos a quantidade, a variante e o contacto no fluxo oficial.
+        <p className="mt-1 mb-5 text-sm text-gray-500">
+          Escolhe a loja de origem e cola o link do produto. Confirmamos a variante e o preço antes de pagares.
         </p>
 
-        {/* Store buttons */}
-        <div className="mb-6 flex flex-wrap justify-center gap-2">
+        {/* Store logos */}
+        <div role="radiogroup" aria-label="Loja de origem" className="grid grid-cols-4 gap-2 sm:grid-cols-6 sm:gap-2.5">
           {STORES_META.map((s) => {
             const active = selectedStore === s.id;
             return (
               <button
                 key={s.id}
                 type="button"
+                role="radio"
+                aria-checked={active}
+                aria-label={s.label}
+                title={s.label}
                 onClick={() => setSelectedStore(s.id)}
-                className="flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-bold transition-all"
-                style={{
-                  background: active ? s.color : "rgba(255,255,255,0.08)",
-                  color: "white",
-                  border: `2px solid ${active ? "rgba(255,255,255,0.5)" : "transparent"}`,
-                  transform: active ? "scale(1.06)" : "scale(1)",
-                }}
+                className={`group relative flex h-[52px] items-center justify-center rounded-xl bg-white px-2 transition-colors sm:h-16 ${
+                  active ? "" : "border border-gray-200 hover:border-gray-300"
+                }`}
+                style={active ? { border: `2px solid ${RED}` } : undefined}
               >
-                <span
-                  className="flex h-6 w-6 items-center justify-center rounded-md text-[10px] font-black text-white"
-                  style={{ background: active ? "rgba(255,255,255,0.25)" : s.color, flexShrink: 0 }}
-                >
-                  {s.abbr.slice(0, 2)}
-                </span>
-                <span className="hidden sm:inline">{s.label}</span>
+                {s.logo ? (
+                  <Image
+                    src={s.logo}
+                    alt=""
+                    width={96}
+                    height={40}
+                    unoptimized
+                    className="h-5 w-auto max-w-[80%] object-contain transition-[filter,opacity] sm:h-7"
+                    style={active ? undefined : { filter: "grayscale(1) brightness(0)", opacity: 0.78 }}
+                  />
+                ) : s.id === "OTHER" ? (
+                  <span className="flex items-center gap-1 text-[11px] font-semibold text-gray-500 sm:text-xs">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <circle cx="12" cy="12" r="9" /><path d="M3.6 9h16.8M3.6 15h16.8M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18" />
+                    </svg>
+                    <span className="hidden sm:inline">Outra loja</span>
+                    <span className="sm:hidden">Outra</span>
+                  </span>
+                ) : (
+                  <span
+                    className="truncate text-xs font-bold tracking-tight sm:text-sm"
+                    style={{ color: active ? DARK : "#3F3F46" }}
+                  >
+                    {s.label}
+                  </span>
+                )}
+                {active && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute -right-1.5 -top-1.5 flex h-4 w-4 items-center justify-center rounded-full text-white"
+                    style={{ background: RED }}
+                  >
+                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12l5 5L20 7" /></svg>
+                  </span>
+                )}
               </button>
             );
           })}
         </div>
 
         {/* Input */}
-        <form
-          onSubmit={handleSubmit}
-          className="mx-auto flex max-w-lg flex-col gap-3 sm:flex-row"
-        >
+        <form onSubmit={handleSubmit} className="mt-4 flex flex-col gap-2.5 sm:flex-row">
           <input
             type="text"
             value={link}
             onChange={(e) => setLink(e.target.value)}
-            placeholder="Cole o link ou descreva o produto"
-            className="flex-1 rounded-2xl px-4 py-3.5 text-sm outline-none"
-            style={{
-              background: "rgba(255,255,255,0.10)",
-              color: "white",
-              border: "1px solid rgba(255,255,255,0.15)",
-            }}
-            onFocus={(e) => (e.currentTarget.style.borderColor = store.color)}
-            onBlur={(e) => (e.currentTarget.style.borderColor = "rgba(255,255,255,0.15)")}
+            placeholder={placeholder}
+            aria-label="Link ou descrição do produto"
+            className="min-w-0 flex-1 rounded-xl border border-gray-200 bg-gray-50 px-4 py-3.5 text-sm text-gray-900 outline-none transition-colors placeholder:text-gray-400"
+            onFocus={(e) => { e.currentTarget.style.borderColor = RED; e.currentTarget.style.boxShadow = `0 0 0 3px ${RED}1A`; }}
+            onBlur={(e) => { e.currentTarget.style.borderColor = ""; e.currentTarget.style.boxShadow = "none"; }}
           />
           <button
             type="submit"
             aria-busy={submitting}
             disabled={submitting}
-            className="shrink-0 rounded-2xl px-6 py-3.5 text-sm font-bold text-white transition-all disabled:opacity-50"
-            style={{ background: store.color }}
+            className="shrink-0 rounded-xl px-6 py-3.5 text-sm font-bold text-white transition-colors disabled:opacity-50"
+            style={{ background: RED }}
+            onMouseEnter={(e) => (e.currentTarget.style.background = RED_HOVER)}
+            onMouseLeave={(e) => (e.currentTarget.style.background = RED)}
           >
             {submitting ? "A redirecionar..." : "Começar pedido"}
           </button>
