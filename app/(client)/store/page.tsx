@@ -11,6 +11,7 @@ import { formatMoney } from "@/lib/format";
 import type { Category, Product, SpringPage } from "@/lib/types";
 import { useAuth } from "@/components/auth-provider";
 import { SharedProductCard } from "@/components/products/shared-product-card";
+import { storeCardImages } from "@/lib/card-images";
 
 const RED = "#E8431A";
 const RED_HOVER = "#CC3315";
@@ -184,7 +185,7 @@ function ProductCard({
   const canAdd = canAddToCart(product);
   const discount = discountPct(product);
 
-  return <SharedProductCard href={`/store/${product.id}`} name={product.name} imageUrl={img} price={Number(product.finalPrice)} originalPrice={product.originalPrice} pricePrefix={product.hasVariants ? "A partir de " : undefined} badges={product.madeToOrder ? ["Por encomenda"] : []} availability={product.madeToOrder ? (product.availabilityNote || "Por encomenda") : canAdd ? `${product.stockAvailable ?? product.stock ?? 0} em stock` : "Sem stock"} availabilityTone={canAdd ? "neutral" : "danger"} actionLabel={adding ? "A adicionar..." : !authReady ? "A preparar..." : canAdd ? "Carrinho" : "Sem stock"} actionIcon={<CartPlusIcon />} actionDisabled={!canAdd || !authReady} actionPending={adding} onAction={(event) => onAddToCart(event, product.id)} />;
+  return <SharedProductCard href={`/store/${product.id}`} name={product.name} imageUrl={img} imageUrls={storeCardImages(product)} price={Number(product.finalPrice)} originalPrice={product.originalPrice} pricePrefix={product.hasVariants ? "A partir de " : undefined} badges={product.madeToOrder ? ["Por encomenda"] : []} availability={product.madeToOrder ? (product.availabilityNote || "Por encomenda") : canAdd ? `${product.stockAvailable ?? product.stock ?? 0} em stock` : "Sem stock"} availabilityTone={canAdd ? "neutral" : "danger"} actionLabel={adding ? "A adicionar..." : !authReady ? "A preparar..." : canAdd ? "Carrinho" : "Sem stock"} actionIcon={<CartPlusIcon />} actionDisabled={!canAdd || !authReady} actionPending={adding} onAction={(event) => onAddToCart(event, product.id)} />;
 
   /* Legacy markup retained temporarily for safe comparison during this refactor. */
   // eslint-disable-next-line no-unreachable

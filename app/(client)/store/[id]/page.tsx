@@ -672,10 +672,17 @@ export default function ProductDetailPage({ source = "store" }: { source?: "stor
       )}
 
       {/* Extra bottom room so the last content is never hidden behind the fixed buy bar + bottom nav (below lg). */}
-      <div className="space-y-10 pb-[calc(env(safe-area-inset-bottom,0px)+10rem)] lg:pb-12">
+      <div className="space-y-4 pb-[calc(env(safe-area-inset-bottom,0px)+10rem)] sm:space-y-10 lg:pb-12">
 
-        {/* Breadcrumb */}
-        <nav className="flex items-center gap-1.5 text-sm" style={{ color: "#9CA3AF" }}>
+        {/* Breadcrumb — phone: one short line ("< Loja · categoria", cut with an ellipsis) so the name and price fit on the first screen. */}
+        <nav aria-label="Caminho" className="flex min-w-0 items-center gap-1 whitespace-nowrap text-sm sm:hidden" style={{ color: "#9CA3AF" }}>
+          <Link href={source === "catalog" ? "/catalogo" : "/store"} className="inline-flex shrink-0 items-center gap-0.5 font-semibold transition hover:text-gray-700" style={{ color: "#374151" }}>
+            <ChevronLeftIcon /> {source === "catalog" ? "Escolhas da ShopeeMz" : "Loja"}
+          </Link>
+          {product.category?.name && <span className="min-w-0 truncate">· {product.category.name}</span>}
+        </nav>
+
+        <nav aria-label="Caminho" className="hidden items-center gap-1.5 text-sm sm:flex" style={{ color: "#9CA3AF" }}>
           <Link href="/" className="transition hover:text-gray-700">Início</Link>
           <ChevronRightIcon />
           <Link href={source === "catalog" ? "/catalogo" : "/store"} className="transition hover:text-gray-700">{source === "catalog" ? "Escolhas da ShopeeMz" : "Loja"}</Link>
@@ -696,10 +703,10 @@ export default function ProductDetailPage({ source = "store" }: { source?: "stor
         </nav>
 
         {/* Main grid */}
-        <section className="grid gap-8 lg:grid-cols-[1fr_420px] xl:grid-cols-[1fr_460px]">
+        <section className="grid gap-4 sm:gap-8 lg:grid-cols-[1fr_420px] xl:grid-cols-[1fr_460px]">
 
           {/* ── Gallery ── */}
-          <div className="space-y-3">
+          <div className="space-y-2 sm:space-y-3">
             <div
               className="group relative touch-pan-y cursor-zoom-in overflow-hidden rounded-3xl border bg-white"
               style={{ borderColor: "#F0F0F0" }}
@@ -719,7 +726,8 @@ export default function ProductDetailPage({ source = "store" }: { source?: "stor
               <div className="absolute right-3 top-3 z-10 rounded-full bg-white/80 p-1.5 opacity-0 shadow backdrop-blur-sm transition group-hover:opacity-100">
                 <ZoomIcon />
               </div>
-              <div className="relative flex aspect-[4/3] items-center justify-center bg-[#FAFAFA] p-6 lg:aspect-square">
+              {/* Phone: shorter image (max 28vh) so the name and price stay on the first screen. */}
+              <div data-product-main-image className="relative flex aspect-[4/3] max-h-[28vh] w-full items-center justify-center bg-[#FAFAFA] p-6 sm:max-h-[55vh] lg:aspect-square lg:max-h-none">
                 {activeImage
                   ? <Image
                       loader={passthroughImageLoader}
@@ -742,7 +750,8 @@ export default function ProductDetailPage({ source = "store" }: { source?: "stor
             </div>
 
             {images.length > 1 && (
-              <div className="flex gap-2 overflow-x-auto pb-1">
+              /* Thumbnails from sm up; on the phone the dots below + swipe/arrows change the photo (saves ~70px). */
+              <div className="hidden gap-2 overflow-x-auto pb-1 sm:flex">
                 {images.map((img, idx) => {
                   const active = img === activeImage;
                   return (
@@ -772,7 +781,7 @@ export default function ProductDetailPage({ source = "store" }: { source?: "stor
           </div>
 
           {/* ── Product info ── */}
-          <div className="space-y-5">
+          <div className="space-y-3 sm:space-y-5">
 
             {/* Header */}
             <div>
@@ -789,12 +798,13 @@ export default function ProductDetailPage({ source = "store" }: { source?: "stor
                   </button>
                 </div>
               </div>
-              <h1 className="mt-3 text-2xl font-black leading-snug sm:text-3xl" style={{ color: "#111827", fontFamily: "'Sora', sans-serif" }}>
+              <h1 className="mt-2 text-xl font-black leading-snug sm:mt-3 sm:text-3xl" style={{ color: "#111827", fontFamily: "'Sora', sans-serif" }}>
                 {product.name}
               </h1>
 
               {/* Rating row */}
-              <div className="mt-3 flex flex-wrap items-center gap-3">
+              {/* Phone: an empty row (no reviews, not made to order) is hidden so the price moves up. */}
+              <div className={`mt-2 flex-wrap items-center gap-3 sm:mt-3 sm:flex ${avgRating > 0 || product.madeToOrder ? "flex" : "hidden"}`}>
                 {avgRating > 0 ? (
                   <>
                     <StarRow rating={avgRating} />
@@ -802,7 +812,7 @@ export default function ProductDetailPage({ source = "store" }: { source?: "stor
                     <span className="text-sm" style={{ color: "#6B7280" }}>({totalReviews} {totalReviews === 1 ? "avaliação" : "avaliações"})</span>
                   </>
                 ) : (
-                  <span className="text-sm" style={{ color: "#9CA3AF" }}>Sem avaliações ainda</span>
+                  <span className="hidden text-sm sm:inline" style={{ color: "#9CA3AF" }}>Sem avaliações ainda</span>
                 )}
                 {product.madeToOrder && (
                   <span className="rounded-full border px-2.5 py-0.5 text-xs font-semibold" style={{ borderColor: "#FDE68A", background: "#FFFBEB", color: "#92400E" }}>Por encomenda</span>
@@ -811,10 +821,10 @@ export default function ProductDetailPage({ source = "store" }: { source?: "stor
             </div>
 
             {/* Price */}
-            <div className="rounded-2xl border p-4" style={{ borderColor: "#F0F0F0", background: "#FAFAFA" }}>
+            <div data-product-price className="rounded-2xl border px-4 py-3 sm:p-4" style={{ borderColor: "#F0F0F0", background: "#FAFAFA" }}>
               {quoteRequired ? <div><p className="text-2xl font-black sm:text-3xl" style={{ color: RED, fontFamily: "'Sora', sans-serif" }}>Preço sob consulta</p><p className="mt-2 max-w-xl text-sm leading-6 text-gray-600">{product.quoteMessage || "O preço poderá variar conforme disponibilidade, câmbio ou fornecedor. Respondemos rapidamente com uma cotação personalizada."}</p>{product.quoteResponseDeadline ? <p className="mt-2 text-sm font-bold text-gray-800">{product.quoteResponseDeadline}</p> : null}</div> : <>
               <div className="flex flex-wrap items-end gap-3">
-                <span className="text-3xl font-black sm:text-4xl" style={{ color: RED, fontFamily: "'Sora', sans-serif" }}>
+                <span className="text-2xl font-black sm:text-4xl" style={{ color: RED, fontFamily: "'Sora', sans-serif" }}>
                   {formatMoney(price)}
                 </span>
                 {originalPrice > price && (
@@ -827,7 +837,7 @@ export default function ProductDetailPage({ source = "store" }: { source?: "stor
                 )}
               </div>
               {discountPct > 0 && (
-                <p className="mt-1 text-xs" style={{ color: "#6B7280" }}>
+                <p className="mt-1 hidden text-xs sm:block" style={{ color: "#6B7280" }}>
                   Poupas {formatMoney(originalPrice - price)} em relação ao preço original
                 </p>
               )}
@@ -1329,13 +1339,14 @@ export default function ProductDetailPage({ source = "store" }: { source?: "stor
           is lifted above this bar on product pages (see whatsapp-floating-button.tsx).
           data-product-buy-bar: globals.css pads the body while this bar is on screen so the footer is not hidden. */}
       <div data-product-buy-bar className="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom,0px)+80px)] z-[55] rounded-2xl border bg-white/95 px-4 py-3 shadow-[0_-8px_24px_rgba(0,0,0,0.12)] backdrop-blur lg:hidden" style={{ borderColor: "#F0F0F0" }}>
-        <div className="flex items-center gap-3">
-          <div className="flex-1">
-            <p className="line-clamp-1 text-xs font-semibold" style={{ color: "#6B7280" }}>{product.name}</p>
-            <p className="text-base font-black" style={{ color: RED }}>{quoteRequired ? "Preço sob consulta" : formatMoney(price)}</p>
+        <div className="flex items-center gap-2">
+          {/* The price is always shown whole (never cut); only the name gets an ellipsis. */}
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-xs font-semibold" style={{ color: "#6B7280" }}>{product.name}</p>
+            <p data-buy-bar-price className="whitespace-nowrap text-base font-black" style={{ color: RED }}>{quoteRequired ? "Sob consulta" : formatMoney(price)}</p>
           </div>
-          {!isExternalProduct && <button type="button" onClick={() => void addToCart(product.id, "add")} disabled={busyAction !== null || !canUseCta} className="flex-none rounded-xl border px-4 py-2.5 text-sm font-black transition" style={{ borderColor: canUseCta ? RED : "#E5E7EB", color: canUseCta ? RED : "#9CA3AF" }}>{busyAction === "add" || !isReady ? "..." : "Carrinho"}</button>}
-          <button type="button" onClick={() => void addToCart(product.id, "buy")} disabled={busyAction !== null || !canUseCta} aria-busy={busyAction === "buy"} className="flex-none rounded-xl px-5 py-2.5 text-sm font-black text-white shadow transition hover:opacity-90" style={{ background: canUseCta ? RED : "#9CA3AF" }}>
+          {!isExternalProduct && <button type="button" onClick={() => void addToCart(product.id, "add")} disabled={busyAction !== null || !canUseCta} className="flex-none rounded-xl border px-3 py-2.5 text-sm font-black transition" style={{ borderColor: canUseCta ? RED : "#E5E7EB", color: canUseCta ? RED : "#9CA3AF" }}>{busyAction === "add" || !isReady ? "..." : "Carrinho"}</button>}
+          <button type="button" onClick={() => void addToCart(product.id, "buy")} disabled={busyAction !== null || !canUseCta} aria-busy={busyAction === "buy"} className="flex-none rounded-xl px-4 py-2.5 text-sm font-black text-white shadow transition hover:opacity-90" style={{ background: canUseCta ? RED : "#9CA3AF" }}>
             {isExternalProduct ? busyAction === "buy" ? (quoteRequired ? "A solicitar..." : "A preparar encomenda...") : (quoteRequired ? "Solicitar cotação" : "Encomendar agora") : busyAction === "buy" || !isReady ? "..." : "Comprar"}
           </button>
         </div>

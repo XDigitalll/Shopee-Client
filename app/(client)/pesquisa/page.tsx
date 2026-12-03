@@ -7,6 +7,7 @@ import { SharedProductCard } from "@/components/products/shared-product-card";
 import { catalogEstimatedDeliveryTime, catalogImage, type CatalogPage, type CatalogProduct } from "@/lib/catalog";
 import { GLOBAL_SEARCH_INPUT_ID, globalSearchHref } from "@/lib/global-search";
 import type { Product } from "@/lib/types";
+import { catalogCardImages, storeCardImages } from "@/lib/card-images";
 
 const RED = "#E8431A";
 const DARK = "#1A1410";
@@ -199,6 +200,7 @@ function GlobalSearch() {
                     href={`/store/${p.id}`}
                     name={p.name}
                     imageUrl={storeProductImage(p)}
+                    imageUrls={storeCardImages(p)}
                     price={Number(p.finalPrice ?? 0)}
                     originalPrice={p.originalPrice}
                     pricePrefix={p.hasVariants ? "A partir de " : undefined}
@@ -218,6 +220,7 @@ function GlobalSearch() {
                     href={`/catalogo/${p.slug}`}
                     name={p.name}
                     imageUrl={catalogImage(p)}
+                    imageUrls={catalogCardImages(p)}
                     price={Number(p.finalPrice ?? 0)}
                     badges={["Por encomenda"]}
                     availability={`Prazo estimado: ${catalogEstimatedDeliveryTime(p)}`}

@@ -14,6 +14,7 @@ import { useAuth } from "@/components/auth-provider";
 import { ClientShell } from "@/components/client-shell";
 import { SharedProductCard } from "@/components/products/shared-product-card";
 import { catalogEstimatedDeliveryTime, catalogImage, fetchCatalogProducts, fetchFeaturedCatalogProducts, type CatalogProduct } from "@/lib/catalog";
+import { catalogCardImages, storeCardImages } from "@/lib/card-images";
 
 // Constants
 
@@ -886,7 +887,7 @@ function ProductCard({ product, token, authReady, onLoginClick, onFeedback }: Pr
     }
   };
 
-  return <SharedProductCard href={`/store/${product.id}`} name={product.name} imageUrl={img} price={finalPrice} originalPrice={hasDiscount ? origPrice : null} pricePrefix={product.hasVariants ? "A partir de " : undefined} availability={product.availabilityNote || (canAdd ? `${product.stockAvailable ?? product.stock ?? 0} em stock` : "Sem stock")} availabilityTone={canAdd ? "neutral" : "danger"} actionLabel={adding ? "A adicionar..." : !authReady ? "A preparar..." : canAdd ? "Carrinho" : "Sem stock"} actionIcon={<CartIconSvg size={16} />} actionDisabled={!canAdd || !authReady} actionPending={adding} onAction={(event) => void handleAdd(event)} feedback={cardFeedback ? <p className="rounded-xl px-3 py-2 text-xs font-semibold" style={{ background: cardFeedback.type === "success" ? "#F0FFF4" : "#FFF5F5", color: cardFeedback.type === "success" ? "#166534" : "#B42318" }}>{cardFeedback.msg}</p> : null} />;
+  return <SharedProductCard href={`/store/${product.id}`} name={product.name} imageUrl={img} imageUrls={storeCardImages(product)} price={finalPrice} originalPrice={hasDiscount ? origPrice : null} pricePrefix={product.hasVariants ? "A partir de " : undefined} availability={product.availabilityNote || (canAdd ? `${product.stockAvailable ?? product.stock ?? 0} em stock` : "Sem stock")} availabilityTone={canAdd ? "neutral" : "danger"} actionLabel={adding ? "A adicionar..." : !authReady ? "A preparar..." : canAdd ? "Carrinho" : "Sem stock"} actionIcon={<CartIconSvg size={16} />} actionDisabled={!canAdd || !authReady} actionPending={adding} onAction={(event) => void handleAdd(event)} feedback={cardFeedback ? <p className="rounded-xl px-3 py-2 text-xs font-semibold" style={{ background: cardFeedback.type === "success" ? "#F0FFF4" : "#FFF5F5", color: cardFeedback.type === "success" ? "#166534" : "#B42318" }}>{cardFeedback.msg}</p> : null} />;
 }
 
 // Products Section
@@ -1086,7 +1087,7 @@ function choiceBadge(product: CatalogProduct) {
 function CatalogHomeCard({ product }: { product: CatalogProduct }) {
   const badge = choiceBadge(product);
   return (
-    <SharedProductCard href={`/catalogo/${product.slug}`} name={product.name} imageUrl={catalogImage(product)} price={Number(product.finalPrice)} badges={["Por encomenda", ...(badge ? [badge] : [])]} availability={`Prazo estimado: ${catalogEstimatedDeliveryTime(product)}`} actionLabel="Ver produto" />
+    <SharedProductCard href={`/catalogo/${product.slug}`} name={product.name} imageUrl={catalogImage(product)} imageUrls={catalogCardImages(product)} price={Number(product.finalPrice)} badges={["Por encomenda", ...(badge ? [badge] : [])]} availability={`Prazo estimado: ${catalogEstimatedDeliveryTime(product)}`} actionLabel="Ver produto" />
   );
 }
 
