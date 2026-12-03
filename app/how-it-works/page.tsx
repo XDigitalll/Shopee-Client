@@ -37,7 +37,7 @@ export default function HowItWorksPage() {
               <Logo size="md" />
             </Link>
             <Link href="/orders/external/new" className="rounded-2xl bg-[#E8431A] px-4 py-2.5 text-sm font-black text-white">
-              Comecar agora
+              Começar agora
             </Link>
           </header>
 

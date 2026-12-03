@@ -578,7 +578,7 @@ function HowItWorks() {
     },
     {
       n: "02",
-      title: "Nos tratamos de tudo",
+      title: "Nós tratamos de tudo",
       desc: "Compramos, importamos, tratamos da alfândega e da documentação em teu nome.",
       color: RED,
     },
@@ -816,7 +816,7 @@ function ExternalOrderBanner() {
             className="shrink-0 rounded-2xl px-6 py-3.5 text-sm font-bold text-white transition-all disabled:opacity-50"
             style={{ background: store.color }}
           >
-            {submitting ? "A redirecionar..." : "Comecar pedido"}
+            {submitting ? "A redirecionar..." : "Começar pedido"}
           </button>
         </form>
       </div>

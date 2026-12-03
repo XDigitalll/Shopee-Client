@@ -284,8 +284,8 @@ function LoginPageContent() {
       }
 
       setRegisterSuccess(identifierIsEmail
-        ? "Conta criada. Enviamos um codigo para verificares o teu email."
-        : "Conta criada com telefone. A verificacao por telefone/WhatsApp sera solicitada para acoes sensiveis.");
+        ? "Conta criada. Enviamos um código para verificares o teu email."
+        : "Conta criada com telefone. A verificacao por telefone/WhatsApp sera solicitada para ações sensiveis.");
       login();
       setVerificationPrompt({
         open: true,
@@ -319,9 +319,9 @@ function LoginPageContent() {
         ...current,
         destination: dispatch.destinationMasked || current.destination,
       }));
-      setRegisterSuccess(dispatch.message || "Codigo reenviado para o teu email.");
+      setRegisterSuccess(dispatch.message || "Código reenviado para o teu email.");
     } catch (error) {
-      setVerificationError(error instanceof Error ? error.message : "Nao foi possivel reenviar o codigo.");
+      setVerificationError(error instanceof Error ? error.message : "Nao foi possivel reenviar o código.");
     } finally {
       setVerificationBusy(false);
       setVerificationAction(null);
@@ -330,7 +330,7 @@ function LoginPageContent() {
 
   const handleConfirmVerification = async () => {
     if (verificationCode.trim().length < 6) {
-      setVerificationError("Introduz o codigo de 6 digitos.");
+      setVerificationError("Introduz o código de 6 digitos.");
       return;
     }
     setVerificationBusy(true);
@@ -345,7 +345,7 @@ function LoginPageContent() {
       router.replace(redirectTo);
       router.refresh();
     } catch (error) {
-      setVerificationError(error instanceof Error ? error.message : "Codigo incorreto ou expirado.");
+      setVerificationError(error instanceof Error ? error.message : "Código incorreto ou expirado.");
     } finally {
       setVerificationBusy(false);
       setVerificationAction(null);
@@ -424,12 +424,12 @@ function LoginPageContent() {
                     {verificationPrompt.channel === "EMAIL" ? "Verifica o teu email" : "Conta criada por telefone"}
                   </p>
                   <h2 className="mt-2 text-2xl font-black text-[#1A1410]">
-                    {verificationPrompt.channel === "EMAIL" ? "Enviamos um codigo para ti" : "Verificacao por telefone em breve"}
+                    {verificationPrompt.channel === "EMAIL" ? "Enviamos um código para ti" : "Verificacao por telefone em breve"}
                   </h2>
                   <p className="mt-3 text-sm leading-7 text-[#6D625C]">
                     {verificationPrompt.channel === "EMAIL"
-                      ? "Enviamos um codigo para teu email. Isso ajuda a proteger a tua conta e recuperar acesso."
-                      : "Podes usar a conta agora. A verificacao por telefone/WhatsApp sera solicitada para acoes sensiveis."}
+                      ? "Enviamos um código para teu email. Isso ajuda a proteger a tua conta e recuperar acesso."
+                      : "Podes usar a conta agora. A verificacao por telefone/WhatsApp sera solicitada para ações sensiveis."}
                   </p>
                   <p className="mt-2 break-all text-xs font-bold text-[#8D817A]">{verificationPrompt.destination}</p>
 
@@ -468,7 +468,7 @@ function LoginPageContent() {
                           className="inline-flex items-center justify-center gap-2 rounded-2xl border border-[#F1D4CB] px-4 py-3 text-sm font-black text-[#C93812] disabled:opacity-60"
                         >
                           {verificationAction === "resend" ? <span aria-hidden="true" className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-[#C93812] border-t-transparent" /> : null}
-                          {verificationAction === "resend" ? "A reenviar..." : "Reenviar codigo"}
+                          {verificationAction === "resend" ? "A reenviar..." : "Reenviar código"}
                         </button>
                       </div>
                     </div>
@@ -599,8 +599,8 @@ function LoginPageContent() {
             ) : (
               <div>
                 <div className="mb-6 space-y-2">
-                  <h2 className="text-3xl font-black text-[#1A1410]">Criar conta gratis</h2>
-                  <p className="text-sm leading-7 text-[#6D625C]">Abre a tua conta e faz pedidos internacionais com notificacoes claras, pagamentos locais e rastreamento continuo.</p>
+                  <h2 className="text-3xl font-black text-[#1A1410]">Criar conta grátis</h2>
+                  <p className="text-sm leading-7 text-[#6D625C]">Abre a tua conta e faz pedidos internacionais com notificações claras, pagamentos locais e rastreamento contínuo.</p>
                 </div>
 
                 {registerSuccess ? (
@@ -656,7 +656,7 @@ function LoginPageContent() {
                       autoComplete="username"
                       className="w-full rounded-2xl border border-[#E8DAD4] bg-[#FFFBFA] px-4 py-3.5 outline-none transition focus:border-[#E8431A]"
                     />
-                    <p className="text-xs text-[#8D817A]">Se usares email, enviamos um codigo de verificacao. Se usares telefone, a verificacao por WhatsApp fica para acoes sensiveis.</p>
+                    <p className="text-xs text-[#8D817A]">Se usares email, enviamos um código de verificacao. Se usares telefone, a verificacao por WhatsApp fica para ações sensiveis.</p>
                   </div>
 
                   <div className="space-y-2">
@@ -674,7 +674,7 @@ function LoginPageContent() {
                         />
                       </div>
                     </div>
-                    <p className="text-xs text-[#8D817A]">Opcional se o campo acima ja for telefone. Usado para notificacoes e pagamentos.</p>
+                    <p className="text-xs text-[#8D817A]">Opcional se o campo acima já for telefone. Usado para notificações e pagamentos.</p>
                   </div>
 
                   <div className="space-y-2">
@@ -698,7 +698,7 @@ function LoginPageContent() {
                         ))}
                       </div>
                       <p className="text-xs font-semibold" style={{ color: strengthMeta.color }}>
-                        Forca da senha: {registerPassword ? strengthMeta.label : "A definir"}
+                        Força da senha: {registerPassword ? strengthMeta.label : "A definir"}
                       </p>
                     </div>
                   </div>
@@ -746,7 +746,7 @@ function LoginPageContent() {
                   Ao criar a conta, concordas com os nossos{" "}
                   <Link href="/terms" className="font-semibold text-[#E8431A] hover:text-[#C93812]">Termos</Link>{" "}
                   e a nossa{" "}
-                  <Link href="/privacy" className="font-semibold text-[#E8431A] hover:text-[#C93812]">Politica de Privacidade</Link>.
+                  <Link href="/privacy" className="font-semibold text-[#E8431A] hover:text-[#C93812]">Política de Privacidade</Link>.
                 </p>
               </div>
             )}
