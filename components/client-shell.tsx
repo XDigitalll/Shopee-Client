@@ -363,17 +363,17 @@ export function ClientShell({ children, fullWidth = false }: { children: ReactNo
                 ) : null}
                 <div className="flex items-center gap-2 rounded-full bg-white/14 px-2 py-1 text-white">
                   <Link href="/profile" className="press flex items-center gap-2 rounded-full transition hover:bg-white/10">
-                    <span className="relative inline-flex">
+                    <span className="relative inline-flex shrink-0">
                       {userAvatarUrl && !avatarFailed ? (
                         <img
                           src={userAvatarUrl}
                           alt={userLabel}
-                          className="h-9 w-9 rounded-full border border-white/30 object-cover bg-white"
+                          className="aspect-square h-9 w-9 shrink-0 rounded-full border border-white/30 object-cover bg-white"
                           referrerPolicy="no-referrer"
                           onError={() => setAvatarFailed(true)}
                         />
                       ) : (
-                        <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-xs font-black" style={{ color: RED, fontFamily: "'Sora', sans-serif" }}>{userInitials}</span>
+                        <span className="flex aspect-square h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-xs font-black" style={{ color: RED, fontFamily: "'Sora', sans-serif" }}>{userInitials}</span>
                       )}
                     </span>
                     <div className="pr-2">
@@ -446,9 +446,9 @@ export function ClientShell({ children, fullWidth = false }: { children: ReactNo
                         <p className="text-xs text-white/75">Abrir perfil</p>
                       </div>
                       {userAvatarUrl && !avatarFailed ? (
-                        <img src={userAvatarUrl} alt={userLabel} className="h-10 w-10 rounded-full border border-white/30 object-cover bg-white" referrerPolicy="no-referrer" onError={() => setAvatarFailed(true)} />
+                        <img src={userAvatarUrl} alt={userLabel} className="aspect-square h-10 w-10 shrink-0 rounded-full border border-white/30 object-cover bg-white" referrerPolicy="no-referrer" onError={() => setAvatarFailed(true)} />
                       ) : (
-                        <div className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-sm font-black" style={{ color: RED, fontFamily: "'Sora', sans-serif" }}>{userInitials}</div>
+                        <div className="flex aspect-square h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-sm font-black" style={{ color: RED, fontFamily: "'Sora', sans-serif" }}>{userInitials}</div>
                       )}
                     </Link>
                   </div>
