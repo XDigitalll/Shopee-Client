@@ -10,7 +10,10 @@
 //
 // Este ficheiro não importa nada, para poder ser testado directamente com `node --test`.
 
-export type ExternalOrderItem = {
+/** Ficheiro de foto (File no browser; objecto simples nos testes). */
+export type ItemPhoto = { name: string; size: number; type: string };
+
+export type ExternalOrderItem<P extends ItemPhoto = ItemPhoto> = {
   id: string;
   /** Link normalizado (https://…) ou null quando o cliente descreve o produto sem link. */
   link: string | null;
@@ -18,11 +21,45 @@ export type ExternalOrderItem = {
   description: string;
   /** Id da loja (ex.: SHEIN). Detectado pelo link ou escolhido no seletor. */
   store: string;
+  /** Fotos deste produto. Seguem no campo `screenshots` pela ordem dos produtos. */
+  photos: P[];
 };
 
 export const MAX_ORDER_ITEMS = 10;
 export const MAX_ITEM_QUANTITY = 99;
 export const MAX_ITEM_DESCRIPTION_CHARS = 500;
+
+// Limites do backend (ExternalOrderService: MAX_EXTERNAL_REQUEST_SCREENSHOTS = 3; multipart max-file-size 10MB).
+// O limite de 3 é por PEDIDO, somando as fotos de todos os produtos.
+export const MAX_ORDER_PHOTOS = 3;
+export const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
+export const ACCEPTED_PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
+export const ACCEPTED_PHOTO_EXTENSIONS = [".jpg", ".jpeg", ".png", ".webp"];
+
+export type PhotoCheck = { ok: true } | { ok: false; reason: "format" | "size" | "count" };
+
+/** Valida fotos novas de um produto. `photosElsewhere` = fotos já usadas pelos outros produtos. */
+export function checkItemPhotos(current: ItemPhoto[], added: ItemPhoto[], photosElsewhere: number): PhotoCheck {
+  for (const file of added) {
+    const extension = `.${file.name.split(".").pop()?.toLowerCase() || ""}`;
+    if (!ACCEPTED_PHOTO_TYPES.includes(file.type) || !ACCEPTED_PHOTO_EXTENSIONS.includes(extension)) {
+      return { ok: false, reason: "format" };
+    }
+    if (file.size > MAX_PHOTO_BYTES) return { ok: false, reason: "size" };
+  }
+  if (photosElsewhere + current.length + added.length > MAX_ORDER_PHOTOS) return { ok: false, reason: "count" };
+  return { ok: true };
+}
+
+export function totalPhotos(items: Pick<ExternalOrderItem, "photos">[]): number {
+  return items.reduce((sum, item) => sum + (item.photos?.length ?? 0), 0);
+}
+
+/** Números das fotos (1, 2, 3…) de cada produto, pela ordem em que seguem no pedido. */
+export function photoNumbersByItem(items: Pick<ExternalOrderItem, "photos">[]): number[][] {
+  let next = 1;
+  return items.map((item) => (item.photos ?? []).map(() => next++));
+}
 
 /** Tamanho das colunas em Xdigital `Model/Order.java`: passar disto faz o backend falhar ao gravar. */
 export const ORDER_FIELD_LIMITS = {
@@ -167,14 +204,24 @@ export function buildExternalOrderText(
   } else {
     const header = `${productsLabel(items.length)} · ${unitsLabel(totalQuantity)} no total`;
 
+    const photoNumbers = photoNumbersByItem(items);
+    const photosLabel = (index: number) => {
+      const numbers = photoNumbers[index];
+      if (!numbers.length) return null;
+      return `${numbers.length === 1 ? "Foto" : "Fotos"} ${numbers.join(", ")}`;
+    };
+
     const rawBlocks = items.map((item, index) => {
       const description = item.description.trim();
+      const photos = photosLabel(index);
       return [
         `Produto ${index + 1} — ${storeLabel(item.store)} — Quantidade: ${item.quantity}`,
         item.link ?? "Sem link",
         description ? `Descrição: ${description}` : null,
+        photos ? `${photos} (anexadas ao pedido)` : null,
       ].filter(Boolean).join("\n");
     });
+
     originalRawMessage = [`Pedido com ${header}`, ...rawBlocks].join("\n\n");
 
     const summaryLines = items.map((item, index) => {
@@ -182,7 +229,8 @@ export function buildExternalOrderText(
       const linkRef = item.link
         ? `Link ${detectedLinks.indexOf(item.link) + 1} (${linkDomain(item.link)})`
         : "Sem link";
-      const head = `${index + 1}) ${storeLabel(item.store)} · ${unitsLabel(item.quantity)} · ${linkRef}`;
+      const photos = photosLabel(index);
+      const head = `${index + 1}) ${storeLabel(item.store)} · ${unitsLabel(item.quantity)} · ${linkRef}${photos ? ` · ${photos}` : ""}`;
       return description ? `${head}\n   ${description.replace(/\s*\n\s*/g, " / ")}` : head;
     });
     cleanDescription = [header, "", ...summaryLines].join("\n");
