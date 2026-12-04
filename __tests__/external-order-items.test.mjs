@@ -5,6 +5,10 @@ import { describe, it } from "node:test";
 
 import {
   MAX_ORDER_ITEMS,
+  MAX_ORDER_PHOTOS,
+  checkItemPhotos,
+  photoNumbersByItem,
+  totalPhotos,
   ORDER_FIELD_LIMITS,
   buildExternalOrderText,
   containsUrl,
@@ -18,7 +22,8 @@ import { extractExternalOrderInput } from "../lib/external-order-input-parser.ts
 
 const label = (id) => ({ SHEIN: "SHEIN", TEMU: "Temu", AMAZON: "Amazon", OTHER: "Outra loja" })[id] ?? id;
 let n = 0;
-const item = (link, quantity = 1, description = "", store = "SHEIN") => ({ id: `t${++n}`, link, quantity, description, store });
+const item = (link, quantity = 1, description = "", store = "SHEIN", photos = []) => ({ id: `t${++n}`, link, quantity, description, store, photos });
+const photo = (name = "foto.jpg", size = 1000, type = "image/jpeg") => ({ name, size, type });
 
 const SHEIN = "https://www.shein.com/Cargo-Pants-p-123.html?src=share";
 const TEMU = "https://www.temu.com/goods.html?goods_id=987";
@@ -178,6 +183,44 @@ describe("buildExternalOrderText — vários produtos num único pedido", () => 
   });
 });
 
+describe("fotos por produto (limite do backend: 3 por pedido)", () => {
+  it("aceita JPG/PNG/WebP até 10MB", () => {
+    assert.deepEqual(checkItemPhotos([], [photo("a.jpg"), photo("b.png", 10, "image/png"), photo("c.webp", 10, "image/webp")], 0), { ok: true });
+  });
+
+  it("rejeita formato errado e ficheiro grande", () => {
+    assert.deepEqual(checkItemPhotos([], [photo("a.gif", 10, "image/gif")], 0), { ok: false, reason: "format" });
+    assert.deepEqual(checkItemPhotos([], [photo("a.pdf", 10, "image/jpeg")], 0), { ok: false, reason: "format" });
+    assert.deepEqual(checkItemPhotos([], [photo("a.jpg", 11 * 1024 * 1024)], 0), { ok: false, reason: "size" });
+  });
+
+  it("o limite soma as fotos de todos os produtos do pedido", () => {
+    assert.equal(MAX_ORDER_PHOTOS, 3);
+    assert.deepEqual(checkItemPhotos([photo()], [photo()], 1), { ok: true });
+    assert.deepEqual(checkItemPhotos([photo()], [photo()], 2), { ok: false, reason: "count" });
+    assert.deepEqual(checkItemPhotos([], [photo(), photo(), photo(), photo()], 0), { ok: false, reason: "count" });
+  });
+
+  it("numera as fotos pela ordem dos produtos", () => {
+    const items = [item(SHEIN, 1, "", "SHEIN", [photo(), photo()]), item(TEMU), item(AMAZON, 1, "", "AMAZON", [photo()])];
+    assert.deepEqual(photoNumbersByItem(items), [[1, 2], [], [3]]);
+    assert.equal(totalPhotos(items), 3);
+  });
+
+  it("o texto enviado diz ao admin de que produto é cada foto", () => {
+    const text = buildExternalOrderText([
+      item(SHEIN, 2, "Cor preta", "SHEIN", [photo(), photo()]),
+      item(TEMU, 1, "", "TEMU"),
+      item(null, 1, "Perfume Dior Sauvage 100ml", "OTHER", [photo()]),
+    ], label);
+    assert.ok(text.cleanDescription.includes("1) SHEIN · 2 unidades · Link 1 (shein.com) · Fotos 1, 2"));
+    assert.ok(text.cleanDescription.includes("2) Temu · 1 unidade · Link 2 (temu.com)\n"));
+    assert.ok(text.cleanDescription.includes("3) Outra loja · 1 unidade · Sem link · Foto 3"));
+    assert.ok(text.originalRawMessage.includes("Descrição: Cor preta\nFotos 1, 2 (anexadas ao pedido)"));
+    assert.ok(text.originalRawMessage.includes("Descrição: Perfume Dior Sauvage 100ml\nFoto 3 (anexadas ao pedido)"));
+  });
+});
+
 describe("limites do backend (tamanho das colunas)", () => {
   it(`${MAX_ORDER_ITEMS} produtos típicos cabem nos limites`, () => {
     const items = Array.from({ length: MAX_ORDER_ITEMS }, (_, i) =>
@@ -216,6 +259,15 @@ describe("página /orders/external/new — integração (contrato inalterado)", 
     assert.ok(page.includes("submittingRef.current"));
     assert.ok(page.includes("if (isSubmitting || submittingRef.current)"));
     assert.ok(page.includes("submittingRef.current = false"));
+  });
+
+  it("fotos seguem por produto (sem upload global)", () => {
+    assert.ok(page.includes("items.flatMap((item) => item.photos)"));
+    assert.ok(!page.includes("handleScreenshotChange"));
+    assert.ok(!page.includes('id="screenshotInput"'));
+    const builder = read("../components/external-order-items-builder.tsx");
+    assert.ok(builder.includes("Fotos do produto"));
+    assert.ok(builder.includes("addDraftPhotos"));
   });
 
   it("botão principal e construtor de produtos presentes", () => {

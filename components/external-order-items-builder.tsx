@@ -5,19 +5,26 @@ import { type RefObject, useCallback, useEffect, useRef, useState } from "react"
 import { StoreLogoPicker, getStoreLabel } from "@/components/store-logo-picker";
 import { detectExternalSourceStore } from "@/lib/external-order-input-parser";
 import {
+  ACCEPTED_PHOTO_TYPES,
   type ExternalOrderItem,
   MAX_ITEM_DESCRIPTION_CHARS,
+  MAX_ORDER_PHOTOS,
   MAX_ITEM_QUANTITY,
   MAX_ORDER_ITEMS,
   buildExternalOrderText,
+  checkItemPhotos,
   containsUrl,
   isValidDescription,
   linkDomain,
   parseItemLink,
   productsLabel,
+  totalPhotos,
   totalUnits,
   unitsLabel,
 } from "@/lib/external-order-items";
+
+/** Produto no browser: as fotos são File, para seguirem no multipart. */
+export type OrderItem = ExternalOrderItem<File>;
 
 const RED = "#E8431A";
 const TEXT = "#1A1410";
@@ -32,14 +39,15 @@ export type ItemDraft = {
   store: string;
   /** Sem link: o cliente descreve o produto (a descrição passa a ser obrigatória). */
   noLink: boolean;
+  photos: File[];
 };
 
-type DraftField = "link" | "quantity" | "description";
+type DraftField = "link" | "quantity" | "description" | "photos";
 type DraftError = { field: DraftField; message: string };
-type CommitResult = { ok: true; item: ExternalOrderItem; items: ExternalOrderItem[] } | { ok: false; error: DraftError };
-type Notice = { text: string; undo?: { item: ExternalOrderItem; index: number } };
+type CommitResult = { ok: true; item: OrderItem; items: OrderItem[] } | { ok: false; error: DraftError };
+type Notice = { text: string; undo?: { item: OrderItem; index: number } };
 
-export const EMPTY_DRAFT: ItemDraft = { link: "", quantity: 1, description: "", store: "SHEIN", noLink: false };
+export const EMPTY_DRAFT: ItemDraft = { link: "", quantity: 1, description: "", store: "SHEIN", noLink: false, photos: [] };
 
 let itemSequence = 0;
 function nextItemId() {
@@ -56,8 +64,8 @@ function clampQuantity(value: number) {
  * Estado da lista de produtos e do formulário de adição.
  * Fica no page para o envio poder ler os itens e o rascunho por adicionar.
  */
-export function useExternalOrderItems({ hasScreenshots }: { hasScreenshots: boolean }) {
-  const [items, setItems] = useState<ExternalOrderItem[]>([]);
+export function useExternalOrderItems() {
+  const [items, setItems] = useState<OrderItem[]>([]);
   const [draft, setDraftState] = useState<ItemDraft>(EMPTY_DRAFT);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draftError, setDraftError] = useState<DraftError | null>(null);
@@ -89,11 +97,11 @@ export function useExternalOrderItems({ hasScreenshots }: { hasScreenshots: bool
     });
   }, []);
 
-  const draftHasContent = Boolean(draft.link.trim() || draft.description.trim());
+  const draftHasContent = Boolean(draft.link.trim() || draft.description.trim() || draft.photos.length);
   const editingIndex = editingId ? items.findIndex((item) => item.id === editingId) : -1;
 
   /** Valida o rascunho e devolve o produto pronto, sem alterar a lista. */
-  const validateDraft = useCallback((): { ok: true; item: ExternalOrderItem } | { ok: false; error: DraftError } => {
+  const validateDraft = useCallback((): { ok: true; item: OrderItem } | { ok: false; error: DraftError } => {
     const description = draft.description.trim();
     const quantity = Number(draft.quantity);
 
@@ -123,13 +131,42 @@ export function useExternalOrderItems({ hasScreenshots }: { hasScreenshots: bool
         ? "Encontrámos um link na descrição. Desmarca \"Não tenho link\" e cola-o no campo do link."
         : "Põe só um link por produto, no campo do link. Na descrição indica cor, tamanho ou modelo." } };
     }
-    if (draft.noLink && !isValidDescription(description) && !hasScreenshots) {
-      return { ok: false, error: { field: "description", message: "Sem link, descreve bem o produto: nome, loja, cor, tamanho ou modelo." } };
+    if (draft.noLink && !isValidDescription(description) && draft.photos.length === 0) {
+      return { ok: false, error: { field: "description", message: "Sem link, descreve bem o produto (nome, loja, cor, tamanho ou modelo) ou junta uma foto." } };
+    }
+    const photosElsewhere = totalPhotos(items.filter((current) => current.id !== editingId));
+    if (photosElsewhere + draft.photos.length > MAX_ORDER_PHOTOS) {
+      return { ok: false, error: { field: "photos", message: `Cada pedido aceita até ${MAX_ORDER_PHOTOS} fotos no total. Remove alguma foto.` } };
     }
 
     const store = (link && detectExternalSourceStore(link)) || draft.store || "OTHER";
-    return { ok: true, item: { id: editingId ?? nextItemId(), link, quantity, description, store } };
-  }, [draft, editingId, hasScreenshots]);
+    return { ok: true, item: { id: editingId ?? nextItemId(), link, quantity, description, store, photos: draft.photos } };
+  }, [draft, editingId, items]);
+
+  /** Junta fotos ao produto em edição/adição. Limite de fotos é do pedido inteiro. */
+  const addDraftPhotos = useCallback((files: File[]) => {
+    if (!files.length) return;
+    const photosElsewhere = totalPhotos(items.filter((current) => current.id !== editingId));
+    const check = checkItemPhotos(draft.photos, files, photosElsewhere);
+    if (!check.ok) {
+      const messages = {
+        format: "Formato inválido. Envia fotos PNG, JPG ou WebP.",
+        size: "Cada foto deve ter no máximo 10MB.",
+        count: photosElsewhere > 0
+          ? `Cada pedido aceita até ${MAX_ORDER_PHOTOS} fotos no total (já tens ${photosElsewhere} noutros produtos).`
+          : `Cada pedido aceita até ${MAX_ORDER_PHOTOS} fotos no total.`,
+      } as const;
+      setDraftError({ field: "photos", message: messages[check.reason] });
+      return;
+    }
+    setDraftError((current) => (current?.field === "photos" ? null : current));
+    setDraftState((current) => ({ ...current, photos: [...current.photos, ...files] }));
+  }, [draft.photos, editingId, items]);
+
+  const removeDraftPhoto = useCallback((index: number) => {
+    setDraftError((current) => (current?.field === "photos" ? null : current));
+    setDraftState((current) => ({ ...current, photos: current.photos.filter((_, photoIndex) => photoIndex !== index) }));
+  }, []);
 
   /** Adiciona (ou guarda a edição) do rascunho. */
   const commitDraft = useCallback((): CommitResult => {
@@ -172,6 +209,7 @@ export function useExternalOrderItems({ hasScreenshots }: { hasScreenshots: bool
       description: item.description,
       store: item.store,
       noLink: !item.link,
+      photos: item.photos,
     });
   }, [items]);
 
@@ -224,6 +262,8 @@ export function useExternalOrderItems({ hasScreenshots }: { hasScreenshots: bool
     flashId,
     validateDraft,
     commitDraft,
+    addDraftPhotos,
+    removeDraftPhoto,
     startEdit,
     cancelEdit,
     removeItem,
@@ -258,6 +298,52 @@ function LinkIcon() {
   );
 }
 
+// Um URL temporário por foto, reutilizado entre o formulário e a lista (no máximo 3 por pedido;
+// o browser liberta-os ao sair da página).
+const photoUrlCache = new WeakMap<File, string>();
+function photoUrl(file: File) {
+  let url = photoUrlCache.get(file);
+  if (!url) {
+    url = URL.createObjectURL(file);
+    photoUrlCache.set(file, url);
+  }
+  return url;
+}
+
+/** Miniatura de uma foto local. */
+function PhotoThumb({ file, size = 56, onRemove, label }: { file: File; size?: number; onRemove?: () => void; label: string }) {
+  const url = typeof window === "undefined" ? null : photoUrl(file);
+  return (
+    <span className="relative inline-flex shrink-0" style={{ width: size, height: size }}>
+      {url ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={url} alt={label} className="h-full w-full rounded-xl border object-cover" style={{ borderColor: BORDER }} />
+      ) : (
+        <span className="h-full w-full rounded-xl" style={{ background: SOFT }} />
+      )}
+      {onRemove ? (
+        <button
+          type="button"
+          onClick={onRemove}
+          aria-label={`Remover ${label}`}
+          className="absolute -right-1.5 -top-1.5 flex h-6 w-6 items-center justify-center rounded-full text-xs font-black text-white shadow"
+          style={{ background: TEXT }}
+        >
+          ×
+        </button>
+      ) : null}
+    </span>
+  );
+}
+
+function CameraIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+      <path fillRule="evenodd" d="M4 5a2 2 0 00-2 2v8a2 2 0 002 2h12a2 2 0 002-2V7a2 2 0 00-2-2h-1.586a1 1 0 01-.707-.293l-1.121-1.121A2 2 0 0011.172 3H8.828a2 2 0 00-1.414.586L6.293 4.707A1 1 0 015.586 5H4zm6 9a3 3 0 100-6 3 3 0 000 6z" clipRule="evenodd" />
+    </svg>
+  );
+}
+
 function FieldError({ id, message }: { id: string; message: string }) {
   return (
     <p id={id} className="mt-2 rounded-xl border px-3 py-2 text-sm font-bold leading-5" style={{ borderColor: "#FCA5A5", background: "#FFF5F5", color: "#B42318" }}>
@@ -278,6 +364,9 @@ export function ExternalOrderItemsBuilder({
 }) {
   const { items, draft, setDraft, draftError, editingId, editingIndex, notice, flashId } = state;
   const descriptionRef = useRef<HTMLTextAreaElement | null>(null);
+  const photoInputRef = useRef<HTMLInputElement | null>(null);
+  const photosInOtherItems = totalPhotos(items.filter((item) => item.id !== editingId));
+  const photosLeft = Math.max(0, MAX_ORDER_PHOTOS - photosInOtherItems - draft.photos.length);
   const formCardRef = useRef<HTMLDivElement | null>(null);
   const isEditing = editingIndex >= 0;
   const units = totalUnits(items);
@@ -470,6 +559,56 @@ export function ExternalOrderItemsBuilder({
           </div>
         </div>
 
+        {/* Fotos deste produto */}
+        <div className="mt-5">
+          <div className="flex items-baseline justify-between gap-2">
+            <span className="text-sm font-black" style={{ color: TEXT }}>
+              Fotos do produto <span className="font-semibold" style={{ color: MUTED }}>(opcional)</span>
+            </span>
+            <span className="text-[11px] font-semibold" style={{ color: MUTED }}>
+              {MAX_ORDER_PHOTOS - photosLeft}/{MAX_ORDER_PHOTOS} no pedido
+            </span>
+          </div>
+          <input
+            ref={photoInputRef}
+            type="file"
+            multiple
+            accept={ACCEPTED_PHOTO_TYPES.join(",")}
+            onChange={(event) => {
+              state.addDraftPhotos(Array.from(event.target.files ?? []));
+              event.target.value = "";
+            }}
+            disabled={disabled}
+            className="sr-only"
+            aria-hidden="true"
+            tabIndex={-1}
+          />
+          <div className="mt-2 flex flex-wrap items-center gap-3">
+            {draft.photos.map((file, index) => (
+              <PhotoThumb key={`${file.name}-${file.size}-${index}`} file={file} label={`foto ${index + 1}`} onRemove={disabled ? undefined : () => state.removeDraftPhoto(index)} />
+            ))}
+            <button
+              type="button"
+              onClick={() => photoInputRef.current?.click()}
+              disabled={disabled || photosLeft === 0}
+              className="flex h-14 items-center justify-center gap-2 rounded-xl border-2 border-dashed px-4 text-sm font-black transition active:opacity-80 disabled:cursor-not-allowed disabled:opacity-45"
+              style={{ borderColor: BORDER, color: TEXT, background: "#FFFDFC" }}
+            >
+              <CameraIcon />
+              {draft.photos.length ? "Mais fotos" : "Carregar foto"}
+            </button>
+          </div>
+          {draftError?.field === "photos" ? (
+            <FieldError id="itemPhotos-error" message={draftError.message} />
+          ) : (
+            <p className="mt-2 text-xs font-semibold leading-5" style={{ color: MUTED }}>
+              {photosLeft === 0
+                ? `Já usaste as ${MAX_ORDER_PHOTOS} fotos deste pedido.`
+                : `Captura de ecrã ou foto deste produto. PNG, JPG ou WebP até 10MB. Até ${MAX_ORDER_PHOTOS} fotos por pedido.`}
+            </p>
+          )}
+        </div>
+
         <div className={`mt-5 grid gap-2.5 ${isEditing ? "sm:grid-cols-2" : ""}`}>
           <button
             type="button"
@@ -588,6 +727,13 @@ export function ExternalOrderItemsBuilder({
                       ) : (
                         <p className="mt-1 text-xs font-semibold" style={{ color: "#9CA3AF" }}>Sem descrição</p>
                       )}
+                      {item.photos.length ? (
+                        <div className="mt-2 flex flex-wrap gap-2">
+                          {item.photos.map((file, photoIndex) => (
+                            <PhotoThumb key={`${file.name}-${file.size}-${photoIndex}`} file={file} size={44} label={`foto ${photoIndex + 1} do produto ${index + 1}`} />
+                          ))}
+                        </div>
+                      ) : null}
                     </div>
                   </div>
                   <div className="mt-3 flex justify-end gap-2 border-t pt-3" style={{ borderColor: "#F5E1DB" }}>

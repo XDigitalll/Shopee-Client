@@ -6,13 +6,12 @@ import { FormEvent, useEffect, useRef, useState } from "react";
 
 import { ClientActionFeedback, ClientFeedbackDock } from "@/components/client-feedback-state";
 import { useAuth } from "@/components/auth-provider";
-import { ExternalOrderItemsBuilder, useExternalOrderItems } from "@/components/external-order-items-builder";
+import { ExternalOrderItemsBuilder, type OrderItem, useExternalOrderItems } from "@/components/external-order-items-builder";
 import { STORES_META, getStoreLabel } from "@/components/store-logo-picker";
 import { apiFetch } from "@/lib/api-client";
 import { normalizeClientError } from "@/lib/client-errors";
 import { extractExternalOrderInput } from "@/lib/external-order-input-parser";
 import {
-  type ExternalOrderItem,
   buildExternalOrderText,
   isSpamInput,
   isValidDescription,
@@ -29,10 +28,6 @@ const MUTED = "#6B7280";
 const BORDER = "#F2D4CC";
 const SOFT = "#FFF0EC";
 const PHONE_PATTERN = /^\+258(82|83|84|85|86|87)\d{7}$/;
-const MAX_SCREENSHOT_SIZE = 10 * 1024 * 1024;
-const MAX_SCREENSHOTS = 3;
-const ACCEPTED_SCREENSHOT_TYPES = ["image/jpeg", "image/png", "image/webp"];
-const ACCEPTED_SCREENSHOT_EXTENSIONS = [".jpg", ".jpeg", ".png", ".webp"];
 const TEMPORARY_ACCESS_PREFILL_KEY = "shopeemz_temporary_access_prefill";
 const KNOWN_DOMAINS = ["shein.com", "temu.com", "amazon", "aliexpress", "zara.com", "pinduoduo", "yupoo", "shein.pt"];
 
@@ -98,7 +93,7 @@ type SuccessOrderState = {
 
 type SubmittedOrderSummary = {
   /** Produtos do pedido (encomenda por link). Vazio no pedido de catálogo. */
-  items: ExternalOrderItem[];
+  items: OrderItem[];
   store: string;
   input: string;
   inputType: "LINK" | "DESCRIPTION";
@@ -167,8 +162,6 @@ export default function NewExternalOrderPage() {
   const [variant, setVariant] = useState("");
   const [quantity, setQuantity] = useState(1);
   const [phoneNumber, setPhoneNumber] = useState(() => userPhone || "+258");
-  const [screenshots, setScreenshots] = useState<File[]>([]);
-  const [screenshotPreviews, setScreenshotPreviews] = useState<string[]>([]);
   const [acceptedLegalTerms, setAcceptedLegalTerms] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [feedback, setFeedback] = useState<{ type: "success" | "error" | "info" | "loading"; msg: string } | null>(null);
@@ -179,11 +172,10 @@ export default function NewExternalOrderPage() {
   const quantityInputRef = useRef<HTMLInputElement | null>(null);
   const phoneInputRef = useRef<HTMLInputElement | null>(null);
   const termsRef = useRef<HTMLLabelElement | null>(null);
-  const screenshotInputRef = useRef<HTMLInputElement | null>(null);
   const temporaryAccessRef = useRef<HTMLDivElement | null>(null);
   const itemLinkInputRef = useRef<HTMLInputElement | null>(null);
   const submittingRef = useRef(false);
-  const orderItems = useExternalOrderItems({ hasScreenshots: screenshots.length > 0 });
+  const orderItems = useExternalOrderItems();
   const { setDraft: setItemDraft } = orderItems;
   const isCatalogOrder = Boolean(catalogSlug);
   const parsedInput = extractExternalOrderInput(productLink);
@@ -243,14 +235,6 @@ export default function NewExternalOrderPage() {
   }, [setItemDraft]);
 
   useEffect(() => {
-    const previews = screenshots.map((file) => URL.createObjectURL(file));
-    setScreenshotPreviews(previews);
-    return () => {
-      previews.forEach((preview) => URL.revokeObjectURL(preview));
-    };
-  }, [screenshots]);
-
-  useEffect(() => {
     if (!successOrder?.firstGuestOrder || !successOrder.temporaryPassword) {
       return;
     }
@@ -280,7 +264,7 @@ export default function NewExternalOrderPage() {
   }
 
   /** Encomenda por link: produtos a enviar (inclui o rascunho quando é o único produto). */
-  function resolveOrderItems(): { ok: true; items: ExternalOrderItem[] } | { ok: false; message: string } {
+  function resolveOrderItems(): { ok: true; items: OrderItem[] } | { ok: false; message: string } {
     const editingIndex = orderItems.editingIndex;
     if (editingIndex >= 0) {
       return { ok: false, message: `Termina a edição do produto ${editingIndex + 1}: toca em "Guardar alterações" ou "Cancelar".` };
@@ -337,7 +321,7 @@ export default function NewExternalOrderPage() {
     const parsed = extractExternalOrderInput(productLink);
     const effectiveInput = parsed.productLink || parsed.cleanDescription || "";
     const inputState = getInputState(effectiveInput);
-    const hasScreenshots = screenshots.length > 0;
+    const hasScreenshots = false; // pedido de catálogo não envia fotos
     if ((inputState === "empty" || inputState === "spam") && !hasScreenshots) {
       return {
         field: "product",
@@ -382,52 +366,6 @@ export default function NewExternalOrderPage() {
       delete next[field];
       return next;
     });
-  }
-
-  function handleScreenshotChange(files: FileList | File[] | null) {
-    const selectedFiles = Array.from(files ?? []);
-    if (!selectedFiles.length) {
-      if (screenshotInputRef.current) {
-        screenshotInputRef.current.value = "";
-      }
-      return;
-    }
-
-    if (screenshots.length + selectedFiles.length > MAX_SCREENSHOTS) {
-      if (screenshotInputRef.current) {
-        screenshotInputRef.current.value = "";
-      }
-      setFeedback({ type: "error", msg: "Podes adicionar no máximo 3 fotos." });
-      return;
-    }
-
-    for (const file of selectedFiles) {
-      const extension = `.${file.name.split(".").pop()?.toLowerCase() || ""}`;
-      if (!ACCEPTED_SCREENSHOT_TYPES.includes(file.type) || !ACCEPTED_SCREENSHOT_EXTENSIONS.includes(extension)) {
-        if (screenshotInputRef.current) {
-          screenshotInputRef.current.value = "";
-        }
-        setFeedback({ type: "error", msg: "Formato inválido. Envia PNG, JPG ou WebP." });
-        return;
-      }
-
-      if (file.size > MAX_SCREENSHOT_SIZE) {
-        if (screenshotInputRef.current) {
-          screenshotInputRef.current.value = "";
-        }
-        setFeedback({ type: "error", msg: "Cada foto deve ter no máximo 10MB." });
-        return;
-      }
-    }
-
-    setScreenshots((current) => [...current, ...selectedFiles]);
-    if (screenshotInputRef.current) {
-      screenshotInputRef.current.value = "";
-    }
-  }
-
-  function removeScreenshot(index: number) {
-    setScreenshots((current) => current.filter((_, currentIndex) => currentIndex !== index));
   }
 
   async function saveOrderReference(reference: string) {
@@ -497,13 +435,9 @@ export default function NewExternalOrderPage() {
     orderItems.reset();
     setVariant("");
     setQuantity(1);
-    setScreenshots([]);
     setAcceptedLegalTerms(false);
     setFieldErrors({});
     setFeedback(null);
-    if (screenshotInputRef.current) {
-      screenshotInputRef.current.value = "";
-    }
     requestAnimationFrame(() => (isCatalogOrder ? productInputRef.current : itemLinkInputRef.current)?.focus());
   }
 
@@ -515,7 +449,7 @@ export default function NewExternalOrderPage() {
       return;
     }
 
-    let itemsToSend: ExternalOrderItem[] = [];
+    let itemsToSend: OrderItem[] = [];
     if (!isCatalogOrder) {
       const resolved = resolveOrderItems();
       if (!resolved.ok) {
@@ -551,7 +485,7 @@ export default function NewExternalOrderPage() {
           characteristics: cleanVariant,
           quantity,
           phone: cleanPhone,
-          photoNames: screenshots.map((file) => file.name),
+          photoNames: [],
         }
       : {
           items: itemsToSend,
@@ -561,7 +495,7 @@ export default function NewExternalOrderPage() {
           characteristics: "",
           quantity: orderText?.totalQuantity ?? 1,
           phone: cleanPhone,
-          photoNames: screenshots.map((file) => file.name),
+          photoNames: itemsToSend.flatMap((item) => item.photos.map((file) => file.name)),
         };
 
     submittingRef.current = true;
@@ -606,7 +540,7 @@ export default function NewExternalOrderPage() {
    * Corpo multipart para POST /orders/external — os MESMOS campos de sempre (sem contrato novo).
    * Vários produtos seguem em originalRawMessage/cleanDescription (ver lib/external-order-items.ts).
    */
-  function buildLinkOrderBody(items: ExternalOrderItem[], cleanPhone: string): FormData {
+  function buildLinkOrderBody(items: OrderItem[], cleanPhone: string): FormData {
     const text = buildExternalOrderText(items, getStoreLabel);
     const single = items.length === 1 ? items[0] : null;
     // Um produto sem link: como antes, a descrição segue também nos campos de link.
@@ -644,9 +578,12 @@ export default function NewExternalOrderPage() {
       body.set("variantDetails", singleVariant);
       body.set("productDetails", singleVariant);
     }
-    if (screenshots.length > 0) {
-      body.append("screenshot", screenshots[0], screenshots[0].name);
-      screenshots.forEach((file) => {
+    // Fotos de cada produto, pela ordem dos produtos: o admin vê "Abrir foto 1, 2, 3" nesta ordem
+    // e o resumo indica a que produto pertence cada foto.
+    const photos = items.flatMap((item) => item.photos);
+    if (photos.length > 0) {
+      body.append("screenshot", photos[0], photos[0].name);
+      photos.forEach((file) => {
         body.append("screenshots", file, file.name);
       });
     }
@@ -684,10 +621,6 @@ export default function NewExternalOrderPage() {
     setQuantity(1);
     setPhoneNumber(phoneToKeep);
     setAcceptedLegalTerms(false);
-    setScreenshots([]);
-    if (screenshotInputRef.current) {
-      screenshotInputRef.current.value = "";
-    }
     setFeedback({ type: "success", msg: nextMessage });
   }
 
@@ -1274,69 +1207,6 @@ export default function NewExternalOrderPage() {
                       Usaremos este número para nos comunicarmos contigo. Brevemente poderás receber as cotações por WhatsApp; por enquanto, usa o aplicativo para ver as cotações.
                     </p>
                   )}
-                </div>
-
-                {/* Screenshots */}
-                <div>
-                  <span className="text-sm font-black">Fotos ou capturas de ecrã <span className="font-semibold" style={{ color: MUTED }}>(opcional)</span></span>
-                  <div className="mt-2">
-                    <input
-                      ref={screenshotInputRef}
-                      id="screenshotInput"
-                      type="file"
-                      multiple
-                      accept={ACCEPTED_SCREENSHOT_TYPES.join(",")}
-                      onChange={(event) => handleScreenshotChange(event.target.files ?? null)}
-                      disabled={isSubmitting}
-                      className="sr-only"
-                      aria-hidden="true"
-                      tabIndex={-1}
-                    />
-                    <button
-                      type="button"
-                      disabled={isSubmitting || screenshots.length >= MAX_SCREENSHOTS}
-                      onClick={() => screenshotInputRef.current?.click()}
-                      className="flex w-full items-center justify-center gap-2 rounded-2xl border px-4 py-3.5 text-sm font-black transition active:opacity-80 disabled:cursor-not-allowed disabled:opacity-55"
-                      style={{ borderColor: BORDER, background: "#FFFDFC", color: TEXT }}
-                    >
-                      <svg width="16" height="16" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                        <path fillRule="evenodd" d="M4 5a2 2 0 00-2 2v8a2 2 0 002 2h12a2 2 0 002-2V7a2 2 0 00-2-2h-1.586a1 1 0 01-.707-.293l-1.121-1.121A2 2 0 0011.172 3H8.828a2 2 0 00-1.414.586L6.293 4.707A1 1 0 015.586 5H4zm6 9a3 3 0 100-6 3 3 0 000 6z" clipRule="evenodd" />
-                      </svg>
-                      Adicionar fotos ou capturas de ecrã
-                    </button>
-                    {screenshots.length > 0 ? (
-                      <div className="mt-3 grid gap-2">
-                        {screenshots.map((file, index) => (
-                          <div key={`${file.name}-${file.size}-${index}`} className="flex items-center justify-between gap-3 rounded-2xl border px-3 py-3" style={{ borderColor: BORDER, background: SOFT }}>
-                            <div className="flex min-w-0 items-center gap-3">
-                              {screenshotPreviews[index] ? (
-                                // eslint-disable-next-line @next/next/no-img-element
-                                <img src={screenshotPreviews[index]} alt={`Foto selecionada ${index + 1}`} className="h-12 w-12 shrink-0 rounded-xl object-cover" />
-                              ) : (
-                                <span className="h-12 w-12 shrink-0 rounded-xl" style={{ background: "#FFFDFC" }} />
-                              )}
-                              <div className="min-w-0">
-                                <span className="block truncate text-sm font-bold" style={{ color: TEXT }}>{file.name}</span>
-                                <span className="text-xs font-semibold" style={{ color: MUTED }}>{(file.size / (1024 * 1024)).toFixed(1)}MB</span>
-                              </div>
-                            </div>
-                            <button
-                              type="button"
-                              onClick={() => removeScreenshot(index)}
-                              disabled={isSubmitting}
-                              className="shrink-0 text-sm font-black disabled:cursor-not-allowed disabled:opacity-55"
-                              style={{ color: RED }}
-                            >
-                              Remover
-                            </button>
-                          </div>
-                        ))}
-                      </div>
-                    ) : null}
-                    <p className="mt-2 text-xs font-semibold leading-5" style={{ color: MUTED }}>
-                      PNG, JPG ou WebP. Máximo 3 imagens, até 10MB cada.
-                    </p>
-                  </div>
                 </div>
 
                 <label ref={termsRef} className="flex items-start gap-3 rounded-2xl border px-4 py-3" style={{ borderColor: fieldErrors.terms ? "#dc2626" : BORDER, background: fieldErrors.terms ? "#FFF5F5" : "#FFFDFC" }}>
