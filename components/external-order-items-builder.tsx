@@ -1,0 +1,623 @@
+"use client";
+
+import { type RefObject, useCallback, useEffect, useRef, useState } from "react";
+
+import { StoreLogoPicker, getStoreLabel } from "@/components/store-logo-picker";
+import { detectExternalSourceStore } from "@/lib/external-order-input-parser";
+import {
+  type ExternalOrderItem,
+  MAX_ITEM_DESCRIPTION_CHARS,
+  MAX_ITEM_QUANTITY,
+  MAX_ORDER_ITEMS,
+  buildExternalOrderText,
+  containsUrl,
+  isValidDescription,
+  linkDomain,
+  parseItemLink,
+  productsLabel,
+  totalUnits,
+  unitsLabel,
+} from "@/lib/external-order-items";
+
+const RED = "#E8431A";
+const TEXT = "#1A1410";
+const MUTED = "#6B7280";
+const BORDER = "#F2D4CC";
+const SOFT = "#FFF0EC";
+
+export type ItemDraft = {
+  link: string;
+  quantity: number;
+  description: string;
+  store: string;
+  /** Sem link: o cliente descreve o produto (a descrição passa a ser obrigatória). */
+  noLink: boolean;
+};
+
+type DraftField = "link" | "quantity" | "description";
+type DraftError = { field: DraftField; message: string };
+type CommitResult = { ok: true; item: ExternalOrderItem; items: ExternalOrderItem[] } | { ok: false; error: DraftError };
+type Notice = { text: string; undo?: { item: ExternalOrderItem; index: number } };
+
+export const EMPTY_DRAFT: ItemDraft = { link: "", quantity: 1, description: "", store: "SHEIN", noLink: false };
+
+let itemSequence = 0;
+function nextItemId() {
+  itemSequence += 1;
+  return `item-${Date.now().toString(36)}-${itemSequence}`;
+}
+
+function clampQuantity(value: number) {
+  if (!Number.isFinite(value)) return 1;
+  return Math.min(MAX_ITEM_QUANTITY, Math.max(1, Math.floor(value)));
+}
+
+/**
+ * Estado da lista de produtos e do formulário de adição.
+ * Fica no page para o envio poder ler os itens e o rascunho por adicionar.
+ */
+export function useExternalOrderItems({ hasScreenshots }: { hasScreenshots: boolean }) {
+  const [items, setItems] = useState<ExternalOrderItem[]>([]);
+  const [draft, setDraftState] = useState<ItemDraft>(EMPTY_DRAFT);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [draftError, setDraftError] = useState<DraftError | null>(null);
+  const [notice, setNotice] = useState<Notice | null>(null);
+  const [flashId, setFlashId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!notice) return;
+    const timer = window.setTimeout(() => setNotice(null), notice.undo ? 6000 : 3500);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
+
+  useEffect(() => {
+    if (!flashId) return;
+    const timer = window.setTimeout(() => setFlashId(null), 1600);
+    return () => window.clearTimeout(timer);
+  }, [flashId]);
+
+  const setDraft = useCallback((patch: Partial<ItemDraft>) => {
+    setDraftState((current) => ({ ...current, ...patch }));
+    setDraftError((current) => {
+      if (!current) return current;
+      const touched = Object.keys(patch) as (keyof ItemDraft)[];
+      if (touched.includes(current.field) || (current.field === "description" && touched.includes("noLink"))
+        || (current.field === "link" && touched.includes("noLink"))) {
+        return null;
+      }
+      return current;
+    });
+  }, []);
+
+  const draftHasContent = Boolean(draft.link.trim() || draft.description.trim());
+  const editingIndex = editingId ? items.findIndex((item) => item.id === editingId) : -1;
+
+  /** Valida o rascunho e devolve o produto pronto, sem alterar a lista. */
+  const validateDraft = useCallback((): { ok: true; item: ExternalOrderItem } | { ok: false; error: DraftError } => {
+    const description = draft.description.trim();
+    const quantity = Number(draft.quantity);
+
+    let link: string | null = null;
+    if (!draft.noLink) {
+      const check = parseItemLink(draft.link);
+      if (!check.ok) {
+        const messages = {
+          empty: "Cola o link do produto.",
+          invalid: "Este link não parece válido. Copia o link completo do produto na loja (começa por https://).",
+          multiple: "Encontrámos mais de um link. Adiciona um produto de cada vez.",
+          "too-long": "Este link é demasiado longo. Abre o produto na loja e copia o link de novo.",
+        } as const;
+        return { ok: false, error: { field: "link", message: messages[check.reason] } };
+      }
+      link = check.link;
+    }
+
+    if (!Number.isInteger(quantity) || quantity < 1 || quantity > MAX_ITEM_QUANTITY) {
+      return { ok: false, error: { field: "quantity", message: `Indica uma quantidade entre 1 e ${MAX_ITEM_QUANTITY}.` } };
+    }
+    if (description.length > MAX_ITEM_DESCRIPTION_CHARS) {
+      return { ok: false, error: { field: "description", message: `A descrição pode ter no máximo ${MAX_ITEM_DESCRIPTION_CHARS} caracteres.` } };
+    }
+    if (containsUrl(description)) {
+      return { ok: false, error: { field: "description", message: draft.noLink
+        ? "Encontrámos um link na descrição. Desmarca \"Não tenho link\" e cola-o no campo do link."
+        : "Põe só um link por produto, no campo do link. Na descrição indica cor, tamanho ou modelo." } };
+    }
+    if (draft.noLink && !isValidDescription(description) && !hasScreenshots) {
+      return { ok: false, error: { field: "description", message: "Sem link, descreve bem o produto: nome, loja, cor, tamanho ou modelo." } };
+    }
+
+    const store = (link && detectExternalSourceStore(link)) || draft.store || "OTHER";
+    return { ok: true, item: { id: editingId ?? nextItemId(), link, quantity, description, store } };
+  }, [draft, editingId, hasScreenshots]);
+
+  /** Adiciona (ou guarda a edição) do rascunho. */
+  const commitDraft = useCallback((): CommitResult => {
+    const fail = (error: DraftError): CommitResult => {
+      setDraftError(error);
+      return { ok: false, error };
+    };
+    const result = validateDraft();
+    if (!result.ok) return fail(result.error);
+    const { item } = result;
+    const isEditing = editingIndex >= 0;
+    const nextItems = isEditing
+      ? items.map((current) => (current.id === item.id ? item : current))
+      : [...items, item];
+
+    if (!isEditing && items.length >= MAX_ORDER_ITEMS) {
+      return fail({ field: "link", message: `Cada pedido aceita até ${MAX_ORDER_ITEMS} produtos. Envia este pedido e faz outro para os restantes.` });
+    }
+    if (buildExternalOrderText(nextItems, getStoreLabel).overLimit) {
+      return fail({ field: isEditing ? "description" : "link", message: "O pedido chegou ao tamanho máximo. Envia este pedido e faz outro para os restantes produtos." });
+    }
+
+    setItems(nextItems);
+    setDraftState((current) => ({ ...EMPTY_DRAFT, store: current.store }));
+    setDraftError(null);
+    setEditingId(null);
+    setFlashId(item.id);
+    setNotice({ text: isEditing ? `Produto ${editingIndex + 1} actualizado.` : `Produto ${nextItems.length} adicionado ao pedido.` });
+    return { ok: true, item, items: nextItems };
+  }, [editingIndex, items, validateDraft]);
+
+  const startEdit = useCallback((id: string) => {
+    const item = items.find((current) => current.id === id);
+    if (!item) return;
+    setEditingId(id);
+    setDraftError(null);
+    setDraftState({
+      link: item.link ?? "",
+      quantity: item.quantity,
+      description: item.description,
+      store: item.store,
+      noLink: !item.link,
+    });
+  }, [items]);
+
+  const cancelEdit = useCallback(() => {
+    setEditingId(null);
+    setDraftError(null);
+    setDraftState((current) => ({ ...EMPTY_DRAFT, store: current.store }));
+  }, []);
+
+  const removeItem = useCallback((id: string) => {
+    const index = items.findIndex((item) => item.id === id);
+    if (index < 0) return;
+    const removed = items[index];
+    setItems(items.filter((item) => item.id !== id));
+    if (editingId === id) cancelEdit();
+    setNotice({ text: `Produto ${index + 1} removido.`, undo: { item: removed, index } });
+  }, [cancelEdit, editingId, items]);
+
+  const undoRemove = useCallback(() => {
+    if (!notice?.undo) return;
+    const { item, index } = notice.undo;
+    setItems((current) => {
+      if (current.some((existing) => existing.id === item.id)) return current;
+      const next = [...current];
+      next.splice(Math.min(index, next.length), 0, item);
+      return next;
+    });
+    setFlashId(item.id);
+    setNotice({ text: `Produto ${index + 1} reposto.` });
+  }, [notice]);
+
+  const reset = useCallback(() => {
+    setItems([]);
+    setDraftState(EMPTY_DRAFT);
+    setEditingId(null);
+    setDraftError(null);
+    setNotice(null);
+  }, []);
+
+  return {
+    items,
+    draft,
+    setDraft,
+    draftError,
+    setDraftError,
+    draftHasContent,
+    editingId,
+    editingIndex,
+    notice,
+    flashId,
+    validateDraft,
+    commitDraft,
+    startEdit,
+    cancelEdit,
+    removeItem,
+    undoRemove,
+    reset,
+  };
+}
+
+export type ExternalOrderItemsState = ReturnType<typeof useExternalOrderItems>;
+
+function shortPath(link: string) {
+  try {
+    const url = new URL(link);
+    const path = `${url.pathname}${url.search}`.replace(/^\/$/, "");
+    return path.length > 48 ? `${path.slice(0, 48)}…` : path;
+  } catch {
+    return "";
+  }
+}
+
+function PlusIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+  );
+}
+
+function LinkIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+      <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" /><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+    </svg>
+  );
+}
+
+function FieldError({ id, message }: { id: string; message: string }) {
+  return (
+    <p id={id} className="mt-2 rounded-xl border px-3 py-2 text-sm font-bold leading-5" style={{ borderColor: "#FCA5A5", background: "#FFF5F5", color: "#B42318" }}>
+      {message}
+    </p>
+  );
+}
+
+/** Formulário "Adicionar produto" + lista "O teu pedido". */
+export function ExternalOrderItemsBuilder({
+  state,
+  disabled = false,
+  linkInputRef,
+}: {
+  state: ExternalOrderItemsState;
+  disabled?: boolean;
+  linkInputRef: RefObject<HTMLInputElement | null>;
+}) {
+  const { items, draft, setDraft, draftError, editingId, editingIndex, notice, flashId } = state;
+  const descriptionRef = useRef<HTMLTextAreaElement | null>(null);
+  const formCardRef = useRef<HTMLDivElement | null>(null);
+  const isEditing = editingIndex >= 0;
+  const units = totalUnits(items);
+  const atLimit = !isEditing && items.length >= MAX_ORDER_ITEMS;
+
+  const focusDraftError = useCallback((field: DraftField) => {
+    requestAnimationFrame(() => {
+      if (field === "description") descriptionRef.current?.focus();
+      else if (field === "link") linkInputRef.current?.focus();
+    });
+  }, [linkInputRef]);
+
+  const handleCommit = () => {
+    const result = state.commitDraft();
+    if (result.ok) {
+      requestAnimationFrame(() => linkInputRef.current?.focus());
+    } else {
+      focusDraftError(result.error.field);
+    }
+  };
+
+  const handleEdit = (id: string) => {
+    state.startEdit(id);
+    requestAnimationFrame(() => {
+      formCardRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      linkInputRef.current?.focus({ preventScroll: true });
+    });
+  };
+
+  return (
+    <div className="grid gap-4">
+      {/* ── Adicionar / editar produto ─────────────────────────────── */}
+      <div
+        ref={formCardRef}
+        className="rounded-[24px] border bg-white p-4 shadow-sm sm:p-6"
+        style={{ borderColor: isEditing ? RED : BORDER, scrollMarginTop: "96px" }}
+      >
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <p className="text-xs font-black uppercase tracking-[0.18em]" style={{ color: RED }}>
+              {isEditing ? `A editar produto ${editingIndex + 1}` : `Produto ${items.length + 1}`}
+            </p>
+            <h2 className="mt-1 font-[family-name:var(--font-sora)] text-lg font-black sm:text-xl" style={{ color: TEXT }}>
+              {isEditing ? "Corrige os dados e guarda" : items.length ? "Adicionar outro produto" : "Adiciona o primeiro produto"}
+            </h2>
+          </div>
+          {items.length ? (
+            <span className="shrink-0 rounded-full px-3 py-1 text-xs font-black" style={{ background: SOFT, color: RED }}>
+              {items.length}/{MAX_ORDER_ITEMS}
+            </span>
+          ) : null}
+        </div>
+
+        <div className="mt-4">
+          <span className="text-sm font-black" style={{ color: TEXT }}>Loja</span>
+          <p className="mt-0.5 text-xs font-semibold" style={{ color: MUTED }}>
+            Ao colares o link, detectamos a loja automaticamente.
+          </p>
+          <StoreLogoPicker value={draft.store} onChange={(store) => setDraft({ store })} disabled={disabled} className="mt-3" />
+        </div>
+
+        {/* Link */}
+        <div className="mt-5">
+          <div className="flex items-center justify-between gap-3">
+            <label htmlFor="itemLink" className="text-sm font-black" style={{ color: TEXT }}>
+              Link do produto {draft.noLink ? null : <span style={{ color: RED }}>*</span>}
+            </label>
+            <label className="flex cursor-pointer items-center gap-1.5 text-xs font-bold" style={{ color: MUTED }}>
+              <input
+                type="checkbox"
+                checked={draft.noLink}
+                onChange={(event) => setDraft({ noLink: event.target.checked, link: event.target.checked ? "" : draft.link })}
+                disabled={disabled}
+                className="h-3.5 w-3.5 accent-[#E8431A]"
+              />
+              Não tenho link
+            </label>
+          </div>
+          {draft.noLink ? (
+            <p className="mt-2 rounded-xl px-3 py-2.5 text-xs font-semibold leading-5" style={{ background: "#FFF7ED", color: "#92400E" }}>
+              Sem link, descreve o produto em baixo (nome, loja, cor, tamanho, modelo). Podes juntar fotos mais à frente.
+            </p>
+          ) : (
+            <input
+              id="itemLink"
+              ref={linkInputRef}
+              type="url"
+              inputMode="url"
+              autoComplete="off"
+              value={draft.link}
+              onChange={(event) => {
+                const link = event.target.value;
+                const store = detectExternalSourceStore(link);
+                setDraft(store ? { link, store } : { link });
+              }}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") {
+                  event.preventDefault();
+                  handleCommit();
+                }
+              }}
+              disabled={disabled}
+              aria-invalid={draftError?.field === "link"}
+              aria-describedby={draftError?.field === "link" ? "itemLink-error" : undefined}
+              placeholder={draft.store === "OTHER" ? "Cola aqui o link do produto" : `Cola aqui o link da ${getStoreLabel(draft.store)}`}
+              className="mt-2 w-full rounded-2xl border px-4 py-3.5 text-base outline-none transition-colors"
+              style={{
+                borderColor: draftError?.field === "link" ? "#dc2626" : BORDER,
+                background: draftError?.field === "link" ? "#FFF5F5" : "#FFFDFC",
+              }}
+            />
+          )}
+          {draftError?.field === "link" ? <FieldError id="itemLink-error" message={draftError.message} /> : null}
+        </div>
+
+        {/* Quantidade + descrição */}
+        <div className="mt-5 grid gap-5 sm:grid-cols-[150px_minmax(0,1fr)]">
+          <div>
+            <label htmlFor="itemQuantity" className="text-sm font-black" style={{ color: TEXT }}>
+              Quantidade <span style={{ color: RED }}>*</span>
+            </label>
+            <div
+              className="mt-2 flex h-[52px] items-center overflow-hidden rounded-2xl border"
+              style={{ borderColor: draftError?.field === "quantity" ? "#dc2626" : BORDER, background: "#FFFDFC" }}
+            >
+              <button
+                type="button"
+                aria-label="Diminuir quantidade"
+                onClick={() => setDraft({ quantity: clampQuantity(draft.quantity - 1) })}
+                disabled={disabled || draft.quantity <= 1}
+                className="h-full w-12 shrink-0 text-xl font-black transition active:bg-black/5 disabled:opacity-30"
+                style={{ color: RED }}
+              >
+                −
+              </button>
+              <input
+                id="itemQuantity"
+                type="number"
+                inputMode="numeric"
+                min={1}
+                max={MAX_ITEM_QUANTITY}
+                value={draft.quantity}
+                onChange={(event) => setDraft({ quantity: clampQuantity(Number(event.target.value)) })}
+                disabled={disabled}
+                aria-invalid={draftError?.field === "quantity"}
+                className="h-full w-full min-w-0 bg-transparent text-center text-base font-black outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                style={{ color: TEXT }}
+              />
+              <button
+                type="button"
+                aria-label="Aumentar quantidade"
+                onClick={() => setDraft({ quantity: clampQuantity(draft.quantity + 1) })}
+                disabled={disabled || draft.quantity >= MAX_ITEM_QUANTITY}
+                className="h-full w-12 shrink-0 text-xl font-black transition active:bg-black/5 disabled:opacity-30"
+                style={{ color: RED }}
+              >
+                +
+              </button>
+            </div>
+            {draftError?.field === "quantity" ? <FieldError id="itemQuantity-error" message={draftError.message} /> : null}
+          </div>
+
+          <div>
+            <div className="flex items-baseline justify-between gap-2">
+              <label htmlFor="itemDescription" className="text-sm font-black" style={{ color: TEXT }}>
+                Descrição {draft.noLink ? <span style={{ color: RED }}>*</span> : <span className="font-semibold" style={{ color: MUTED }}>(opcional)</span>}
+              </label>
+              <span className="text-[11px] font-semibold" style={{ color: draft.description.length > MAX_ITEM_DESCRIPTION_CHARS ? "#B42318" : MUTED }}>
+                {draft.description.length}/{MAX_ITEM_DESCRIPTION_CHARS}
+              </span>
+            </div>
+            <textarea
+              id="itemDescription"
+              ref={descriptionRef}
+              value={draft.description}
+              onChange={(event) => setDraft({ description: event.target.value })}
+              disabled={disabled}
+              rows={2}
+              maxLength={MAX_ITEM_DESCRIPTION_CHARS + 50}
+              aria-invalid={draftError?.field === "description"}
+              aria-describedby={draftError?.field === "description" ? "itemDescription-error" : undefined}
+              placeholder={draft.noLink ? "Ex.: Calças cargo pretas da SHEIN, tamanho M" : "Ex.: cor preta, tamanho M, modelo Pro Max"}
+              className="mt-2 w-full resize-y rounded-2xl border px-4 py-3 text-base outline-none transition-colors"
+              style={{
+                borderColor: draftError?.field === "description" ? "#dc2626" : BORDER,
+                background: draftError?.field === "description" ? "#FFF5F5" : "#FFFDFC",
+              }}
+            />
+            {draftError?.field === "description" ? <FieldError id="itemDescription-error" message={draftError.message} /> : null}
+          </div>
+        </div>
+
+        <div className={`mt-5 grid gap-2.5 ${isEditing ? "sm:grid-cols-2" : ""}`}>
+          <button
+            type="button"
+            onClick={handleCommit}
+            disabled={disabled || atLimit}
+            className="flex w-full items-center justify-center gap-2 rounded-2xl border-2 px-5 py-3.5 text-sm font-black transition active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50"
+            style={{ borderColor: RED, color: isEditing ? "white" : RED, background: isEditing ? RED : "white" }}
+          >
+            {isEditing ? "Guardar alterações" : <><PlusIcon /> Adicionar produto</>}
+          </button>
+          {isEditing ? (
+            <button
+              type="button"
+              onClick={state.cancelEdit}
+              disabled={disabled}
+              className="w-full rounded-2xl border px-5 py-3.5 text-sm font-black transition disabled:opacity-50"
+              style={{ borderColor: BORDER, color: TEXT, background: "white" }}
+            >
+              Cancelar
+            </button>
+          ) : null}
+        </div>
+        {atLimit ? (
+          <p className="mt-2 text-center text-xs font-semibold" style={{ color: MUTED }}>
+            Chegaste ao máximo de {MAX_ORDER_ITEMS} produtos neste pedido.
+          </p>
+        ) : null}
+      </div>
+
+      {/* Feedback de adicionar / editar / remover */}
+      <div aria-live="polite" className="min-h-0">
+        {notice ? (
+          <div className="flex items-center justify-between gap-3 rounded-2xl px-4 py-3 text-sm font-bold shadow-sm" style={{ background: "#ECFDF5", color: "#166534" }}>
+            <span className="flex items-center gap-2">
+              <svg className="shrink-0" width="16" height="16" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fillRule="evenodd" d="M16.704 4.153a.75.75 0 01.143 1.052l-8 10.5a.75.75 0 01-1.127.075l-4.5-4.5a.75.75 0 011.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 011.05-.143z" clipRule="evenodd" /></svg>
+              {notice.text}
+            </span>
+            {notice.undo ? (
+              <button type="button" onClick={state.undoRemove} className="shrink-0 rounded-full px-3 py-1 text-xs font-black underline-offset-2 hover:underline" style={{ color: "#166534" }}>
+                Anular
+              </button>
+            ) : null}
+          </div>
+        ) : null}
+      </div>
+
+      {/* ── Lista de produtos do pedido ────────────────────────────── */}
+      <section aria-labelledby="order-items-title" className="rounded-[24px] border p-4 sm:p-6" style={{ borderColor: BORDER, background: "#FFF8F5" }}>
+        <div className="flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <p className="text-xs font-black uppercase tracking-[0.18em]" style={{ color: RED }}>Um único pedido</p>
+            <h2 id="order-items-title" className="mt-1 font-[family-name:var(--font-sora)] text-lg font-black sm:text-xl" style={{ color: TEXT }}>
+              O teu pedido
+            </h2>
+          </div>
+          {items.length ? (
+            <p className="text-sm font-black" style={{ color: TEXT }}>
+              {productsLabel(items.length)} · <span style={{ color: RED }}>{unitsLabel(units)}</span>
+            </p>
+          ) : null}
+        </div>
+
+        {items.length === 0 ? (
+          <div className="mt-4 rounded-2xl border-2 border-dashed px-4 py-8 text-center" style={{ borderColor: BORDER, background: "white" }}>
+            <span className="mx-auto flex h-10 w-10 items-center justify-center rounded-full" style={{ background: SOFT, color: RED }}>
+              <LinkIcon />
+            </span>
+            <p className="mt-3 text-sm font-black" style={{ color: TEXT }}>Ainda não adicionaste produtos</p>
+            <p className="mx-auto mt-1 max-w-xs text-xs font-semibold leading-5" style={{ color: MUTED }}>
+              Cola o link do primeiro produto acima e toca em &quot;Adicionar produto&quot;. Podes juntar vários produtos no mesmo pedido.
+            </p>
+          </div>
+        ) : (
+          <ol className="mt-4 grid gap-2.5">
+            {items.map((item, index) => {
+              const editingThis = editingId === item.id;
+              const flashing = flashId === item.id;
+              return (
+                <li
+                  key={item.id}
+                  className="rounded-2xl border bg-white p-3.5 transition-[box-shadow,border-color] duration-500 sm:p-4"
+                  style={{
+                    borderColor: editingThis || flashing ? RED : "#F5E1DB",
+                    boxShadow: flashing ? `0 0 0 4px ${RED}22` : "none",
+                  }}
+                >
+                  <div className="flex items-start gap-3">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-black text-white" style={{ background: RED }}>
+                      {index + 1}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="rounded-full px-2.5 py-0.5 text-[11px] font-black" style={{ background: SOFT, color: RED }}>
+                          {getStoreLabel(item.store)}
+                        </span>
+                        <span className="rounded-full px-2.5 py-0.5 text-[11px] font-black" style={{ background: "#F3F4F6", color: TEXT }}>
+                          {unitsLabel(item.quantity)}
+                        </span>
+                        {editingThis ? (
+                          <span className="rounded-full px-2.5 py-0.5 text-[11px] font-black" style={{ background: "#FEF3C7", color: "#92400E" }}>
+                            A editar
+                          </span>
+                        ) : null}
+                      </div>
+                      {item.link ? (
+                        <a href={item.link} target="_blank" rel="noopener noreferrer" className="mt-2 flex min-w-0 items-center gap-1.5 text-sm font-bold hover:underline" style={{ color: TEXT }} title={item.link}>
+                          <span className="shrink-0" style={{ color: RED }}><LinkIcon /></span>
+                          <span className="shrink-0">{linkDomain(item.link)}</span>
+                          <span className="truncate font-semibold" style={{ color: MUTED }}>{shortPath(item.link)}</span>
+                        </a>
+                      ) : (
+                        <p className="mt-2 text-xs font-black uppercase tracking-[0.12em]" style={{ color: MUTED }}>Sem link · descrição</p>
+                      )}
+                      {item.description ? (
+                        <p className="mt-1.5 whitespace-pre-wrap break-words text-sm leading-6" style={{ color: "#3F3F46" }}>{item.description}</p>
+                      ) : (
+                        <p className="mt-1 text-xs font-semibold" style={{ color: "#9CA3AF" }}>Sem descrição</p>
+                      )}
+                    </div>
+                  </div>
+                  <div className="mt-3 flex justify-end gap-2 border-t pt-3" style={{ borderColor: "#F5E1DB" }}>
+                    <button
+                      type="button"
+                      onClick={() => handleEdit(item.id)}
+                      disabled={disabled || editingThis}
+                      aria-label={`Editar produto ${index + 1}`}
+                      className="rounded-full border px-4 py-1.5 text-xs font-black transition disabled:opacity-40"
+                      style={{ borderColor: BORDER, color: TEXT }}
+                    >
+                      Editar
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => state.removeItem(item.id)}
+                      disabled={disabled}
+                      aria-label={`Remover produto ${index + 1}`}
+                      className="rounded-full border px-4 py-1.5 text-xs font-black transition disabled:opacity-40"
+                      style={{ borderColor: "#FCA5A5", color: "#B42318" }}
+                    >
+                      Remover
+                    </button>
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+        )}
+      </section>
+    </div>
+  );
+}

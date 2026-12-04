@@ -6,10 +6,21 @@ import { FormEvent, useEffect, useRef, useState } from "react";
 
 import { ClientActionFeedback, ClientFeedbackDock } from "@/components/client-feedback-state";
 import { useAuth } from "@/components/auth-provider";
-import { STORES_META, StoreLogoPicker, getStoreLabel } from "@/components/store-logo-picker";
+import { ExternalOrderItemsBuilder, useExternalOrderItems } from "@/components/external-order-items-builder";
+import { STORES_META, getStoreLabel } from "@/components/store-logo-picker";
 import { apiFetch } from "@/lib/api-client";
 import { normalizeClientError } from "@/lib/client-errors";
 import { extractExternalOrderInput } from "@/lib/external-order-input-parser";
+import {
+  type ExternalOrderItem,
+  buildExternalOrderText,
+  isSpamInput,
+  isValidDescription,
+  linkDomain,
+  parseItemLink,
+  productsLabel,
+  unitsLabel,
+} from "@/lib/external-order-items";
 import type { Order } from "@/lib/types";
 
 const RED = "#E8431A";
@@ -24,9 +35,6 @@ const ACCEPTED_SCREENSHOT_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const ACCEPTED_SCREENSHOT_EXTENSIONS = [".jpg", ".jpeg", ".png", ".webp"];
 const TEMPORARY_ACCESS_PREFILL_KEY = "shopeemz_temporary_access_prefill";
 const KNOWN_DOMAINS = ["shein.com", "temu.com", "amazon", "aliexpress", "zara.com", "pinduoduo", "yupoo", "shein.pt"];
-const SPAM_WORDS = new Set(["oi", "olá", "ola", "ok", "sim", "nao", "não", "produto", "quero", "item", "123", "teste", "test", "ajuda", "help", "info", "hi", "hey", "bom", "obrigado"]);
-const MIN_DESC_CHARS = 10;
-const MIN_DESC_WORDS = 2;
 
 function normalizeStore(value: string | null): string {
   if (!value) return "SHEIN";
@@ -41,22 +49,6 @@ function looksLikeUrl(value: string): boolean {
   if (KNOWN_DOMAINS.some((d) => trimmed.toLowerCase().includes(d))) return true;
   const spaceCount = (trimmed.match(/\s/g) ?? []).length;
   return spaceCount < 3 && trimmed.includes(".");
-}
-
-function isSpamInput(value: string): boolean {
-  const lower = value.trim().toLowerCase();
-  if (!lower) return false;
-  if (/^\d+$/.test(lower)) return true;
-  if (lower.length < 4) return true;
-  if (SPAM_WORDS.has(lower)) return true;
-  return false;
-}
-
-function isValidDescription(value: string): boolean {
-  const trimmed = value.trim();
-  if (!trimmed || isSpamInput(trimmed)) return false;
-  if (trimmed.length < MIN_DESC_CHARS) return false;
-  return trimmed.split(/\s+/).filter(Boolean).length >= MIN_DESC_WORDS;
 }
 
 type InputState = "empty" | "url" | "valid-description" | "weak-description" | "spam";
@@ -105,6 +97,8 @@ type SuccessOrderState = {
 };
 
 type SubmittedOrderSummary = {
+  /** Produtos do pedido (encomenda por link). Vazio no pedido de catálogo. */
+  items: ExternalOrderItem[];
   store: string;
   input: string;
   inputType: "LINK" | "DESCRIPTION";
@@ -170,7 +164,6 @@ export default function NewExternalOrderPage() {
   const [productLink, setProductLink] = useState("");
   const [catalogSlug, setCatalogSlug] = useState("");
   const [selectedCatalogVariants, setSelectedCatalogVariants] = useState<Record<string, string>>({});
-  const [selectedStore, setSelectedStore] = useState("SHEIN");
   const [variant, setVariant] = useState("");
   const [quantity, setQuantity] = useState(1);
   const [phoneNumber, setPhoneNumber] = useState(() => userPhone || "+258");
@@ -188,6 +181,11 @@ export default function NewExternalOrderPage() {
   const termsRef = useRef<HTMLLabelElement | null>(null);
   const screenshotInputRef = useRef<HTMLInputElement | null>(null);
   const temporaryAccessRef = useRef<HTMLDivElement | null>(null);
+  const itemLinkInputRef = useRef<HTMLInputElement | null>(null);
+  const submittingRef = useRef(false);
+  const orderItems = useExternalOrderItems({ hasScreenshots: screenshots.length > 0 });
+  const { setDraft: setItemDraft } = orderItems;
+  const isCatalogOrder = Boolean(catalogSlug);
   const parsedInput = extractExternalOrderInput(productLink);
 
   useEffect(() => {
@@ -219,15 +217,30 @@ export default function NewExternalOrderPage() {
         setSelectedCatalogVariants({});
       }
     }
-    setSelectedStore(normalizeStore(params.get("store")));
-    if (initialInput) {
-      setProductLink(initialInput);
-      const parsed = extractExternalOrderInput(initialInput);
-      if (parsed.sourceStore) {
-        setSelectedStore(normalizeStore(parsed.sourceStore));
-      }
+    const initialStore = normalizeStore(params.get("store"));
+    if (params.get("catalogSlug")?.trim()) {
+      // Pedido de produto do catálogo: mantém o formulário antigo (um produto, nome do catálogo).
+      if (initialInput) setProductLink(initialInput);
+      return;
     }
-  }, []);
+    // Encomenda por link: o que vier da página inicial / loja pré-preenche o primeiro produto.
+    const initialQuantityValue = Number.isFinite(initialQuantity) && initialQuantity >= 1 ? Math.min(20, Math.floor(initialQuantity)) : 1;
+    if (!initialInput) {
+      setItemDraft({ store: initialStore, quantity: initialQuantityValue });
+      return;
+    }
+    const check = parseItemLink(initialInput);
+    if (check.ok) {
+      const parsed = extractExternalOrderInput(check.link);
+      setItemDraft({
+        link: check.link,
+        store: parsed.sourceStore ? normalizeStore(parsed.sourceStore) : initialStore,
+        quantity: initialQuantityValue,
+      });
+    } else {
+      setItemDraft({ noLink: true, description: initialInput, store: initialStore, quantity: initialQuantityValue });
+    }
+  }, [setItemDraft]);
 
   useEffect(() => {
     const previews = screenshots.map((file) => URL.createObjectURL(file));
@@ -266,22 +279,39 @@ export default function NewExternalOrderPage() {
     return digits ? `+258${digits}` : "";
   }
 
-  function validateForm(): ValidationIssue | null {
-    const parsed = extractExternalOrderInput(productLink);
-    const effectiveInput = parsed.productLink || parsed.cleanDescription || "";
-    const inputState = getInputState(effectiveInput);
-    const hasScreenshots = screenshots.length > 0;
-    if ((inputState === "empty" || inputState === "spam") && !hasScreenshots) {
-      return {
-        field: "product",
-        message: "Cola o link da loja ou descreve o produto com nome, loja, cor, tamanho ou modelo.",
-      };
+  /** Encomenda por link: produtos a enviar (inclui o rascunho quando é o único produto). */
+  function resolveOrderItems(): { ok: true; items: ExternalOrderItem[] } | { ok: false; message: string } {
+    const editingIndex = orderItems.editingIndex;
+    if (editingIndex >= 0) {
+      return { ok: false, message: `Termina a edição do produto ${editingIndex + 1}: toca em "Guardar alterações" ou "Cancelar".` };
     }
-    if (inputState === "weak-description" && !hasScreenshots) {
-      return {
-        field: "product",
-        message: "Descreve melhor o produto: inclui nome, loja, cor, tamanho ou modelo.",
-      };
+    let items = orderItems.items;
+    if (orderItems.draftHasContent) {
+      if (items.length > 0) {
+        const message = "Tens um produto no formulário que ainda não foi adicionado. Toca em \"Adicionar produto\" ou apaga o link e a descrição.";
+        orderItems.setDraftError({ field: "link", message });
+        return { ok: false, message };
+      }
+      // Só um produto: não obriga a tocar em "Adicionar produto" antes de enviar.
+      const committed = orderItems.commitDraft();
+      if (!committed.ok) return { ok: false, message: committed.error.message };
+      items = committed.items;
+    }
+    if (!items.length) {
+      const message = "Adiciona pelo menos um produto ao pedido: cola o link e toca em \"Adicionar produto\".";
+      orderItems.setDraftError({ field: "link", message });
+      return { ok: false, message };
+    }
+    if (buildExternalOrderText(items, getStoreLabel).overLimit) {
+      return { ok: false, message: "O pedido ficou demasiado grande. Remove alguns produtos e envia-os noutro pedido." };
+    }
+    return { ok: true, items };
+  }
+
+  function validateForm(): ValidationIssue | null {
+    if (isCatalogOrder) {
+      const productIssue = validateCatalogProductInput();
+      if (productIssue) return productIssue;
     }
 
     if (!Number.isFinite(quantity) || quantity < 1) {
@@ -303,9 +333,29 @@ export default function NewExternalOrderPage() {
     return null;
   }
 
+  function validateCatalogProductInput(): ValidationIssue | null {
+    const parsed = extractExternalOrderInput(productLink);
+    const effectiveInput = parsed.productLink || parsed.cleanDescription || "";
+    const inputState = getInputState(effectiveInput);
+    const hasScreenshots = screenshots.length > 0;
+    if ((inputState === "empty" || inputState === "spam") && !hasScreenshots) {
+      return {
+        field: "product",
+        message: "Cola o link da loja ou descreve o produto com nome, loja, cor, tamanho ou modelo.",
+      };
+    }
+    if (inputState === "weak-description" && !hasScreenshots) {
+      return {
+        field: "product",
+        message: "Descreve melhor o produto: inclui nome, loja, cor, tamanho ou modelo.",
+      };
+    }
+    return null;
+  }
+
   function focusField(field: FieldKey) {
     const targets: Record<FieldKey, HTMLElement | null> = {
-      product: productInputRef.current,
+      product: isCatalogOrder ? productInputRef.current : itemLinkInputRef.current,
       quantity: quantityInputRef.current,
       phone: phoneInputRef.current,
       terms: termsRef.current,
@@ -444,7 +494,7 @@ export default function NewExternalOrderPage() {
     setSuccessOrder(null);
     setSubmittedOrderSummary(null);
     setProductLink("");
-    setSelectedStore("SHEIN");
+    orderItems.reset();
     setVariant("");
     setQuantity(1);
     setScreenshots([]);
@@ -454,14 +504,26 @@ export default function NewExternalOrderPage() {
     if (screenshotInputRef.current) {
       screenshotInputRef.current.value = "";
     }
-    requestAnimationFrame(() => productInputRef.current?.focus());
+    requestAnimationFrame(() => (isCatalogOrder ? productInputRef.current : itemLinkInputRef.current)?.focus());
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    if (isSubmitting) {
+    // Bloqueio síncrono: dois toques rápidos não criam dois pedidos (o estado só muda no próximo render).
+    if (isSubmitting || submittingRef.current) {
       return;
+    }
+
+    let itemsToSend: ExternalOrderItem[] = [];
+    if (!isCatalogOrder) {
+      const resolved = resolveOrderItems();
+      if (!resolved.ok) {
+        setFeedback({ type: "error", msg: resolved.message });
+        focusField("product");
+        return;
+      }
+      itemsToSend = resolved.items;
     }
 
     const validationIssue = validateForm();
@@ -471,64 +533,43 @@ export default function NewExternalOrderPage() {
     }
     setFieldErrors({});
 
-    const parsed = extractExternalOrderInput(productLink);
-    const cleanLink = (parsed.productLink || productLink).trim();
-    const cleanDescription = (parsed.cleanDescription || productLink).trim();
-    const cleanVariant = variant.trim();
     const cleanPhone = normalizePhone(phoneNumber);
     const cleanCommPhone = cleanPhone;
-    const summaryToDisplay: SubmittedOrderSummary = {
-      store: parsed.sourceStore || selectedStore,
-      input: parsed.productLink || cleanDescription || cleanLink,
-      inputType: parsed.productLink ? "LINK" : "DESCRIPTION",
-      characteristics: cleanVariant,
-      quantity,
-      phone: cleanPhone,
-      photoNames: screenshots.map((file) => file.name),
-    };
+    const body = isCatalogOrder
+      ? new FormData()
+      : buildLinkOrderBody(itemsToSend, cleanPhone);
+    const orderText = isCatalogOrder ? null : buildExternalOrderText(itemsToSend, getStoreLabel);
 
-    const body = new FormData();
-    body.append("productLink", cleanLink);
-    body.append("externalCartUrl", cleanLink);
-    body.append("link", cleanLink);
-    body.append("description", cleanDescription);
-    body.append("originalRawMessage", parsed.originalRawMessage);
-    body.append("rawOriginalMessage", parsed.originalRawMessage);
-    body.append("cleanDescription", cleanDescription);
-    body.append("cleanedTitle", parsed.cleanedTitle || "");
-    body.append("detectedLinks", JSON.stringify(parsed.detectedLinks));
-    body.append("promotionalTextRemoved", String(parsed.promotionalTextRemoved));
-    body.append("variant", cleanVariant);
-    body.append("quantity", String(quantity));
-    body.append("primaryPhoneNumber", cleanPhone);
-    body.append("phoneNumber", cleanPhone);
-    body.append("sourceStore", parsed.sourceStore || selectedStore);
-    body.append("source", parsed.sourceStore || selectedStore);
-    body.append("whatsappPhone", cleanCommPhone || cleanPhone);
+    const parsed = extractExternalOrderInput(productLink);
+    const cleanVariant = variant.trim();
+    const summaryToDisplay: SubmittedOrderSummary = isCatalogOrder
+      ? {
+          items: [],
+          store: parsed.sourceStore || "OTHER",
+          input: parsed.productLink || (parsed.cleanDescription || productLink).trim(),
+          inputType: parsed.productLink ? "LINK" : "DESCRIPTION",
+          characteristics: cleanVariant,
+          quantity,
+          phone: cleanPhone,
+          photoNames: screenshots.map((file) => file.name),
+        }
+      : {
+          items: itemsToSend,
+          store: itemsToSend[0].store,
+          input: orderText?.productLink || itemsToSend[0].description,
+          inputType: orderText?.requestInputType ?? "LINK",
+          characteristics: "",
+          quantity: orderText?.totalQuantity ?? 1,
+          phone: cleanPhone,
+          photoNames: screenshots.map((file) => file.name),
+        };
 
-    body.set("cartLink", cleanLink);
-    body.set("store", parsed.sourceStore || selectedStore);
-    body.set("requestInputType", parsed.productLink ? "LINK" : "DESCRIPTION");
-    body.set("phone", cleanPhone);
-    body.set("communicationChannel", "WHATSAPP");
-    body.set("whatsappSameAsPrimary", "true");
-    body.set("communicationPhone", cleanPhone);
-    if (cleanVariant) {
-      body.set("variantDetails", cleanVariant);
-      body.set("productDetails", cleanVariant);
-    }
-    if (screenshots.length > 0) {
-      body.append("screenshot", screenshots[0], screenshots[0].name);
-      screenshots.forEach((file) => {
-        body.append("screenshots", file, file.name);
-      });
-    }
-
+    submittingRef.current = true;
     setIsSubmitting(true);
     setFeedback({ type: "loading", msg: "A enviar pedido para análise..." });
 
     try {
-      const response = catalogSlug
+      const response = isCatalogOrder
         ? await apiFetch<SubmissionResponse>(`catalog/products/${encodeURIComponent(catalogSlug)}/order`, {
             method: "POST",
             body: JSON.stringify({
@@ -549,49 +590,105 @@ export default function NewExternalOrderPage() {
             body,
             ...(token ? { token } : {}),
           });
-
-      const nextOrderId = Number(response.orderId ?? response.id ?? 0);
-      const nextOrderNumber =
-        response.orderReference?.trim() ||
-        response.orderNumber?.trim() ||
-        response.code?.trim() ||
-        null;
-      if (!nextOrderNumber) {
-        throw new Error("O pedido foi recebido, mas a referência não chegou na resposta. Tenta novamente ou contacta o suporte.");
-      }
-      const nextMessage = response.message || "Recebemos o teu pedido. Vamos analisar e entrar em contacto pelo telefone informado.";
-
-      setSuccessOrder({
-        id: nextOrderId,
-        number: nextOrderNumber,
-        message: nextMessage,
-        firstOrder: Boolean(response.firstOrder),
-        firstGuestOrder: Boolean(response.firstGuestOrder ?? response.firstOrder),
-        authenticatedOrder: Boolean(response.authenticatedOrder),
-        accountAlreadyExists: Boolean(response.accountAlreadyExists),
-        temporaryPassword: response.temporaryPassword,
-        loginIdentifier: response.loginIdentifier,
-      });
-      setSubmittedOrderSummary(summaryToDisplay);
-      const phoneToKeep = userPhone || cleanPhone || phoneNumber || "+258";
-      setProductLink("");
-      setVariant("");
-      setQuantity(1);
-      setPhoneNumber(phoneToKeep);
-      setAcceptedLegalTerms(false);
-      setScreenshots([]);
-      if (screenshotInputRef.current) {
-        screenshotInputRef.current.value = "";
-      }
-      setFeedback({ type: "success", msg: nextMessage });
+      handleSubmissionSuccess(response, summaryToDisplay, cleanPhone);
     } catch (error) {
       setFeedback({
         type: "error",
         msg: normalizeClientError(error, "Não foi possível enviar o pedido. Tenta novamente.").message,
       });
     } finally {
+      submittingRef.current = false;
       setIsSubmitting(false);
     }
+  }
+
+  /**
+   * Corpo multipart para POST /orders/external — os MESMOS campos de sempre (sem contrato novo).
+   * Vários produtos seguem em originalRawMessage/cleanDescription (ver lib/external-order-items.ts).
+   */
+  function buildLinkOrderBody(items: ExternalOrderItem[], cleanPhone: string): FormData {
+    const text = buildExternalOrderText(items, getStoreLabel);
+    const single = items.length === 1 ? items[0] : null;
+    // Um produto sem link: como antes, a descrição segue também nos campos de link.
+    const cleanLink = single ? (single.link ?? single.description.trim()) : (text.productLink ?? "");
+    const store = items[0]?.store || "OTHER";
+    const singleVariant = single?.description.trim() ?? "";
+
+    const body = new FormData();
+    body.append("productLink", cleanLink);
+    body.append("externalCartUrl", cleanLink);
+    body.append("link", cleanLink);
+    body.append("description", text.cleanDescription);
+    body.append("originalRawMessage", text.originalRawMessage);
+    body.append("rawOriginalMessage", text.originalRawMessage);
+    body.append("cleanDescription", text.cleanDescription);
+    body.append("cleanedTitle", text.cleanedTitle || "");
+    body.append("detectedLinks", JSON.stringify(text.detectedLinks));
+    body.append("promotionalTextRemoved", "false");
+    body.append("variant", singleVariant);
+    body.append("quantity", String(text.totalQuantity));
+    body.append("primaryPhoneNumber", cleanPhone);
+    body.append("phoneNumber", cleanPhone);
+    body.append("sourceStore", store);
+    body.append("source", store);
+    body.append("whatsappPhone", cleanPhone);
+
+    body.set("cartLink", cleanLink);
+    body.set("store", store);
+    body.set("requestInputType", text.requestInputType);
+    body.set("phone", cleanPhone);
+    body.set("communicationChannel", "WHATSAPP");
+    body.set("whatsappSameAsPrimary", "true");
+    body.set("communicationPhone", cleanPhone);
+    if (singleVariant) {
+      body.set("variantDetails", singleVariant);
+      body.set("productDetails", singleVariant);
+    }
+    if (screenshots.length > 0) {
+      body.append("screenshot", screenshots[0], screenshots[0].name);
+      screenshots.forEach((file) => {
+        body.append("screenshots", file, file.name);
+      });
+    }
+    return body;
+  }
+
+  function handleSubmissionSuccess(response: SubmissionResponse, summaryToDisplay: SubmittedOrderSummary, cleanPhone: string) {
+    const nextOrderId = Number(response.orderId ?? response.id ?? 0);
+    const nextOrderNumber =
+      response.orderReference?.trim() ||
+      response.orderNumber?.trim() ||
+      response.code?.trim() ||
+      null;
+    if (!nextOrderNumber) {
+      throw new Error("O pedido foi recebido, mas a referência não chegou na resposta. Tenta novamente ou contacta o suporte.");
+    }
+    const nextMessage = response.message || "Recebemos o teu pedido. Vamos analisar e entrar em contacto pelo telefone informado.";
+
+    setSuccessOrder({
+      id: nextOrderId,
+      number: nextOrderNumber,
+      message: nextMessage,
+      firstOrder: Boolean(response.firstOrder),
+      firstGuestOrder: Boolean(response.firstGuestOrder ?? response.firstOrder),
+      authenticatedOrder: Boolean(response.authenticatedOrder),
+      accountAlreadyExists: Boolean(response.accountAlreadyExists),
+      temporaryPassword: response.temporaryPassword,
+      loginIdentifier: response.loginIdentifier,
+    });
+    setSubmittedOrderSummary(summaryToDisplay);
+    const phoneToKeep = userPhone || cleanPhone || phoneNumber || "+258";
+    setProductLink("");
+    orderItems.reset();
+    setVariant("");
+    setQuantity(1);
+    setPhoneNumber(phoneToKeep);
+    setAcceptedLegalTerms(false);
+    setScreenshots([]);
+    if (screenshotInputRef.current) {
+      screenshotInputRef.current.value = "";
+    }
+    setFeedback({ type: "success", msg: nextMessage });
   }
 
   return (
@@ -604,13 +701,25 @@ export default function NewExternalOrderPage() {
             Compra internacional
           </p>
           <h1 className="mt-2 font-[family-name:var(--font-sora)] text-3xl font-black leading-tight sm:text-4xl">
-            Peça uma cotação internacional
+            {isCatalogOrder ? "Peça uma cotação internacional" : "Encomenda por link"}
           </h1>
           <p className="mt-3 text-sm leading-7" style={{ color: MUTED }}>
-            {isLoggedIn
-              ? "Envia o link ou descreve o produto que pretendes comprar. A nossa equipa confirma o preço, disponibilidade e prazo antes do pagamento."
-              : "Envia o link ou descreve o produto, deixa o teu telefone e a nossa equipa confirma tudo antes de qualquer pagamento."}
+            {isCatalogOrder
+              ? isLoggedIn
+                ? "Envia o link ou descreve o produto que pretendes comprar. A nossa equipa confirma o preço, disponibilidade e prazo antes do pagamento."
+                : "Envia o link ou descreve o produto, deixa o teu telefone e a nossa equipa confirma tudo antes de qualquer pagamento."
+              : "Adiciona os produtos um a um: link, quantidade e, se quiseres, cor ou tamanho. Enviamos tudo num único pedido e confirmamos preço e prazo antes de pagares."}
           </p>
+          {!isCatalogOrder && !successOrder ? (
+            <ol className="mt-4 flex flex-wrap gap-2 text-xs font-black" aria-label="Passos">
+              {["Adiciona os produtos", "Deixa o contacto", "Envia o pedido"].map((step, index) => (
+                <li key={step} className="flex items-center gap-1.5 rounded-full border bg-white px-3 py-1.5" style={{ borderColor: BORDER, color: TEXT }}>
+                  <span className="flex h-5 w-5 items-center justify-center rounded-full text-[10px] text-white" style={{ background: RED }}>{index + 1}</span>
+                  {step}
+                </li>
+              ))}
+            </ol>
+          ) : null}
         </section>
 
         {successOrder ? (
@@ -749,21 +858,50 @@ export default function NewExternalOrderPage() {
                     <p className="mt-1 font-bold" style={{ color: TEXT }}>{getStoreLabel(submittedOrderSummary.store)}</p>
                   </div>
                   <div className="rounded-xl px-3 py-3" style={{ background: "#FFF8F5" }}>
-                    <p className="text-xs font-black uppercase tracking-[0.12em]" style={{ color: MUTED }}>Quantidade</p>
-                    <p className="mt-1 font-bold" style={{ color: TEXT }}>{submittedOrderSummary.quantity}</p>
-                  </div>
-                  <div className="rounded-xl px-3 py-3 sm:col-span-2" style={{ background: "#FFF8F5" }}>
                     <p className="text-xs font-black uppercase tracking-[0.12em]" style={{ color: MUTED }}>
-                      {submittedOrderSummary.inputType === "LINK" ? "Link enviado" : "Descrição enviada"}
+                      {submittedOrderSummary.items.length ? "Quantidade total" : "Quantidade"}
                     </p>
-                    <p className="mt-1 break-words font-bold leading-6" style={{ color: TEXT }}>{submittedOrderSummary.input}</p>
-                  </div>
-                  <div className="rounded-xl px-3 py-3 sm:col-span-2" style={{ background: "#FFF8F5" }}>
-                    <p className="text-xs font-black uppercase tracking-[0.12em]" style={{ color: MUTED }}>Características informadas</p>
-                    <p className="mt-1 whitespace-pre-wrap font-bold leading-6" style={{ color: TEXT }}>
-                      {submittedOrderSummary.characteristics || "Nenhuma característica adicional informada."}
+                    <p className="mt-1 font-bold" style={{ color: TEXT }}>
+                      {submittedOrderSummary.items.length
+                        ? `${productsLabel(submittedOrderSummary.items.length)} · ${unitsLabel(submittedOrderSummary.quantity)}`
+                        : submittedOrderSummary.quantity}
                     </p>
                   </div>
+                  {submittedOrderSummary.items.length ? (
+                    <div className="rounded-xl px-3 py-3 sm:col-span-2" style={{ background: "#FFF8F5" }}>
+                      <p className="text-xs font-black uppercase tracking-[0.12em]" style={{ color: MUTED }}>Produtos enviados</p>
+                      <ol className="mt-2 grid gap-2">
+                        {submittedOrderSummary.items.map((item, index) => (
+                          <li key={item.id} className="rounded-lg bg-white px-3 py-2.5">
+                            <p className="font-black" style={{ color: TEXT }}>
+                              {index + 1}. {getStoreLabel(item.store)} · {unitsLabel(item.quantity)}
+                            </p>
+                            {item.link ? (
+                              <p className="mt-0.5 break-all text-xs font-semibold" style={{ color: MUTED }}>{item.link}</p>
+                            ) : null}
+                            <p className="mt-0.5 whitespace-pre-wrap break-words text-sm" style={{ color: "#3F3F46" }}>
+                              {item.description || "Sem descrição"}
+                            </p>
+                          </li>
+                        ))}
+                      </ol>
+                    </div>
+                  ) : (
+                    <>
+                      <div className="rounded-xl px-3 py-3 sm:col-span-2" style={{ background: "#FFF8F5" }}>
+                        <p className="text-xs font-black uppercase tracking-[0.12em]" style={{ color: MUTED }}>
+                          {submittedOrderSummary.inputType === "LINK" ? "Link enviado" : "Descrição enviada"}
+                        </p>
+                        <p className="mt-1 break-words font-bold leading-6" style={{ color: TEXT }}>{submittedOrderSummary.input}</p>
+                      </div>
+                      <div className="rounded-xl px-3 py-3 sm:col-span-2" style={{ background: "#FFF8F5" }}>
+                        <p className="text-xs font-black uppercase tracking-[0.12em]" style={{ color: MUTED }}>Características informadas</p>
+                        <p className="mt-1 whitespace-pre-wrap font-bold leading-6" style={{ color: TEXT }}>
+                          {submittedOrderSummary.characteristics || "Nenhuma característica adicional informada."}
+                        </p>
+                      </div>
+                    </>
+                  )}
                   <div className="rounded-xl px-3 py-3" style={{ background: "#FFF8F5" }}>
                     <p className="text-xs font-black uppercase tracking-[0.12em]" style={{ color: MUTED }}>Telefone</p>
                     <p className="mt-1 font-bold" style={{ color: TEXT }}>{submittedOrderSummary.phone}</p>
@@ -923,18 +1061,23 @@ export default function NewExternalOrderPage() {
               </div>
             ) : null}
 
-            <form onSubmit={(event) => void handleSubmit(event)} className="rounded-[28px] border bg-white p-5 shadow-sm sm:p-7" style={{ borderColor: BORDER }}>
+            <form onSubmit={(event) => void handleSubmit(event)} className="grid gap-4">
+              {!isCatalogOrder ? (
+                <ExternalOrderItemsBuilder state={orderItems} disabled={isSubmitting} linkInputRef={itemLinkInputRef} />
+              ) : null}
+
+              <div className="rounded-[24px] border bg-white p-4 shadow-sm sm:p-6" style={{ borderColor: BORDER }}>
+              {!isCatalogOrder ? (
+                <div className="mb-5">
+                  <p className="text-xs font-black uppercase tracking-[0.18em]" style={{ color: RED }}>Contacto</p>
+                  <h2 className="mt-1 font-[family-name:var(--font-sora)] text-lg font-black sm:text-xl" style={{ color: TEXT }}>
+                    Como falamos contigo
+                  </h2>
+                </div>
+              ) : null}
               <div className="grid gap-6">
 
-                {/* Store logos — same picker as the home page */}
-                <div>
-                  <span className="text-sm font-black">Loja de origem</span>
-                  <p className="mt-0.5 text-xs font-semibold" style={{ color: MUTED }}>
-                    Escolhe a loja onde está o produto. Se colares o link, detectamos a loja automaticamente.
-                  </p>
-                  <StoreLogoPicker value={selectedStore} onChange={setSelectedStore} disabled={isSubmitting} className="mt-3" />
-                </div>
-
+                {isCatalogOrder ? (<>
                 {/* Product input — URL or description */}
                 <div>
                   <label htmlFor="productInput" className="text-sm font-black">
@@ -945,12 +1088,7 @@ export default function NewExternalOrderPage() {
                     ref={productInputRef}
                     value={productLink}
                     onChange={(event) => {
-                      const nextValue = event.target.value;
-                      const parsed = extractExternalOrderInput(nextValue);
-                      setProductLink(nextValue);
-                      if (parsed.sourceStore) {
-                        setSelectedStore(normalizeStore(parsed.sourceStore));
-                      }
+                      setProductLink(event.target.value);
                       clearFieldError("product");
                     }}
                     disabled={isSubmitting}
@@ -1105,6 +1243,8 @@ export default function NewExternalOrderPage() {
                   </div>
                 </div>
 
+                </>) : null}
+
                 {/* Primary phone */}
                 <div>
                   <label htmlFor="phoneInput" className="text-sm font-black">
@@ -1230,14 +1370,53 @@ export default function NewExternalOrderPage() {
                   </p>
                 ) : null}
 
+              </div>
+              </div>
+
+              <div className="rounded-[24px] border bg-white p-4 shadow-sm sm:p-6" style={{ borderColor: isCatalogOrder ? BORDER : RED }}>
+              <div className="grid gap-4">
+                {!isCatalogOrder ? (
+                  <div>
+                    <p className="text-xs font-black uppercase tracking-[0.18em]" style={{ color: RED }}>Resumo</p>
+                    {orderItems.items.length ? (
+                      <>
+                        <p className="mt-1 font-[family-name:var(--font-sora)] text-lg font-black sm:text-xl" style={{ color: TEXT }}>
+                          {productsLabel(orderItems.items.length)} · {unitsLabel(orderItems.items.reduce((sum, item) => sum + item.quantity, 0))}
+                        </p>
+                        <ol className="mt-3 grid gap-1.5">
+                          {orderItems.items.map((item, index) => (
+                            <li key={item.id} className="flex gap-2 text-sm leading-6" style={{ color: TEXT }}>
+                              <span className="w-5 shrink-0 font-black" style={{ color: RED }}>{index + 1}.</span>
+                              <span className="min-w-0">
+                                <span className="font-bold">{getStoreLabel(item.store)} · {unitsLabel(item.quantity)}</span>
+                                <span style={{ color: MUTED }}> · {item.link ? linkDomain(item.link) : "sem link"}</span>
+                                {item.description ? <span className="block break-words text-xs" style={{ color: MUTED }}>{item.description}</span> : null}
+                              </span>
+                            </li>
+                          ))}
+                        </ol>
+                      </>
+                    ) : (
+                      <p className="mt-1 text-sm font-semibold leading-6" style={{ color: MUTED }}>
+                        {orderItems.draftHasContent
+                          ? "O produto do formulário será incluído quando enviares."
+                          : "Ainda sem produtos. Adiciona pelo menos um produto acima."}
+                      </p>
+                    )}
+                    <p className="mt-3 rounded-xl px-3 py-2.5 text-xs font-semibold leading-5" style={{ background: "#ECFDF5", color: "#166534" }}>
+                      Não pagas nada agora. Confirmamos preço, disponibilidade e prazo antes do pagamento.
+                    </p>
+                  </div>
+                ) : null}
+
                 <button
                   type="submit"
                   aria-busy={isSubmitting}
                   disabled={isSubmitting}
-                  className="w-full rounded-2xl px-5 py-4 text-base font-black text-white transition disabled:cursor-not-allowed disabled:opacity-60"
+                  className="w-full rounded-2xl px-5 py-4 text-base font-black text-white shadow-sm transition active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
                   style={{ background: RED }}
                 >
-                  {isSubmitting ? "A enviar pedido..." : "Enviar pedido de cotação"}
+                  {isSubmitting ? "A enviar pedido..." : isCatalogOrder ? "Enviar pedido de cotação" : "Enviar pedido à ShopeeMz"}
                 </button>
                 <ClientActionFeedback
                   feedback={feedback && feedback.type !== "success" ? feedback : null}
@@ -1245,6 +1424,7 @@ export default function NewExternalOrderPage() {
                   actionLabel={feedback?.type === "error" && /sessão expirada|Inicia sessão/i.test(feedback.msg) ? "Entrar novamente" : undefined}
                   actionHref={feedback?.type === "error" && /sessão expirada|Inicia sessão/i.test(feedback.msg) ? "/login?redirect=%2Forders%2Fexternal%2Fnew" : undefined}
                 />
+              </div>
               </div>
             </form>
           </>
