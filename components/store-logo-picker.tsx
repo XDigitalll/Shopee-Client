@@ -10,16 +10,16 @@ const DARK = "#1A1410";
 export type StoreMeta = { id: string; label: string; hint: string; logo?: string };
 
 export const STORES_META: StoreMeta[] = [
-  { id: "SHEIN",       label: "SHEIN",      hint: "shein.com" },
+  { id: "SHEIN",       label: "SHEIN",      hint: "shein.com",      logo: "/images/stores/shein.svg" },
   { id: "AMAZON",      label: "Amazon",     hint: "amazon.com",     logo: "/stores/amazon.svg" },
-  { id: "TEMU",        label: "Temu",       hint: "temu.com" },
+  { id: "TEMU",        label: "Temu",       hint: "temu.com",       logo: "/images/stores/temu.svg" },
   { id: "ALI_EXPRESS", label: "AliExpress", hint: "aliexpress.com", logo: "/stores/aliexpress.svg" },
   { id: "ALI_BABA",    label: "Alibaba",    hint: "alibaba.com",    logo: "/stores/alibaba.svg" },
   { id: "ZARA",        label: "Zara",       hint: "zara.com",       logo: "/stores/zara.svg" },
-  { id: "MR_PRICE",    label: "Mr Price",   hint: "mrprice.co.za" },
+  { id: "MR_PRICE",    label: "Mr Price",   hint: "mrprice.co.za",  logo: "/images/stores/mr-price.svg" },
   { id: "MAKRO",       label: "Makro",      hint: "makro.co.za" },
   { id: "BASH",        label: "Bash",       hint: "bash.com" },
-  { id: "PINDUODUO",   label: "Pinduoduo",  hint: "pinduoduo.com" },
+  { id: "PINDUODUO",   label: "Pinduoduo",  hint: "pinduoduo.com",  logo: "/images/stores/pinduoduo.png" },
   { id: "YUPOO",       label: "Yupoo",      hint: "yupoo.com" },
   { id: "OTHER",       label: "Outra loja", hint: "outra loja" },
 ];
