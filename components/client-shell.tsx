@@ -270,20 +270,6 @@ export function ClientShell({ children, fullWidth = false }: { children: ReactNo
     };
   }, [isReady, loadCartCount, token]);
 
-  const pageTitle = useMemo(() => {
-    if (pathname?.startsWith("/orders/external/new")) return "Comprar do estrangeiro";
-    if (pathname?.startsWith("/catalogo")) return MADE_TO_ORDER.label;
-    if (pathname?.startsWith("/orders")) return "Meus pedidos";
-    if (pathname?.startsWith("/cart")) return "Carrinho";
-    if (pathname?.startsWith("/checkout")) return "Checkout";
-    if (pathname?.startsWith("/external-order")) return "Comprar do estrangeiro";
-    if (pathname?.startsWith("/store")) return READY_STOCK.label;
-    if (pathname?.startsWith("/profile")) return "Meu perfil";
-    if (pathname?.startsWith(GLOBAL_SEARCH_PATH)) return "Pesquisar";
-    if (pathname?.startsWith("/settings")) return "Definições";
-    return "Página inicial";
-  }, [pathname]);
-
   if (needsAuth && (!isReady || (!token && !isLoggingOut))) {
     return <GlobalAppLoader />;
   }
@@ -298,11 +284,11 @@ export function ClientShell({ children, fullWidth = false }: { children: ReactNo
     <div className="min-h-screen overflow-x-hidden flex flex-col" style={{ background: "#FFF8F5" }}>
       <header className="fixed inset-x-0 top-0 z-50 overflow-x-clip border-b shadow-sm" style={{ background: RED, borderColor: "rgba(255,255,255,0.12)" }}>
         <div className="mx-auto flex h-14 max-w-7xl items-center gap-2 px-3 sm:h-16 sm:px-6 lg:px-8">
-          <Link href="/" className="flex min-w-0 items-center gap-2 shrink">
+          <Link href="/" aria-label="ShopeeMz — página inicial" className="flex shrink-0 items-center gap-2">
             <Logo size="sm" white />
           </Link>
 
-          <div className="hidden lg:flex flex-1 items-center justify-center gap-1 xl:gap-2">
+          <nav aria-label="Navegação principal" className="hidden min-w-0 flex-1 items-center justify-center gap-1 lg:flex xl:gap-2">
             {navItems.map((item) => {
               const isActive = isNavItemActive(item.href, pathname);
               return (
@@ -327,11 +313,7 @@ export function ClientShell({ children, fullWidth = false }: { children: ReactNo
                 </Link>
               );
             })}
-          </div>
-
-          <div className="hidden xl:block text-center flex-1 lg:flex-none">
-            <p className="text-sm font-black text-white" style={{ fontFamily: "'Sora', sans-serif" }}>{pageTitle}</p>
-          </div>
+          </nav>
 
           {/* Global search (all pages, all widths): products from both "Pronta entrega" (/store) and "Por encomenda" (/catalogo). */}
           <Link
@@ -342,7 +324,7 @@ export function ClientShell({ children, fullWidth = false }: { children: ReactNo
             className="press ml-auto inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-full bg-white/16 px-2.5 text-white transition hover:bg-white/24 md:px-4"
           >
             <HeaderSearchIcon />
-            <span className="hidden text-sm font-semibold md:inline lg:hidden xl:inline">Pesquisar</span>
+            <span className="hidden text-sm font-semibold md:inline lg:hidden 2xl:inline">Pesquisar</span>
           </Link>
 
           {/* Cart: always visible (phone and desktop, with or without session). Without session the count is 0 and /cart offers Entrar. */}
