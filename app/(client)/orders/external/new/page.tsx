@@ -6,6 +6,7 @@ import { FormEvent, useEffect, useRef, useState } from "react";
 
 import { ClientActionFeedback, ClientFeedbackDock } from "@/components/client-feedback-state";
 import { useAuth } from "@/components/auth-provider";
+import { STORES_META, StoreLogoPicker, getStoreLabel } from "@/components/store-logo-picker";
 import { apiFetch } from "@/lib/api-client";
 import { normalizeClientError } from "@/lib/client-errors";
 import { extractExternalOrderInput } from "@/lib/external-order-input-parser";
@@ -26,25 +27,11 @@ const KNOWN_DOMAINS = ["shein.com", "temu.com", "amazon", "aliexpress", "zara.co
 const SPAM_WORDS = new Set(["oi", "olá", "ola", "ok", "sim", "nao", "não", "produto", "quero", "item", "123", "teste", "test", "ajuda", "help", "info", "hi", "hey", "bom", "obrigado"]);
 const MIN_DESC_CHARS = 10;
 const MIN_DESC_WORDS = 2;
-const STORE_OPTIONS = [
-  { id: "SHEIN", label: "Shein" },
-  { id: "AMAZON", label: "Amazon" },
-  { id: "TEMU", label: "Temu" },
-  { id: "ALI_EXPRESS", label: "AliExpress" },
-  { id: "ALI_BABA", label: "Alibaba" },
-  { id: "MR_PRICE", label: "Mr Price" },
-  { id: "MAKRO", label: "Makro" },
-  { id: "BASH", label: "Bash" },
-  { id: "ZARA", label: "Zara" },
-  { id: "PINDUODUO", label: "Pinduoduo" },
-  { id: "YUPOO", label: "Yupoo" },
-  { id: "OTHER", label: "Outras" },
-];
 
 function normalizeStore(value: string | null): string {
   if (!value) return "SHEIN";
   const normalized = value.trim().toUpperCase().replace(/[-\s]+/g, "_");
-  return STORE_OPTIONS.some((store) => store.id === normalized) ? normalized : "OTHER";
+  return STORES_META.some((store) => store.id === normalized) ? normalized : "OTHER";
 }
 
 function looksLikeUrl(value: string): boolean {
@@ -611,7 +598,7 @@ export default function NewExternalOrderPage() {
     <>
       <ClientFeedbackDock feedback={feedback?.type === "success" || feedback?.type === "loading" ? feedback : null} onClose={() => setFeedback(null)} placement="center" />
 
-      <main className="mx-auto w-full max-w-2xl px-4 py-6 sm:px-6 lg:py-10" style={{ color: TEXT }}>
+      <main className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6 lg:py-10" style={{ color: TEXT }}>
         <section className="mb-6">
           <p className="text-xs font-black uppercase tracking-[0.22em]" style={{ color: RED }}>
             Compra internacional
@@ -759,7 +746,7 @@ export default function NewExternalOrderPage() {
                 <div className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
                   <div className="rounded-xl px-3 py-3" style={{ background: "#FFF8F5" }}>
                     <p className="text-xs font-black uppercase tracking-[0.12em]" style={{ color: MUTED }}>Loja escolhida</p>
-                    <p className="mt-1 font-bold" style={{ color: TEXT }}>{submittedOrderSummary.store}</p>
+                    <p className="mt-1 font-bold" style={{ color: TEXT }}>{getStoreLabel(submittedOrderSummary.store)}</p>
                   </div>
                   <div className="rounded-xl px-3 py-3" style={{ background: "#FFF8F5" }}>
                     <p className="text-xs font-black uppercase tracking-[0.12em]" style={{ color: MUTED }}>Quantidade</p>
@@ -939,30 +926,13 @@ export default function NewExternalOrderPage() {
             <form onSubmit={(event) => void handleSubmit(event)} className="rounded-[28px] border bg-white p-5 shadow-sm sm:p-7" style={{ borderColor: BORDER }}>
               <div className="grid gap-6">
 
-                {/* Store chips — wrap on mobile */}
+                {/* Store logos — same picker as the home page */}
                 <div>
-                  <span className="text-sm font-black">Loja</span>
-                  <div className="mt-2 flex flex-wrap gap-2">
-                    {STORE_OPTIONS.map((store) => {
-                      const active = selectedStore === store.id;
-                      return (
-                        <button
-                          key={store.id}
-                          type="button"
-                          onClick={() => setSelectedStore(store.id)}
-                          disabled={isSubmitting}
-                          className="rounded-full border px-4 py-2 text-sm font-black transition"
-                          style={{
-                            borderColor: active ? RED : BORDER,
-                            background: active ? SOFT : "#FFFDFC",
-                            color: active ? RED : TEXT,
-                          }}
-                        >
-                          {store.label}
-                        </button>
-                      );
-                    })}
-                  </div>
+                  <span className="text-sm font-black">Loja de origem</span>
+                  <p className="mt-0.5 text-xs font-semibold" style={{ color: MUTED }}>
+                    Escolhe a loja onde está o produto. Se colares o link, detectamos a loja automaticamente.
+                  </p>
+                  <StoreLogoPicker value={selectedStore} onChange={setSelectedStore} disabled={isSubmitting} className="mt-3" />
                 </div>
 
                 {/* Product input — URL or description */}
@@ -1015,7 +985,7 @@ export default function NewExternalOrderPage() {
                         <div className="flex flex-wrap gap-2">
                           {parsedInput.sourceStore ? (
                             <span className="rounded-full px-3 py-1 text-xs font-black" style={{ background: "#DCFCE7", color: "#166534" }}>
-                              Loja detectada: {parsedInput.sourceStore.replace("_", " ")}
+                              Loja detectada: {getStoreLabel(normalizeStore(parsedInput.sourceStore))}
                             </span>
                           ) : null}
                           {parsedInput.productLink ? (
