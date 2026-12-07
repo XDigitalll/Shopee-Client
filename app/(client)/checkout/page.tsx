@@ -308,7 +308,7 @@ export default function CheckoutPage() {
       if (result) {
         setSubmitFeedback({ type: "success", msg: "Nome guardado. Já podes continuar para o pagamento." });
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       setSubmitFeedback({
         type: "error",
         msg: normalizeClientError(error, "Não foi possível guardar o nome agora. Tenta novamente.").message,
@@ -457,7 +457,7 @@ export default function CheckoutPage() {
         msg: `Pedido ${orderDisplayCode(primaryOrder)} criado com sucesso. A proposta será analisada pela equipa.`,
       });
       router.push("/orders");
-    } catch (error: any) {
+    } catch (error: unknown) {
       setSubmitFeedback({ type: "error", msg: normalizeClientError(error, "Não conseguimos criar o pedido agora. Tenta novamente.").message });
     } finally {
       setIsSubmitting(false);
@@ -492,7 +492,7 @@ export default function CheckoutPage() {
       setCoupon(payload);
       setCouponCode(payload.code || couponCode.trim().toUpperCase());
       setCouponFeedback({ type: "success", msg: payload.message || "Cupão aplicado com sucesso." });
-    } catch (error: any) {
+    } catch (error: unknown) {
       setCoupon(null);
       setCouponFeedback({ type: "error", msg: normalizeClientError(error, "Cupão inválido ou expirado.").message });
     } finally {

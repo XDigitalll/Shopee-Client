@@ -58,7 +58,9 @@ describe("button-like links opt in with .press", () => {
   });
 
   test("the logo link is not turned into a pressable control", () => {
-    assert.match(shell, /<Link href="\/" className="flex min-w-0 items-c/);
+    const logoLink = shell.match(/<Link href="\/"[^>]*>\s*<Logo /);
+    assert.ok(logoLink, "logo link must exist in the header");
+    assert.doesNotMatch(logoLink[0], /press/);
   });
 });
 

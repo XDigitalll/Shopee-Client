@@ -43,8 +43,14 @@ describe("client delivery payment card", () => {
     assert.match(page, /Total a pagar agora/);
     assert.match(page, /Escolher forma de pagamento/);
     assert.match(page, /href=\{`\/orders\/\$\{order\.id\}\/payment\?mode=paysuite&purpose=delivery`\}/);
-    assert.doesNotMatch(page, /href=\{order\.activeDeliveryPaymentUrl\}/);
-    assert.doesNotMatch(page, /Continuar pagamento\s*<\/(?:a|Link)>/);
+    const received = page.indexOf("deliveryPaymentReceived ? (");
+    const pending = page.indexOf("Pagamento pendente na entrega", received);
+    const resume = page.indexOf("href={order.activeDeliveryPaymentUrl}");
+    assert.ok(received > -1 && pending > received, "the card must branch on deliveryPaymentReceived first");
+    assert.ok(resume > pending, "resuming a payment is only offered while the payment is still pending");
+    assert.equal(page.split("href={order.activeDeliveryPaymentUrl}").length, 2, "only one resume link");
+    assert.match(page, /order\.hasActiveDeliveryPaymentAttempt && order\.activeDeliveryPaymentUrl \? \(\s*<a\s+href=\{order\.activeDeliveryPaymentUrl\}/);
+    assert.match(page, /Não existe valor pendente para cobrar neste pedido\./);
     assert.doesNotMatch(page, /Math\.max\(0, order\.remainingAmountOnDelivery - order\.deliveryFee\)/);
   });
 });

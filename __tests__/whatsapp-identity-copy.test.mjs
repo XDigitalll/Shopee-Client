@@ -16,7 +16,7 @@ test("customer pages describe WhatsApp order tracking as upcoming", () => {
   const tracking = read("app/track/[reference]/page.tsx");
 
   for (const source of [externalOrder, checkout, orders, tracking]) {
-    assert.match(source, /Em breve/);
+    assert.match(source, /em breve/i);
     assert.match(source, /Por agora/);
     assert.doesNotMatch(source, /Usa o mesmo n[úu]mero da tua conta para consultar pedidos no WhatsApp/);
   }

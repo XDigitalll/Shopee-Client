@@ -37,7 +37,7 @@ describe("external order shared-message parser contract", () => {
     assert.ok(page.includes("Organizamos automaticamente os dados do produto para ti."));
     assert.ok(page.includes("Loja detectada"));
     assert.ok(page.includes("Link encontrado"));
-    assert.ok(page.includes("Descricao limpa"));
+    assert.ok(page.includes("Descrição limpa"));
   });
 
   it("frontend sends structured fields for backend re-cleaning", () => {

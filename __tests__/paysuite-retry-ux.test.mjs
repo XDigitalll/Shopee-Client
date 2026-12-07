@@ -91,7 +91,10 @@ describe("PaySuite retry UX contract", () => {
     assert.match(paymentPage, /checkoutUrl: undefined/);
     assert.match(paymentPage, /paymentReference: undefined/);
     assert.match(paymentPage, /setIsChoosingAnotherPaySuiteMethod\(true\)/);
-    assert.match(paymentPage, /shouldBlockDuplicatePayment\(paysuitePayment\) && !isChoosingAnotherPaySuiteMethod/);
+    assert.match(
+      paymentPage,
+      /if \(shouldBlockDuplicatePayment\(paysuitePayment\)\) \{[\s\S]{0,260}if \(!isChoosingAnotherPaySuiteMethod\) \{\s*setFeedback\(\{ type: "error", msg: "Já existe uma tentativa de pagamento em curso\. Aguarda a confirmação\." \}\);[\s\S]{0,120}return;/,
+    );
     assert.match(paymentPage, /PAYSUITE_METHOD_SWITCH_REQUEST/);
     assert.match(paymentPage, /PAYSUITE_CREATE_PAYMENT_REQUEST/);
     assert.match(paymentPage, /method: paysuiteMethod/);
