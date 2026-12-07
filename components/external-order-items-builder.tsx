@@ -357,10 +357,13 @@ export function ExternalOrderItemsBuilder({
   state,
   disabled = false,
   linkInputRef,
+  onContinue,
 }: {
   state: ExternalOrderItemsState;
   disabled?: boolean;
   linkInputRef: RefObject<HTMLInputElement | null>;
+  /** Leva o cliente ao passo seguinte (contacto e envio), mais abaixo na página. */
+  onContinue?: () => void;
 }) {
   const { items, draft, setDraft, draftError, editingId, editingIndex, notice, flashId } = state;
   const descriptionRef = useRef<HTMLTextAreaElement | null>(null);
@@ -368,7 +371,12 @@ export function ExternalOrderItemsBuilder({
   const photosInOtherItems = totalPhotos(items.filter((item) => item.id !== editingId));
   const photosLeft = Math.max(0, MAX_ORDER_PHOTOS - photosInOtherItems - draft.photos.length);
   const formCardRef = useRef<HTMLDivElement | null>(null);
+  const listRef = useRef<HTMLElement | null>(null);
   const isEditing = editingIndex >= 0;
+  // Depois do primeiro produto o formulário fecha-se: o cliente vê a lista e escolhe entre
+  // juntar outro produto ou continuar. Só volta a abrir quando ele o pede (ou ao editar).
+  const [addingMore, setAddingMore] = useState(false);
+  const showForm = items.length === 0 || isEditing || addingMore || state.draftHasContent || Boolean(draftError);
   const units = totalUnits(items);
   const atLimit = !isEditing && items.length >= MAX_ORDER_ITEMS;
 
@@ -382,7 +390,10 @@ export function ExternalOrderItemsBuilder({
   const handleCommit = () => {
     const result = state.commitDraft();
     if (result.ok) {
-      requestAnimationFrame(() => linkInputRef.current?.focus());
+      setAddingMore(false);
+      // Sem voltar a abrir o teclado: mostra a lista com o produto novo e as duas opções seguintes.
+      (document.activeElement as HTMLElement | null)?.blur?.();
+      requestAnimationFrame(() => listRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
     } else {
       focusDraftError(result.error.field);
     }
@@ -396,9 +407,21 @@ export function ExternalOrderItemsBuilder({
     });
   };
 
-  return (
-    <div className="grid gap-4">
-      {/* ── Adicionar / editar produto ─────────────────────────────── */}
+  const handleAddAnother = () => {
+    setAddingMore(true);
+    requestAnimationFrame(() => {
+      formCardRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      linkInputRef.current?.focus({ preventScroll: true });
+    });
+  };
+
+  const handleCloseForm = () => {
+    state.cancelEdit();
+    setAddingMore(false);
+  };
+
+  // ── Adicionar / editar produto ───────────────────────────────
+  const formCard = showForm ? (
       <div
         ref={formCardRef}
         className="rounded-[24px] border bg-white p-4 shadow-sm sm:p-6"
@@ -407,7 +430,7 @@ export function ExternalOrderItemsBuilder({
         <div className="flex items-start justify-between gap-3">
           <div>
             <p className="text-xs font-black uppercase tracking-[0.18em]" style={{ color: RED }}>
-              {isEditing ? `A editar produto ${editingIndex + 1}` : `Produto ${items.length + 1}`}
+              {isEditing ? `A editar produto ${editingIndex + 1}` : `Passo 1 de 3 · Produto ${items.length + 1}`}
             </p>
             <h2 className="mt-1 font-[family-name:var(--font-sora)] text-lg font-black sm:text-xl" style={{ color: TEXT }}>
               {isEditing ? "Corrige os dados e guarda" : items.length ? "Adicionar outro produto" : "Adiciona o primeiro produto"}
@@ -609,20 +632,20 @@ export function ExternalOrderItemsBuilder({
           )}
         </div>
 
-        <div className={`mt-5 grid gap-2.5 ${isEditing ? "sm:grid-cols-2" : ""}`}>
+        <div className={`mt-5 grid gap-2.5 ${isEditing || items.length ? "sm:grid-cols-2" : ""}`}>
           <button
             type="button"
             onClick={handleCommit}
             disabled={disabled || atLimit}
             className="flex w-full items-center justify-center gap-2 rounded-2xl border-2 px-5 py-3.5 text-sm font-black transition active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50"
-            style={{ borderColor: RED, color: isEditing ? "white" : RED, background: isEditing ? RED : "white" }}
+            style={{ borderColor: RED, color: "white", background: RED }}
           >
-            {isEditing ? "Guardar alterações" : <><PlusIcon /> Adicionar produto</>}
+            {isEditing ? "Guardar alterações" : <><PlusIcon /> {items.length ? "Juntar este produto ao pedido" : "Adicionar produto"}</>}
           </button>
-          {isEditing ? (
+          {isEditing || items.length ? (
             <button
               type="button"
-              onClick={state.cancelEdit}
+              onClick={handleCloseForm}
               disabled={disabled}
               className="w-full rounded-2xl border px-5 py-3.5 text-sm font-black transition disabled:opacity-50"
               style={{ borderColor: BORDER, color: TEXT, background: "white" }}
@@ -637,6 +660,11 @@ export function ExternalOrderItemsBuilder({
           </p>
         ) : null}
       </div>
+  ) : null;
+
+  return (
+    <div className="grid gap-4">
+      {items.length === 0 ? formCard : null}
 
       {/* Feedback de adicionar / editar / remover */}
       <div aria-live="polite" className="min-h-0">
@@ -656,7 +684,7 @@ export function ExternalOrderItemsBuilder({
       </div>
 
       {/* ── Lista de produtos do pedido ────────────────────────────── */}
-      <section aria-labelledby="order-items-title" className="rounded-[24px] border p-4 sm:p-6" style={{ borderColor: BORDER, background: "#FFF8F5" }}>
+      <section ref={listRef} aria-labelledby="order-items-title" className="rounded-[24px] border p-4 sm:p-6" style={{ borderColor: BORDER, background: "#FFF8F5", scrollMarginTop: "96px" }}>
         <div className="flex flex-wrap items-end justify-between gap-2">
           <div>
             <p className="text-xs font-black uppercase tracking-[0.18em]" style={{ color: RED }}>Um único pedido</p>
@@ -764,6 +792,45 @@ export function ExternalOrderItemsBuilder({
           </ol>
         )}
       </section>
+
+      {items.length > 0 ? formCard : null}
+
+      {/* ── E agora? Outro produto ou continuar ────────────────────── */}
+      {items.length > 0 && !showForm ? (
+        <div className="rounded-[24px] border bg-white p-4 shadow-sm sm:p-6" style={{ borderColor: RED }}>
+          <p className="text-xs font-black uppercase tracking-[0.18em]" style={{ color: RED }}>E agora?</p>
+          <h2 className="mt-1 font-[family-name:var(--font-sora)] text-lg font-black sm:text-xl" style={{ color: TEXT }}>
+            Queres mais algum produto?
+          </h2>
+          <div className="mt-4 grid gap-2.5 sm:grid-cols-2">
+            <button
+              type="button"
+              onClick={handleAddAnother}
+              disabled={disabled || atLimit}
+              className="flex w-full items-center justify-center gap-2 rounded-2xl border-2 px-5 py-3.5 text-sm font-black transition active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50"
+              style={{ borderColor: RED, color: RED, background: "white" }}
+            >
+              <PlusIcon /> Sim, adicionar outro
+            </button>
+            {onContinue ? (
+              <button
+                type="button"
+                onClick={onContinue}
+                disabled={disabled}
+                className="flex w-full items-center justify-center gap-2 rounded-2xl border-2 px-5 py-3.5 text-sm font-black text-white transition active:scale-[0.99] disabled:opacity-50"
+                style={{ borderColor: RED, background: RED }}
+              >
+                Não, continuar <span aria-hidden="true">↓</span>
+              </button>
+            ) : null}
+          </div>
+          <p className="mt-3 text-xs font-semibold leading-5" style={{ color: MUTED }}>
+            {atLimit
+              ? `Chegaste ao máximo de ${MAX_ORDER_ITEMS} produtos neste pedido. Falta só o teu contacto e enviar.`
+              : "Para terminar falta só o teu contacto e enviar o pedido, logo abaixo."}
+          </p>
+        </div>
+      ) : null}
     </div>
   );
 }
