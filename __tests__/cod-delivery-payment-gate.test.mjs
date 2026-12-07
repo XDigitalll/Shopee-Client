@@ -32,8 +32,8 @@ describe("internal COD delivery payment gate", () => {
       ordersPage.indexOf("{order.adminMessageForClient"),
     );
 
-    assert.match(awaitingBlock, /Pagamento da entrega pendente/);
-    assert.match(awaitingBlock, /Pagar taxa de entrega/);
+    assert.match(awaitingBlock, /Pagamento pendente na entrega/);
+    assert.match(awaitingBlock, /Escolher forma de pagamento/);
     assert.match(awaitingBlock, /Enviar comprovativo/);
     assert.doesNotMatch(awaitingBlock, /Informar dinheiro/);
   });

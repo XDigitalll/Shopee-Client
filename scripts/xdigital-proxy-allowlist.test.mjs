@@ -110,3 +110,70 @@ test("D3: cancelamento PATCH não aceita ids não numéricos, segmentos a mais, 
   assert.equal(isAllowedXdigitalProxyPath(["admin", "orders", "5", "cancel"], "PATCH"), false);
   assert.equal(isAllowedXdigitalProxyPath(["admin", "orders", "5", "cancel"], "PUT"), false);
 });
+
+test("E7: o cliente consulta produtos, mudancas de preco, cobrancas e reembolsos da encomenda", () => {
+  for (const resource of ["lines", "price-adjustments", "supplementary-charges", "refunds"]) {
+    assert.equal(isAllowedXdigitalProxyPath(["orders", "41", resource], "GET"), true, resource);
+    assert.equal(isAllowedXdigitalProxyPath(["orders", "abc", resource], "GET"), false, resource);
+    assert.equal(isAllowedXdigitalProxyPath(["orders", "41", resource, "extra"], "GET"), false, resource);
+  }
+});
+
+test("E7: accoes do cliente permitidas", () => {
+  const allowed = [
+    ["orders", "41", "lines", "7", "remove"],
+    ["orders", "41", "price-adjustments", "3", "accept"],
+    ["orders", "41", "price-adjustments", "3", "remove"],
+    ["orders", "41", "supplementary-charges", "5", "proof"],
+    ["orders", "41", "refunds", "9", "destination"],
+  ];
+  for (const path of allowed) {
+    assert.equal(isAllowedXdigitalProxyPath(path, "POST"), true, path.join("/"));
+    assert.equal(isAllowedXdigitalProxyPath(path, "GET"), false, path.join("/"));
+    assert.equal(isAllowedXdigitalProxyPath(path, "PUT"), false, path.join("/"));
+    assert.equal(isAllowedXdigitalProxyPath(path, "DELETE"), false, path.join("/"));
+  }
+});
+
+test("E7: operacoes da equipa continuam fechadas ao cliente", () => {
+  const refused = [
+    [["orders", "41", "refunds"], "POST"],
+    [["orders", "41", "refunds", "9", "approve"], "POST"],
+    [["orders", "41", "refunds", "9", "payouts"], "POST"],
+    [["orders", "41", "supplementary-charges", "5", "approve"], "POST"],
+    [["orders", "41", "supplementary-charges", "5", "waivers"], "POST"],
+    [["orders", "41", "price-adjustments"], "POST"],
+    [["orders", "41", "lines"], "POST"],
+    [["orders", "41", "lines", "x", "remove"], "POST"],
+    [["orders", "x", "lines", "7", "remove"], "POST"],
+    [["admin", "finance", "refunds", "9", "approve"], "POST"],
+    [["admin", "orders", "41", "external-lines"], "GET"],
+    [["super-admin", "communications", "outbox", "settings"], "GET"],
+  ];
+  for (const [path, method] of refused) {
+    assert.equal(isAllowedXdigitalProxyPath(path, method), false, `${method} ${path.join("/")}`);
+  }
+});
+
+test("E7.1: historico financeiro da propria encomenda e so leitura", () => {
+  assert.equal(isAllowedXdigitalProxyPath(["orders", "41", "billing-history"], "GET"), true);
+  const refused = [
+    [["orders", "41", "billing-history"], "POST"],
+    [["orders", "41", "billing-history"], "PUT"],
+    [["orders", "41", "billing-history"], "PATCH"],
+    [["orders", "41", "billing-history"], "DELETE"],
+    [["orders", "x", "billing-history"], "GET"],
+    [["orders", "41", "billing-history", "2"], "GET"],
+    [["orders", "billing-history"], "GET"],
+    [["admin", "finance", "approvals"], "GET"],
+    [["admin", "finance", "orders", "41", "lines"], "GET"],
+    [["admin", "finance", "refunds", "9", "evidence-url"], "GET"],
+    [["admin", "finance", "receipts", "9", "evidence-url"], "GET"],
+    [["super-admin", "communications", "dispatches"], "GET"],
+    [["super-admin", "communications", "history"], "GET"],
+    [["customer", "notifications"], "GET"],
+  ];
+  for (const [path, method] of refused) {
+    assert.equal(isAllowedXdigitalProxyPath(path, method), false, `${method} ${path.join("/")}`);
+  }
+});

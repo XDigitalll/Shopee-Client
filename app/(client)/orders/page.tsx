@@ -1972,6 +1972,7 @@ export default function OrdersPage() {
                 {busyOrderId === order.id ? "A confirmar..." : "Confirmar receção"}
               </button>
             )}
+            {isExternal && <Link href={`/orders/${order.id}/billing`} onClick={() => void markOrderUpdatesSeen(order.id)} className="rounded-2xl border px-4 py-2.5 text-sm font-bold" style={{ borderColor: "#F2D4CC", color: RED }}>Produtos, pagamentos e reembolsos</Link>}
             {status === "DELIVERED" && <Link href={`/orders/${order.id}/receipt`} className="rounded-2xl border px-4 py-2.5 text-sm font-bold" style={{ borderColor: "#F2D4CC", color: RED }}>Ver detalhes</Link>}
             {status === "DELIVERED" && <Link href="/store" className="rounded-2xl px-4 py-2.5 text-sm font-black text-white" style={{ background: RED }}>Repetir pedido</Link>}
             {canCustomerCancel(status) && (
