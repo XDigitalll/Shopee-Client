@@ -175,6 +175,7 @@ export default function NewExternalOrderPage() {
   const temporaryAccessRef = useRef<HTMLDivElement | null>(null);
   const itemLinkInputRef = useRef<HTMLInputElement | null>(null);
   const submittingRef = useRef(false);
+  const finishSectionRef = useRef<HTMLDivElement | null>(null);
   const orderItems = useExternalOrderItems();
   const { setDraft: setItemDraft } = orderItems;
   const isCatalogOrder = Boolean(catalogSlug);
@@ -996,13 +997,18 @@ export default function NewExternalOrderPage() {
 
             <form onSubmit={(event) => void handleSubmit(event)} className="grid gap-4">
               {!isCatalogOrder ? (
-                <ExternalOrderItemsBuilder state={orderItems} disabled={isSubmitting} linkInputRef={itemLinkInputRef} />
+                <ExternalOrderItemsBuilder
+                  state={orderItems}
+                  disabled={isSubmitting}
+                  linkInputRef={itemLinkInputRef}
+                  onContinue={() => finishSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}
+                />
               ) : null}
 
-              <div className="rounded-[24px] border bg-white p-4 shadow-sm sm:p-6" style={{ borderColor: BORDER }}>
+              <div ref={finishSectionRef} className="rounded-[24px] border bg-white p-4 shadow-sm sm:p-6" style={{ borderColor: BORDER, scrollMarginTop: "96px" }}>
               {!isCatalogOrder ? (
                 <div className="mb-5">
-                  <p className="text-xs font-black uppercase tracking-[0.18em]" style={{ color: RED }}>Contacto</p>
+                  <p className="text-xs font-black uppercase tracking-[0.18em]" style={{ color: RED }}>Passo 2 de 3 · Contacto</p>
                   <h2 className="mt-1 font-[family-name:var(--font-sora)] text-lg font-black sm:text-xl" style={{ color: TEXT }}>
                     Como falamos contigo
                   </h2>
@@ -1247,7 +1253,7 @@ export default function NewExternalOrderPage() {
               <div className="grid gap-4">
                 {!isCatalogOrder ? (
                   <div>
-                    <p className="text-xs font-black uppercase tracking-[0.18em]" style={{ color: RED }}>Resumo</p>
+                    <p className="text-xs font-black uppercase tracking-[0.18em]" style={{ color: RED }}>Passo 3 de 3 · Rever e enviar</p>
                     {orderItems.items.length ? (
                       <>
                         <p className="mt-1 font-[family-name:var(--font-sora)] text-lg font-black sm:text-xl" style={{ color: TEXT }}>
