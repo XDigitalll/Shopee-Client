@@ -8,6 +8,7 @@ import {
   ACCEPTED_PHOTO_TYPES,
   type ExternalOrderItem,
   MAX_ITEM_DESCRIPTION_CHARS,
+  MAX_ITEM_PHOTOS,
   MAX_ORDER_PHOTOS,
   MAX_ITEM_QUANTITY,
   MAX_ORDER_ITEMS,
@@ -18,10 +19,12 @@ import {
   linkDomain,
   parseItemLink,
   productsLabel,
+  totalPhotoBytes,
   totalPhotos,
   totalUnits,
   unitsLabel,
 } from "@/lib/external-order-items";
+import { PhotoCompressionError, type PhotoCompressionReason, compressPhoto } from "@/lib/image-compress";
 
 /** Produto no browser: as fotos são File, para seguirem no multipart. */
 export type OrderItem = ExternalOrderItem<File>;
@@ -49,6 +52,39 @@ type Notice = { text: string; undo?: { item: OrderItem; index: number } };
 
 export const EMPTY_DRAFT: ItemDraft = { link: "", quantity: 1, description: "", store: "SHEIN", noLink: false, photos: [] };
 
+const PHOTOS_PER_ITEM_MESSAGE = `Cada produto aceita até ${MAX_ITEM_PHOTOS} fotos.`;
+const PHOTOS_PER_ORDER_MESSAGE = `Cada pedido aceita até ${MAX_ORDER_PHOTOS} fotos no total. Envia este pedido e faz outro para os restantes produtos.`;
+const PHOTOS_SIZE_MESSAGE = "As fotos deste pedido chegaram ao tamanho máximo. Envia este pedido e faz outro para os restantes produtos.";
+
+const PHOTO_FAILURE_MESSAGES: Record<PhotoCompressionReason | "order-size", string> = {
+  "order-size": PHOTOS_SIZE_MESSAGE,
+  format: "Este ficheiro não é uma imagem JPG, PNG ou WebP. Escolhe outra foto.",
+  "too-large": "Esta foto é demasiado grande para ser preparada. Escolhe outra ou tira uma captura de ecrã.",
+  decode: "Não conseguimos abrir esta foto: pode estar danificada. Escolhe outra ou tira uma captura de ecrã.",
+  encode: "Não conseguimos preparar esta foto. Tenta de novo ou escolhe outra.",
+};
+
+// Um URL temporário por foto, reutilizado entre o formulário e a lista. É libertado quando a foto sai
+// do pedido; se a foto voltar (anular remoção), é criado outro na próxima vez que for mostrada.
+const photoUrlCache = new Map<File, string>();
+function photoUrl(file: File) {
+  let url = photoUrlCache.get(file);
+  if (!url) {
+    url = URL.createObjectURL(file);
+    photoUrlCache.set(file, url);
+  }
+  return url;
+}
+function releasePhotoUrls(files: File[]) {
+  for (const file of files) {
+    const url = photoUrlCache.get(file);
+    if (url) {
+      URL.revokeObjectURL(url);
+      photoUrlCache.delete(file);
+    }
+  }
+}
+
 let itemSequence = 0;
 function nextItemId() {
   itemSequence += 1;
@@ -71,6 +107,12 @@ export function useExternalOrderItems() {
   const [draftError, setDraftError] = useState<DraftError | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [flashId, setFlashId] = useState<string | null>(null);
+  /** Fotos ainda a ser reduzidas no browser. Enquanto for > 0 não se adiciona o produto nem se envia o pedido. */
+  const [processingPhotos, setProcessingPhotos] = useState(0);
+  const processingRef = useRef(false);
+  // Muda sempre que o formulário passa a ser de outro produto: fotos que acabem de ser preparadas
+  // depois disso já não pertencem ao produto que está no ecrã e são descartadas.
+  const draftSessionRef = useRef(0);
 
   useEffect(() => {
     if (!notice) return;
@@ -134,39 +176,89 @@ export function useExternalOrderItems() {
     if (draft.noLink && !isValidDescription(description) && draft.photos.length === 0) {
       return { ok: false, error: { field: "description", message: "Sem link, descreve bem o produto (nome, loja, cor, tamanho ou modelo) ou junta uma foto." } };
     }
-    const photosElsewhere = totalPhotos(items.filter((current) => current.id !== editingId));
-    if (photosElsewhere + draft.photos.length > MAX_ORDER_PHOTOS) {
-      return { ok: false, error: { field: "photos", message: `Cada pedido aceita até ${MAX_ORDER_PHOTOS} fotos no total. Remove alguma foto.` } };
+    const otherItems = items.filter((current) => current.id !== editingId);
+    const photoCheck = checkItemPhotos(draft.photos, [], totalPhotos(otherItems), totalPhotoBytes(otherItems));
+    if (!photoCheck.ok) {
+      const message = photoCheck.reason === "count" ? PHOTOS_PER_ITEM_MESSAGE
+        : photoCheck.reason === "order-count" ? PHOTOS_PER_ORDER_MESSAGE
+          : PHOTOS_SIZE_MESSAGE;
+      return { ok: false, error: { field: "photos", message: `${message} Remove alguma foto.` } };
     }
 
     const store = (link && detectExternalSourceStore(link)) || draft.store || "OTHER";
     return { ok: true, item: { id: editingId ?? nextItemId(), link, quantity, description, store, photos: draft.photos } };
   }, [draft, editingId, items]);
 
-  /** Junta fotos ao produto em edição/adição. Limite de fotos é do pedido inteiro. */
-  const addDraftPhotos = useCallback((files: File[]) => {
-    if (!files.length) return;
-    const photosElsewhere = totalPhotos(items.filter((current) => current.id !== editingId));
-    const check = checkItemPhotos(draft.photos, files, photosElsewhere);
-    if (!check.ok) {
-      const messages = {
-        format: "Formato inválido. Envia fotos PNG, JPG ou WebP.",
-        size: "Cada foto deve ter no máximo 10MB.",
-        count: photosElsewhere > 0
-          ? `Cada pedido aceita até ${MAX_ORDER_PHOTOS} fotos no total (já tens ${photosElsewhere} noutros produtos).`
-          : `Cada pedido aceita até ${MAX_ORDER_PHOTOS} fotos no total.`,
-      } as const;
-      setDraftError({ field: "photos", message: messages[check.reason] });
+  /**
+   * Junta fotos ao produto em edição/adição. Cada foto é reduzida e regravada como JPEG antes de entrar
+   * na lista (ver lib/image-compress.ts). Limite de fotos é do pedido inteiro.
+   * Se uma foto falhar, as que já estavam e as que correram bem ficam.
+   */
+  const addDraftPhotos = useCallback(async (files: File[]) => {
+    if (!files.length || processingRef.current) return;
+    const otherItems = items.filter((current) => current.id !== editingId);
+    const photosElsewhere = totalPhotos(otherItems);
+    if (draft.photos.length + files.length > MAX_ITEM_PHOTOS) {
+      setDraftError({ field: "photos", message: PHOTOS_PER_ITEM_MESSAGE });
       return;
     }
+    if (photosElsewhere + draft.photos.length + files.length > MAX_ORDER_PHOTOS) {
+      setDraftError({ field: "photos", message: PHOTOS_PER_ORDER_MESSAGE });
+      return;
+    }
+    const bytesElsewhere = totalPhotoBytes(otherItems);
+
+    const session = draftSessionRef.current;
+    processingRef.current = true;
+    setProcessingPhotos(files.length);
     setDraftError((current) => (current?.field === "photos" ? null : current));
-    setDraftState((current) => ({ ...current, photos: [...current.photos, ...files] }));
+
+    const ready: File[] = [];
+    let firstFailure: PhotoCompressionReason | "order-size" | null = null;
+    let failures = 0;
+    try {
+      for (const file of files) {
+        try {
+          const compressed = await compressPhoto(file);
+          // Última barreira: os limites que o backend aplica (formato, 10 MB por foto, tamanho total do pedido).
+          const check = checkItemPhotos([...draft.photos, ...ready], [compressed], photosElsewhere, bytesElsewhere);
+          if (check.ok) {
+            ready.push(compressed);
+          } else {
+            failures += 1;
+            firstFailure ??= check.reason === "order-size" ? "order-size" : "encode";
+          }
+        } catch (error) {
+          failures += 1;
+          firstFailure ??= error instanceof PhotoCompressionError ? error.reason : "encode";
+        }
+        setProcessingPhotos((current) => Math.max(0, current - 1));
+      }
+    } finally {
+      processingRef.current = false;
+      setProcessingPhotos(0);
+    }
+
+    if (draftSessionRef.current !== session) return;
+    if (ready.length) {
+      setDraftState((current) => ({ ...current, photos: [...current.photos, ...ready] }));
+    }
+    if (firstFailure) {
+      const reason = PHOTO_FAILURE_MESSAGES[firstFailure];
+      setDraftError({
+        field: "photos",
+        message: files.length > 1 ? `${failures} de ${files.length} fotos não foram adicionadas. ${reason}` : reason,
+      });
+    }
   }, [draft.photos, editingId, items]);
 
   const removeDraftPhoto = useCallback((index: number) => {
+    const removed = draft.photos[index];
+    // Ao editar, a foto continua a pertencer ao produto da lista até se guardar: o URL é recriado se for preciso.
+    if (removed) releasePhotoUrls([removed]);
     setDraftError((current) => (current?.field === "photos" ? null : current));
     setDraftState((current) => ({ ...current, photos: current.photos.filter((_, photoIndex) => photoIndex !== index) }));
-  }, []);
+  }, [draft.photos]);
 
   /** Adiciona (ou guarda a edição) do rascunho. */
   const commitDraft = useCallback((): CommitResult => {
@@ -174,6 +266,9 @@ export function useExternalOrderItems() {
       setDraftError(error);
       return { ok: false, error };
     };
+    if (processingRef.current) {
+      return fail({ field: "photos", message: "Aguarda um momento: ainda estamos a preparar as fotos." });
+    }
     const result = validateDraft();
     if (!result.ok) return fail(result.error);
     const { item } = result;
@@ -189,6 +284,7 @@ export function useExternalOrderItems() {
       return fail({ field: isEditing ? "description" : "link", message: "O pedido chegou ao tamanho máximo. Envia este pedido e faz outro para os restantes produtos." });
     }
 
+    draftSessionRef.current += 1;
     setItems(nextItems);
     setDraftState((current) => ({ ...EMPTY_DRAFT, store: current.store }));
     setDraftError(null);
@@ -201,6 +297,7 @@ export function useExternalOrderItems() {
   const startEdit = useCallback((id: string) => {
     const item = items.find((current) => current.id === id);
     if (!item) return;
+    draftSessionRef.current += 1;
     setEditingId(id);
     setDraftError(null);
     setDraftState({
@@ -214,6 +311,7 @@ export function useExternalOrderItems() {
   }, [items]);
 
   const cancelEdit = useCallback(() => {
+    draftSessionRef.current += 1;
     setEditingId(null);
     setDraftError(null);
     setDraftState((current) => ({ ...EMPTY_DRAFT, store: current.store }));
@@ -223,6 +321,7 @@ export function useExternalOrderItems() {
     const index = items.findIndex((item) => item.id === id);
     if (index < 0) return;
     const removed = items[index];
+    releasePhotoUrls(removed.photos);
     setItems(items.filter((item) => item.id !== id));
     if (editingId === id) cancelEdit();
     setNotice({ text: `Produto ${index + 1} removido.`, undo: { item: removed, index } });
@@ -242,14 +341,17 @@ export function useExternalOrderItems() {
   }, [notice]);
 
   const reset = useCallback(() => {
+    draftSessionRef.current += 1;
+    releasePhotoUrls([...items.flatMap((item) => item.photos), ...draft.photos]);
     setItems([]);
     setDraftState(EMPTY_DRAFT);
     setEditingId(null);
     setDraftError(null);
     setNotice(null);
-  }, []);
+  }, [draft.photos, items]);
 
   return {
+    processingPhotos,
     items,
     draft,
     setDraft,
@@ -296,18 +398,6 @@ function LinkIcon() {
       <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" /><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
     </svg>
   );
-}
-
-// Um URL temporário por foto, reutilizado entre o formulário e a lista (no máximo 3 por pedido;
-// o browser liberta-os ao sair da página).
-const photoUrlCache = new WeakMap<File, string>();
-function photoUrl(file: File) {
-  let url = photoUrlCache.get(file);
-  if (!url) {
-    url = URL.createObjectURL(file);
-    photoUrlCache.set(file, url);
-  }
-  return url;
 }
 
 /** Miniatura de uma foto local. */
@@ -369,7 +459,11 @@ export function ExternalOrderItemsBuilder({
   const descriptionRef = useRef<HTMLTextAreaElement | null>(null);
   const photoInputRef = useRef<HTMLInputElement | null>(null);
   const photosInOtherItems = totalPhotos(items.filter((item) => item.id !== editingId));
-  const photosLeft = Math.max(0, MAX_ORDER_PHOTOS - photosInOtherItems - draft.photos.length);
+  const photosLeft = Math.max(0, Math.min(
+    MAX_ITEM_PHOTOS - draft.photos.length,
+    MAX_ORDER_PHOTOS - photosInOtherItems - draft.photos.length,
+  ));
+  const orderPhotosFull = photosInOtherItems + draft.photos.length >= MAX_ORDER_PHOTOS;
   const formCardRef = useRef<HTMLDivElement | null>(null);
   const listRef = useRef<HTMLElement | null>(null);
   const isEditing = editingIndex >= 0;
@@ -379,6 +473,7 @@ export function ExternalOrderItemsBuilder({
   const showForm = items.length === 0 || isEditing || addingMore || state.draftHasContent || Boolean(draftError);
   const units = totalUnits(items);
   const atLimit = !isEditing && items.length >= MAX_ORDER_ITEMS;
+  const preparingPhotos = state.processingPhotos > 0;
 
   const focusDraftError = useCallback((field: DraftField) => {
     requestAnimationFrame(() => {
@@ -589,7 +684,7 @@ export function ExternalOrderItemsBuilder({
               Fotos do produto <span className="font-semibold" style={{ color: MUTED }}>(opcional)</span>
             </span>
             <span className="text-[11px] font-semibold" style={{ color: MUTED }}>
-              {MAX_ORDER_PHOTOS - photosLeft}/{MAX_ORDER_PHOTOS} no pedido
+              {draft.photos.length}/{MAX_ITEM_PHOTOS} neste produto
             </span>
           </div>
           <input
@@ -598,7 +693,7 @@ export function ExternalOrderItemsBuilder({
             multiple
             accept={ACCEPTED_PHOTO_TYPES.join(",")}
             onChange={(event) => {
-              state.addDraftPhotos(Array.from(event.target.files ?? []));
+              void state.addDraftPhotos(Array.from(event.target.files ?? []));
               event.target.value = "";
             }}
             disabled={disabled}
@@ -610,10 +705,16 @@ export function ExternalOrderItemsBuilder({
             {draft.photos.map((file, index) => (
               <PhotoThumb key={`${file.name}-${file.size}-${index}`} file={file} label={`foto ${index + 1}`} onRemove={disabled ? undefined : () => state.removeDraftPhoto(index)} />
             ))}
+            {preparingPhotos ? (
+              <span role="status" className="flex h-14 items-center gap-2 rounded-xl border px-3 text-xs font-bold" style={{ borderColor: BORDER, color: MUTED, background: SOFT }}>
+                <span className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-t-transparent" style={{ borderColor: RED, borderTopColor: "transparent" }} aria-hidden="true" />
+                {state.processingPhotos > 1 ? `A preparar ${state.processingPhotos} fotos…` : "A preparar a foto…"}
+              </span>
+            ) : null}
             <button
               type="button"
               onClick={() => photoInputRef.current?.click()}
-              disabled={disabled || photosLeft === 0}
+              disabled={disabled || photosLeft === 0 || preparingPhotos}
               className="flex h-14 items-center justify-center gap-2 rounded-xl border-2 border-dashed px-4 text-sm font-black transition active:opacity-80 disabled:cursor-not-allowed disabled:opacity-45"
               style={{ borderColor: BORDER, color: TEXT, background: "#FFFDFC" }}
             >
@@ -626,8 +727,10 @@ export function ExternalOrderItemsBuilder({
           ) : (
             <p className="mt-2 text-xs font-semibold leading-5" style={{ color: MUTED }}>
               {photosLeft === 0
-                ? `Já usaste as ${MAX_ORDER_PHOTOS} fotos deste pedido.`
-                : `Captura de ecrã ou foto deste produto. PNG, JPG ou WebP até 10MB. Até ${MAX_ORDER_PHOTOS} fotos por pedido.`}
+                ? (orderPhotosFull && draft.photos.length < MAX_ITEM_PHOTOS
+                  ? `Este pedido já tem as ${MAX_ORDER_PHOTOS} fotos que aceita.`
+                  : `Este produto já tem as ${MAX_ITEM_PHOTOS} fotos que aceita.`)
+                : `Captura de ecrã ou foto deste produto (PNG, JPG ou WebP). Reduzimos a foto automaticamente antes de enviar. Até ${MAX_ITEM_PHOTOS} fotos por produto.`}
             </p>
           )}
         </div>
@@ -636,7 +739,7 @@ export function ExternalOrderItemsBuilder({
           <button
             type="button"
             onClick={handleCommit}
-            disabled={disabled || atLimit}
+            disabled={disabled || atLimit || preparingPhotos}
             className="flex w-full items-center justify-center gap-2 rounded-2xl border-2 px-5 py-3.5 text-sm font-black transition active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50"
             style={{ borderColor: RED, color: "white", background: RED }}
           >
@@ -768,7 +871,7 @@ export function ExternalOrderItemsBuilder({
                     <button
                       type="button"
                       onClick={() => handleEdit(item.id)}
-                      disabled={disabled || editingThis}
+                      disabled={disabled || editingThis || preparingPhotos}
                       aria-label={`Editar produto ${index + 1}`}
                       className="rounded-full border px-4 py-1.5 text-xs font-black transition disabled:opacity-40"
                       style={{ borderColor: BORDER, color: TEXT }}

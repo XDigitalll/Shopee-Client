@@ -29,17 +29,28 @@ export const MAX_ORDER_ITEMS = 10;
 export const MAX_ITEM_QUANTITY = 99;
 export const MAX_ITEM_DESCRIPTION_CHARS = 500;
 
-// Limites do backend (ExternalOrderService: MAX_EXTERNAL_REQUEST_SCREENSHOTS = 3; multipart max-file-size 10MB).
-// O limite de 3 é por PEDIDO, somando as fotos de todos os produtos.
-export const MAX_ORDER_PHOTOS = 3;
+// Limites das fotos. Os do backend estão em Xdigital ExternalOrderPhotoRules (3 por produto, 15 por pedido,
+// 8 MB no total) e no multipart (10 MB por ficheiro); aqui são iguais ou mais apertados.
+export const MAX_ITEM_PHOTOS = 3;
+export const MAX_ORDER_PHOTOS = 15;
 export const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
+// Todas as fotos seguem num único pedido, que passa pelo proxy do Client antes de chegar ao backend.
+// 4 MB deixa folga para os campos de texto dentro do limite de corpo desse percurso (cerca de 4,5 MB).
+export const MAX_ORDER_PHOTO_BYTES = 4_000_000;
 export const ACCEPTED_PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
 export const ACCEPTED_PHOTO_EXTENSIONS = [".jpg", ".jpeg", ".png", ".webp"];
 
-export type PhotoCheck = { ok: true } | { ok: false; reason: "format" | "size" | "count" };
+export type PhotoCheckReason = "format" | "size" | "count" | "order-count" | "order-size";
+export type PhotoCheck = { ok: true } | { ok: false; reason: PhotoCheckReason };
 
-/** Valida fotos novas de um produto. `photosElsewhere` = fotos já usadas pelos outros produtos. */
-export function checkItemPhotos(current: ItemPhoto[], added: ItemPhoto[], photosElsewhere: number): PhotoCheck {
+/**
+ * Valida fotos novas de um produto.
+ * `photosElsewhere` / `bytesElsewhere` = fotos (e respectivo tamanho) já usadas pelos outros produtos.
+ *   count       → o produto passaria de 3 fotos
+ *   order-count → o pedido passaria de 15 fotos
+ *   order-size  → o pedido passaria do tamanho total de fotos
+ */
+export function checkItemPhotos(current: ItemPhoto[], added: ItemPhoto[], photosElsewhere: number, bytesElsewhere = 0): PhotoCheck {
   for (const file of added) {
     const extension = `.${file.name.split(".").pop()?.toLowerCase() || ""}`;
     if (!ACCEPTED_PHOTO_TYPES.includes(file.type) || !ACCEPTED_PHOTO_EXTENSIONS.includes(extension)) {
@@ -47,8 +58,20 @@ export function checkItemPhotos(current: ItemPhoto[], added: ItemPhoto[], photos
     }
     if (file.size > MAX_PHOTO_BYTES) return { ok: false, reason: "size" };
   }
-  if (photosElsewhere + current.length + added.length > MAX_ORDER_PHOTOS) return { ok: false, reason: "count" };
+  if (current.length + added.length > MAX_ITEM_PHOTOS) return { ok: false, reason: "count" };
+  if (photosElsewhere + current.length + added.length > MAX_ORDER_PHOTOS) return { ok: false, reason: "order-count" };
+  const bytes = (files: ItemPhoto[]) => files.reduce((sum, file) => sum + file.size, 0);
+  if (bytesElsewhere + bytes(current) + bytes(added) > MAX_ORDER_PHOTO_BYTES) return { ok: false, reason: "order-size" };
   return { ok: true };
+}
+
+export function totalPhotoBytes(items: Pick<ExternalOrderItem, "photos">[]): number {
+  return items.reduce((sum, item) => sum + (item.photos ?? []).reduce((bytes, file) => bytes + file.size, 0), 0);
+}
+
+/** Campo `photoCounts` do pedido: fotos de cada produto, pela ordem dos produtos (ex.: "3,0,2"). */
+export function photoCountsField(items: Pick<ExternalOrderItem, "photos">[]): string {
+  return items.map((item) => item.photos?.length ?? 0).join(",");
 }
 
 export function totalPhotos(items: Pick<ExternalOrderItem, "photos">[]): number {
