@@ -183,7 +183,7 @@ describe("buildExternalOrderText — vários produtos num único pedido", () => 
   });
 });
 
-describe("fotos por produto (limite do backend: 3 por pedido)", () => {
+describe("fotos por produto (3 por produto, 15 por pedido)", () => {
   it("aceita JPG/PNG/WebP até 10MB", () => {
     assert.deepEqual(checkItemPhotos([], [photo("a.jpg"), photo("b.png", 10, "image/png"), photo("c.webp", 10, "image/webp")], 0), { ok: true });
   });
@@ -194,11 +194,12 @@ describe("fotos por produto (limite do backend: 3 por pedido)", () => {
     assert.deepEqual(checkItemPhotos([], [photo("a.jpg", 11 * 1024 * 1024)], 0), { ok: false, reason: "size" });
   });
 
-  it("o limite soma as fotos de todos os produtos do pedido", () => {
-    assert.equal(MAX_ORDER_PHOTOS, 3);
+  it("o limite é por produto; o do pedido soma as fotos de todos os produtos", () => {
+    assert.equal(MAX_ORDER_PHOTOS, 15);
     assert.deepEqual(checkItemPhotos([photo()], [photo()], 1), { ok: true });
-    assert.deepEqual(checkItemPhotos([photo()], [photo()], 2), { ok: false, reason: "count" });
+    assert.deepEqual(checkItemPhotos([photo()], [photo()], 2), { ok: true });
     assert.deepEqual(checkItemPhotos([], [photo(), photo(), photo(), photo()], 0), { ok: false, reason: "count" });
+    assert.deepEqual(checkItemPhotos([photo()], [photo()], 14), { ok: false, reason: "order-count" });
   });
 
   it("numera as fotos pela ordem dos produtos", () => {

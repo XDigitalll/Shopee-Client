@@ -17,6 +17,7 @@ import {
   isValidDescription,
   linkDomain,
   parseItemLink,
+  photoCountsField,
   productsLabel,
   unitsLabel,
 } from "@/lib/external-order-items";
@@ -450,6 +451,11 @@ export default function NewExternalOrderPage() {
       return;
     }
 
+    if (orderItems.processingPhotos > 0) {
+      setFeedback({ type: "error", msg: "Aguarda um momento: ainda estamos a preparar as fotos." });
+      return;
+    }
+
     let itemsToSend: OrderItem[] = [];
     if (!isCatalogOrder) {
       const resolved = resolveOrderItems();
@@ -581,12 +587,16 @@ export default function NewExternalOrderPage() {
     }
     // Fotos de cada produto, pela ordem dos produtos: o admin vê "Abrir foto 1, 2, 3" nesta ordem
     // e o resumo indica a que produto pertence cada foto.
+    // Cada foto segue UMA vez, em "screenshots": o backend lê primeiro essa lista (OrderController
+    // .resolveMultipartFiles) e só usa o campo antigo "screenshot" quando ela vem vazia.
     const photos = items.flatMap((item) => item.photos);
+    photos.forEach((file) => {
+      body.append("screenshots", file, file.name);
+    });
     if (photos.length > 0) {
-      body.append("screenshot", photos[0], photos[0].name);
-      photos.forEach((file) => {
-        body.append("screenshots", file, file.name);
-      });
+      // Quantas fotos tem cada produto, pela mesma ordem (ex.: "3,0,2"). Com este campo o backend aplica
+      // o limite de 3 fotos por produto e confirma que as fotos recebidas batem certo com os produtos.
+      body.append("photoCounts", photoCountsField(items));
     }
     return body;
   }
@@ -1288,7 +1298,7 @@ export default function NewExternalOrderPage() {
                 <button
                   type="submit"
                   aria-busy={isSubmitting}
-                  disabled={isSubmitting}
+                  disabled={isSubmitting || orderItems.processingPhotos > 0}
                   className="w-full rounded-2xl px-5 py-4 text-base font-black text-white shadow-sm transition active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
                   style={{ background: RED }}
                 >
