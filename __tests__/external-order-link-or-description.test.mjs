@@ -140,27 +140,31 @@ describe("formulário", () => {
   });
 });
 
-describe("chegada com um produto escrito noutra página", () => {
+describe("chegada à página do pedido", () => {
   const builder = readFileSync(new URL("../components/external-order-items-builder.tsx", import.meta.url), "utf8");
   const page = readFileSync(new URL("../app/(client)/orders/external/new/page.tsx", import.meta.url), "utf8");
+  const home = readFileSync(new URL("../app/page.tsx", import.meta.url), "utf8");
 
-  it("o produto válido entra já na lista, uma única vez", () => {
-    const seed = builder.match(/const seedItem = useCallback\([\s\S]*?\}, \[\]\);/);
-    assert.ok(seed);
-    assert.match(seed[0], /resolveItemInput\(input, "", 0\)/);
-    assert.match(seed[0], /setItems\(\(current\) => \(current\.length \? current : \[item\]\)\)/);
+  it("na página inicial só se escolhe a loja: sem campo de texto, com o botão \"Fazer pedido\"", () => {
+    const banner = home.slice(home.indexOf("function ExternalOrderBanner()"), home.indexOf("// Product Card"));
+    assert.ok(banner.length > 0);
+    assert.doesNotMatch(banner, /<input|<form/);
+    assert.match(banner, /<StoreLogoPicker value=\{selectedStore\} onChange=\{setSelectedStore\} \/>/);
+    assert.match(banner, /router\.push\(`\/orders\/external\/new\?store=\$\{encodeURIComponent\(selectedStore\)\}`\)/);
+    assert.match(banner, /"Fazer pedido"/);
   });
 
-  it("a página avisa que o produto já está no pedido, ou explica o que falta", () => {
-    assert.match(page, /const seeded = seedItem\(initialInput, initialStore, initialQuantityValue\);/);
-    assert.match(page, /Recebemos o teu produto/);
-    assert.match(page, /Falta só o teu contacto/);
-    assert.doesNotMatch(page, /um pouco mais de detalhe/);
+  it("texto vindo de outra página fica no formulário: nunca entra sozinho na lista", () => {
+    const prefill = builder.match(/const prefillDraft = useCallback\([\s\S]*?\}, \[\]\);/);
+    assert.ok(prefill);
+    assert.doesNotMatch(prefill[0], /setItems/);
+    assert.match(prefill[0], /setDraftState\(\{ \.\.\.EMPTY_DRAFT, link: input,/);
+    assert.match(prefill[0], /setNeedsDetail\(!resolveItemInput\(input, "", 0\)\.ok\);/);
+    assert.match(page, /prefillDraft\(initialInput, initialStore, initialQuantityValue\);/);
+    assert.doesNotMatch(page, /Recebemos o teu produto|um pouco mais de detalhe/);
   });
 
-  it("texto que não chega: fica no formulário e o campo e o botão de foto piscam, sem caixa de texto", () => {
-    const seed = builder.match(/const seedItem = useCallback\([\s\S]*?\}, \[\]\);/)[0];
-    assert.match(seed, /setDraftState\(\{ \.\.\.EMPTY_DRAFT, link: input,[\s\S]{0,120}\}\);\s*setNeedsDetail\(true\);/);
+  it("campo e botão de foto piscam enquanto o texto não chega para um produto", () => {
     assert.equal(builder.split('state.needsDetail && !draftError ? "field-attention" : ""').length, 3);
     assert.match(builder, /if \("link" in patch \|\| "description" in patch\) setNeedsDetail\(false\);/);
     const css = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");

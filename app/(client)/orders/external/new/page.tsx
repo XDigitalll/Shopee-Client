@@ -177,10 +177,7 @@ export default function NewExternalOrderPage() {
   const submittingRef = useRef(false);
   const finishSectionRef = useRef<HTMLDivElement | null>(null);
   const orderItems = useExternalOrderItems();
-  const { setDraft: setItemDraft, seedItem } = orderItems;
-  /** Chegada com um produto já escrito noutra página e que entrou logo no pedido. */
-  const [arrivedWithProduct, setArrivedWithProduct] = useState(false);
-  const arrivalRef = useRef<HTMLDivElement | null>(null);
+  const { setDraft: setItemDraft, prefillDraft } = orderItems;
   const isCatalogOrder = Boolean(catalogSlug);
   const parsedInput = extractExternalOrderInput(productLink);
 
@@ -225,20 +222,9 @@ export default function NewExternalOrderPage() {
       setItemDraft({ store: initialStore, quantity: initialQuantityValue });
       return;
     }
-    // O que o cliente já escreveu entra directamente no pedido como produto 1.
-    const seeded = seedItem(initialInput, initialStore, initialQuantityValue);
-    // Quando ainda não chega para um produto (ex.: uma só palavra), o texto fica no formulário e os
-    // campos a completar piscam (ver needsDetail no construtor de produtos).
-    if (seeded.ok) setArrivedWithProduct(true);
-  }, [setItemDraft, seedItem]);
-
-  useEffect(() => {
-    if (!arrivedWithProduct) return;
-    const frame = window.requestAnimationFrame(() => {
-      arrivalRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-    });
-    return () => window.cancelAnimationFrame(frame);
-  }, [arrivedWithProduct]);
+    // Fica no formulário, para o cliente completar e adicionar normalmente.
+    prefillDraft(initialInput, initialStore, initialQuantityValue);
+  }, [setItemDraft, prefillDraft]);
 
   useEffect(() => {
     if (!successOrder?.firstGuestOrder || !successOrder.temporaryPassword) {
@@ -1010,14 +996,6 @@ export default function NewExternalOrderPage() {
             ) : null}
 
             <form onSubmit={(event) => void handleSubmit(event)} className="grid gap-4">
-              {!isCatalogOrder && arrivedWithProduct && orderItems.items.length > 0 ? (
-                <div ref={arrivalRef} role="status" className="rounded-[24px] border p-4 sm:p-5" style={{ borderColor: "#A7F3D0", background: "#ECFDF5", scrollMarginTop: "96px" }}>
-                  <p className="text-sm font-black" style={{ color: "#166534" }}>✓ Recebemos o teu produto</p>
-                  <p className="mt-1 text-sm leading-6" style={{ color: "#166534" }}>
-                    Já está no teu pedido. Falta só o teu contacto.
-                  </p>
-                </div>
-              ) : null}
               {!isCatalogOrder ? (
                 <ExternalOrderItemsBuilder
                   state={orderItems}

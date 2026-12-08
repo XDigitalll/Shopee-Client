@@ -284,33 +284,12 @@ export function useExternalOrderItems() {
   }, [editingIndex, items, validateDraft]);
 
   /**
-   * Produto escrito noutra página (página inicial, loja): quando é válido entra já na lista como
-   * produto 1, para o cliente o ver no pedido em vez de ter de o adicionar outra vez.
+   * Texto vindo de outra página (ex.: produto da loja): fica no formulário para o cliente completar
+   * (quantidade, detalhes, fotos) e adicionar. Se ainda não chega para um produto, os campos piscam.
    */
-  const seedItem = useCallback((input: string, store: string, quantity: number): { ok: true } | { ok: false; message: string } => {
-    const check = resolveItemInput(input, "", 0);
-    if (!check.ok) {
-      // Fica no formulário para o cliente completar (mais texto ou uma foto).
-      setDraftState({ ...EMPTY_DRAFT, link: input, store: store || EMPTY_DRAFT.store, quantity: clampQuantity(quantity) });
-      setNeedsDetail(true);
-      return { ok: false, message: ITEM_INPUT_MESSAGES[check.reason] };
-    }
-    const item: OrderItem = {
-      id: nextItemId(),
-      link: check.link,
-      quantity: clampQuantity(quantity),
-      description: check.description,
-      store: (check.link && detectExternalSourceStore(check.link)) || store || "OTHER",
-      photos: [],
-    };
-    if (buildExternalOrderText([item], getStoreLabel).overLimit) {
-      return { ok: false, message: ITEM_INPUT_MESSAGES["description-too-long"] };
-    }
-    // Só quando a lista está vazia: o efeito que chama isto pode correr duas vezes em desenvolvimento.
-    setItems((current) => (current.length ? current : [item]));
-    setDraftState({ ...EMPTY_DRAFT, store: item.store });
-    setFlashId(item.id);
-    return { ok: true };
+  const prefillDraft = useCallback((input: string, store: string, quantity: number) => {
+    setDraftState({ ...EMPTY_DRAFT, link: input, store: detectExternalSourceStore(input) || store || EMPTY_DRAFT.store, quantity: clampQuantity(quantity) });
+    setNeedsDetail(!resolveItemInput(input, "", 0).ok);
   }, []);
 
   const startEdit = useCallback((id: string) => {
@@ -383,7 +362,7 @@ export function useExternalOrderItems() {
     flashId,
     validateDraft,
     commitDraft,
-    seedItem,
+    prefillDraft,
     addDraftPhotos,
     removeDraftPhoto,
     startEdit,
