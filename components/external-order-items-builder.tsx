@@ -14,10 +14,9 @@ import {
   MAX_ORDER_ITEMS,
   buildExternalOrderText,
   checkItemPhotos,
-  containsUrl,
-  isValidDescription,
+  type ItemInputReason,
   linkDomain,
-  parseItemLink,
+  resolveItemInput,
   productsLabel,
   totalPhotoBytes,
   totalPhotos,
@@ -36,12 +35,11 @@ const BORDER = "#F2D4CC";
 const SOFT = "#FFF0EC";
 
 export type ItemDraft = {
+  /** Campo principal: o link do produto ou, sem link, a descrição do que o cliente procura. */
   link: string;
   quantity: number;
   description: string;
   store: string;
-  /** Sem link: o cliente descreve o produto (a descrição passa a ser obrigatória). */
-  noLink: boolean;
   photos: File[];
 };
 
@@ -50,7 +48,17 @@ type DraftError = { field: DraftField; message: string };
 type CommitResult = { ok: true; item: OrderItem; items: OrderItem[] } | { ok: false; error: DraftError };
 type Notice = { text: string; undo?: { item: OrderItem; index: number } };
 
-export const EMPTY_DRAFT: ItemDraft = { link: "", quantity: 1, description: "", store: "SHEIN", noLink: false, photos: [] };
+export const EMPTY_DRAFT: ItemDraft = { link: "", quantity: 1, description: "", store: "SHEIN", photos: [] };
+
+const ITEM_INPUT_MESSAGES: Record<ItemInputReason, string> = {
+  multiple: "Encontrámos mais de um link. Adiciona um produto de cada vez.",
+  "too-long": "Este link é demasiado longo. Abre o produto na loja e copia o link de novo.",
+  "invalid-link": "Este link não parece válido. Copia o link completo do produto na loja (começa por https://) ou escreve o que procuras.",
+  "description-too-long": `A descrição pode ter no máximo ${MAX_ITEM_DESCRIPTION_CHARS} caracteres.`,
+  "link-in-description": "Põe só o link no primeiro campo, sem mais texto, e um link por produto. A cor, o tamanho ou o modelo ficam nos detalhes.",
+  missing: "Cola o link do produto, escreve o que procuras ou junta uma foto.",
+  "weak-description": "Sem link, descreve melhor o produto (nome, loja, cor, tamanho ou modelo). Se só tens a foto, apaga o texto e deixa a foto.",
+};
 
 const PHOTOS_PER_ITEM_MESSAGE = `Cada produto aceita até ${MAX_ITEM_PHOTOS} fotos.`;
 const PHOTOS_PER_ORDER_MESSAGE = `Cada pedido aceita até ${MAX_ORDER_PHOTOS} fotos no total. Envia este pedido e faz outro para os restantes produtos.`;
@@ -131,11 +139,7 @@ export function useExternalOrderItems() {
     setDraftError((current) => {
       if (!current) return current;
       const touched = Object.keys(patch) as (keyof ItemDraft)[];
-      if (touched.includes(current.field) || (current.field === "description" && touched.includes("noLink"))
-        || (current.field === "link" && touched.includes("noLink"))) {
-        return null;
-      }
-      return current;
+      return touched.includes(current.field) ? null : current;
     });
   }, []);
 
@@ -144,37 +148,17 @@ export function useExternalOrderItems() {
 
   /** Valida o rascunho e devolve o produto pronto, sem alterar a lista. */
   const validateDraft = useCallback((): { ok: true; item: OrderItem } | { ok: false; error: DraftError } => {
-    const description = draft.description.trim();
     const quantity = Number(draft.quantity);
 
-    let link: string | null = null;
-    if (!draft.noLink) {
-      const check = parseItemLink(draft.link);
-      if (!check.ok) {
-        const messages = {
-          empty: "Cola o link do produto.",
-          invalid: "Este link não parece válido. Copia o link completo do produto na loja (começa por https://).",
-          multiple: "Encontrámos mais de um link. Adiciona um produto de cada vez.",
-          "too-long": "Este link é demasiado longo. Abre o produto na loja e copia o link de novo.",
-        } as const;
-        return { ok: false, error: { field: "link", message: messages[check.reason] } };
-      }
-      link = check.link;
+    // O primeiro campo aceita o link ou a descrição do que o cliente procura (ver resolveItemInput).
+    const input = resolveItemInput(draft.link, draft.description, draft.photos.length);
+    if (!input.ok) {
+      return { ok: false, error: { field: input.field, message: ITEM_INPUT_MESSAGES[input.reason] } };
     }
+    const { link, description } = input;
 
     if (!Number.isInteger(quantity) || quantity < 1 || quantity > MAX_ITEM_QUANTITY) {
       return { ok: false, error: { field: "quantity", message: `Indica uma quantidade entre 1 e ${MAX_ITEM_QUANTITY}.` } };
-    }
-    if (description.length > MAX_ITEM_DESCRIPTION_CHARS) {
-      return { ok: false, error: { field: "description", message: `A descrição pode ter no máximo ${MAX_ITEM_DESCRIPTION_CHARS} caracteres.` } };
-    }
-    if (containsUrl(description)) {
-      return { ok: false, error: { field: "description", message: draft.noLink
-        ? "Encontrámos um link na descrição. Desmarca \"Não tenho link\" e cola-o no campo do link."
-        : "Põe só um link por produto, no campo do link. Na descrição indica cor, tamanho ou modelo." } };
-    }
-    if (draft.noLink && !isValidDescription(description) && draft.photos.length === 0) {
-      return { ok: false, error: { field: "description", message: "Sem link, descreve bem o produto (nome, loja, cor, tamanho ou modelo) ou junta uma foto." } };
     }
     const otherItems = items.filter((current) => current.id !== editingId);
     const photoCheck = checkItemPhotos(draft.photos, [], totalPhotos(otherItems), totalPhotoBytes(otherItems));
@@ -305,7 +289,6 @@ export function useExternalOrderItems() {
       quantity: item.quantity,
       description: item.description,
       store: item.store,
-      noLink: !item.link,
       photos: item.photos,
     });
   }, [items]);
@@ -550,53 +533,40 @@ export function ExternalOrderItemsBuilder({
         <div className="mt-5">
           <div className="flex items-center justify-between gap-3">
             <label htmlFor="itemLink" className="text-sm font-black" style={{ color: TEXT }}>
-              Link do produto {draft.noLink ? null : <span style={{ color: RED }}>*</span>}
-            </label>
-            <label className="flex cursor-pointer items-center gap-1.5 text-xs font-bold" style={{ color: MUTED }}>
-              <input
-                type="checkbox"
-                checked={draft.noLink}
-                onChange={(event) => setDraft({ noLink: event.target.checked, link: event.target.checked ? "" : draft.link })}
-                disabled={disabled}
-                className="h-3.5 w-3.5 accent-[#E8431A]"
-              />
-              Não tenho link
+              Link ou descrição do produto
             </label>
           </div>
-          {draft.noLink ? (
-            <p className="mt-2 rounded-xl px-3 py-2.5 text-xs font-semibold leading-5" style={{ background: "#FFF7ED", color: "#92400E" }}>
-              Sem link, descreve o produto em baixo (nome, loja, cor, tamanho, modelo). Podes juntar fotos mais à frente.
-            </p>
-          ) : (
-            <input
-              id="itemLink"
-              ref={linkInputRef}
-              type="url"
-              inputMode="url"
-              autoComplete="off"
-              value={draft.link}
-              onChange={(event) => {
-                const link = event.target.value;
-                const store = detectExternalSourceStore(link);
-                setDraft(store ? { link, store } : { link });
-              }}
-              onKeyDown={(event) => {
-                if (event.key === "Enter") {
-                  event.preventDefault();
-                  handleCommit();
-                }
-              }}
-              disabled={disabled}
-              aria-invalid={draftError?.field === "link"}
-              aria-describedby={draftError?.field === "link" ? "itemLink-error" : undefined}
-              placeholder={draft.store === "OTHER" ? "Cola aqui o link do produto" : `Cola aqui o link da ${getStoreLabel(draft.store)}`}
-              className="mt-2 w-full rounded-2xl border px-4 py-3.5 text-base outline-none transition-colors"
-              style={{
-                borderColor: draftError?.field === "link" ? "#dc2626" : BORDER,
-                background: draftError?.field === "link" ? "#FFF5F5" : "#FFFDFC",
-              }}
-            />
-          )}
+          <p className="mt-0.5 text-xs font-semibold leading-5" style={{ color: MUTED }}>
+            Cola o link. Se não tens link, escreve o que procuras ou junta só uma foto: nós procuramos o produto.
+          </p>
+          <input
+            id="itemLink"
+            ref={linkInputRef}
+            type="text"
+            autoComplete="off"
+            autoCapitalize="none"
+            value={draft.link}
+            onChange={(event) => {
+              const link = event.target.value;
+              const store = detectExternalSourceStore(link);
+              setDraft(store ? { link, store } : { link });
+            }}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") {
+                event.preventDefault();
+                handleCommit();
+              }
+            }}
+            disabled={disabled}
+            aria-invalid={draftError?.field === "link"}
+            aria-describedby={draftError?.field === "link" ? "itemLink-error" : undefined}
+            placeholder={draft.store === "OTHER" ? "Cola o link ou escreve o que procuras" : `Cola o link da ${getStoreLabel(draft.store)} ou escreve o que procuras`}
+            className="mt-2 w-full rounded-2xl border px-4 py-3.5 text-base outline-none transition-colors"
+            style={{
+              borderColor: draftError?.field === "link" ? "#dc2626" : BORDER,
+              background: draftError?.field === "link" ? "#FFF5F5" : "#FFFDFC",
+            }}
+          />
           {draftError?.field === "link" ? <FieldError id="itemLink-error" message={draftError.message} /> : null}
         </div>
 
@@ -650,7 +620,7 @@ export function ExternalOrderItemsBuilder({
           <div>
             <div className="flex items-baseline justify-between gap-2">
               <label htmlFor="itemDescription" className="text-sm font-black" style={{ color: TEXT }}>
-                Descrição {draft.noLink ? <span style={{ color: RED }}>*</span> : <span className="font-semibold" style={{ color: MUTED }}>(opcional)</span>}
+                Detalhes <span className="font-semibold" style={{ color: MUTED }}>(opcional)</span>
               </label>
               <span className="text-[11px] font-semibold" style={{ color: draft.description.length > MAX_ITEM_DESCRIPTION_CHARS ? "#B42318" : MUTED }}>
                 {draft.description.length}/{MAX_ITEM_DESCRIPTION_CHARS}
@@ -666,7 +636,7 @@ export function ExternalOrderItemsBuilder({
               maxLength={MAX_ITEM_DESCRIPTION_CHARS + 50}
               aria-invalid={draftError?.field === "description"}
               aria-describedby={draftError?.field === "description" ? "itemDescription-error" : undefined}
-              placeholder={draft.noLink ? "Ex.: Calças cargo pretas da SHEIN, tamanho M" : "Ex.: cor preta, tamanho M, modelo Pro Max"}
+              placeholder="Ex.: cor preta, tamanho M, modelo Pro Max"
               className="mt-2 w-full resize-y rounded-2xl border px-4 py-3 text-base outline-none transition-colors"
               style={{
                 borderColor: draftError?.field === "description" ? "#dc2626" : BORDER,
@@ -715,11 +685,11 @@ export function ExternalOrderItemsBuilder({
               type="button"
               onClick={() => photoInputRef.current?.click()}
               disabled={disabled || photosLeft === 0 || preparingPhotos}
-              className="flex h-14 items-center justify-center gap-2 rounded-xl border-2 border-dashed px-4 text-sm font-black transition active:opacity-80 disabled:cursor-not-allowed disabled:opacity-45"
-              style={{ borderColor: BORDER, color: TEXT, background: "#FFFDFC" }}
+              className="flex h-14 items-center justify-center gap-2 rounded-xl border-2 px-5 text-sm font-black shadow-sm transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45"
+              style={{ borderColor: RED, color: RED, background: SOFT }}
             >
               <CameraIcon />
-              {draft.photos.length ? "Mais fotos" : "Carregar foto"}
+              {draft.photos.length ? "Carregar mais fotos" : "Carregar foto"}
             </button>
           </div>
           {draftError?.field === "photos" ? (
@@ -809,7 +779,7 @@ export function ExternalOrderItemsBuilder({
             </span>
             <p className="mt-3 text-sm font-black" style={{ color: TEXT }}>Ainda não adicionaste produtos</p>
             <p className="mx-auto mt-1 max-w-xs text-xs font-semibold leading-5" style={{ color: MUTED }}>
-              Cola o link do primeiro produto acima e toca em &quot;Adicionar produto&quot;. Podes juntar vários produtos no mesmo pedido.
+              Cola o link ou descreve o primeiro produto acima e toca em &quot;Adicionar produto&quot;. Podes juntar vários produtos no mesmo pedido.
             </p>
           </div>
         ) : (
@@ -851,13 +821,15 @@ export function ExternalOrderItemsBuilder({
                           <span className="truncate font-semibold" style={{ color: MUTED }}>{shortPath(item.link)}</span>
                         </a>
                       ) : (
-                        <p className="mt-2 text-xs font-black uppercase tracking-[0.12em]" style={{ color: MUTED }}>Sem link · descrição</p>
+                        <p className="mt-2 text-xs font-black uppercase tracking-[0.12em]" style={{ color: MUTED }}>
+                          {item.description ? "Sem link · descrição" : "Sem link · procurar pela foto"}
+                        </p>
                       )}
                       {item.description ? (
                         <p className="mt-1.5 whitespace-pre-wrap break-words text-sm leading-6" style={{ color: "#3F3F46" }}>{item.description}</p>
-                      ) : (
+                      ) : item.link ? (
                         <p className="mt-1 text-xs font-semibold" style={{ color: "#9CA3AF" }}>Sem descrição</p>
-                      )}
+                      ) : null}
                       {item.photos.length ? (
                         <div className="mt-2 flex flex-wrap gap-2">
                           {item.photos.map((file, photoIndex) => (
