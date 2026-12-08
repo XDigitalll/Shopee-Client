@@ -278,6 +278,31 @@ export function useExternalOrderItems() {
     return { ok: true, item, items: nextItems };
   }, [editingIndex, items, validateDraft]);
 
+  /**
+   * Produto escrito noutra página (página inicial, loja): quando é válido entra já na lista como
+   * produto 1, para o cliente o ver no pedido em vez de ter de o adicionar outra vez.
+   */
+  const seedItem = useCallback((input: string, store: string, quantity: number): { ok: true } | { ok: false; message: string } => {
+    const check = resolveItemInput(input, "", 0);
+    if (!check.ok) return { ok: false, message: ITEM_INPUT_MESSAGES[check.reason] };
+    const item: OrderItem = {
+      id: nextItemId(),
+      link: check.link,
+      quantity: clampQuantity(quantity),
+      description: check.description,
+      store: (check.link && detectExternalSourceStore(check.link)) || store || "OTHER",
+      photos: [],
+    };
+    if (buildExternalOrderText([item], getStoreLabel).overLimit) {
+      return { ok: false, message: ITEM_INPUT_MESSAGES["description-too-long"] };
+    }
+    // Só quando a lista está vazia: o efeito que chama isto pode correr duas vezes em desenvolvimento.
+    setItems((current) => (current.length ? current : [item]));
+    setDraftState({ ...EMPTY_DRAFT, store: item.store });
+    setFlashId(item.id);
+    return { ok: true };
+  }, []);
+
   const startEdit = useCallback((id: string) => {
     const item = items.find((current) => current.id === id);
     if (!item) return;
@@ -347,6 +372,7 @@ export function useExternalOrderItems() {
     flashId,
     validateDraft,
     commitDraft,
+    seedItem,
     addDraftPhotos,
     removeDraftPhoto,
     startEdit,
@@ -560,7 +586,7 @@ export function ExternalOrderItemsBuilder({
             disabled={disabled}
             aria-invalid={draftError?.field === "link"}
             aria-describedby={draftError?.field === "link" ? "itemLink-error" : undefined}
-            placeholder={draft.store === "OTHER" ? "Cola o link ou escreve o que procuras" : `Cola o link da ${getStoreLabel(draft.store)} ou escreve o que procuras`}
+            placeholder="Link ou o que procuras"
             className="mt-2 w-full rounded-2xl border px-4 py-3.5 text-base outline-none transition-colors"
             style={{
               borderColor: draftError?.field === "link" ? "#dc2626" : BORDER,

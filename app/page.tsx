@@ -715,7 +715,7 @@ function ExternalOrderBanner() {
           Encomenda por link
         </h2>
         <p className="mt-1 mb-5 text-sm text-gray-500">
-          Escolhe a loja de origem e cola o link do produto. Confirmamos a variante e o preço antes de pagares.
+          Escolhe a loja e cola o link do produto. Sem link? Escreve o que procuras. Confirmamos a variante e o preço antes de pagares.
         </p>
 
         {/* Store logos */}
