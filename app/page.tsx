@@ -12,7 +12,7 @@ import { normalizeClientError } from "@/lib/client-errors";
 import type { Category, Order, Product } from "@/lib/types";
 import { useAuth } from "@/components/auth-provider";
 import { ClientShell } from "@/components/client-shell";
-import { STORES_META, StoreLogoPicker } from "@/components/store-logo-picker";
+import { StoreLogoPicker } from "@/components/store-logo-picker";
 import { SharedProductCard } from "@/components/products/shared-product-card";
 import { catalogEstimatedDeliveryTime, catalogImage, fetchCatalogProducts, fetchFeaturedCatalogProducts, type CatalogProduct } from "@/lib/catalog";
 import { catalogCardImages, storeCardImages } from "@/lib/card-images";
@@ -688,21 +688,13 @@ function CategoryChips({ categories }: CategoryChipsProps) {
 
 function ExternalOrderBanner() {
   const router = useRouter();
-  const [link, setLink] = useState("");
   const [selectedStore, setSelectedStore] = useState("SHEIN");
   const [submitting, setSubmitting] = useState(false);
-  const store = STORES_META.find((s) => s.id === selectedStore)!;
-  const placeholder = store.id === "OTHER" ? "Cole o link ou descreva o produto" : `Cole aqui o link da ${store.label}`;
 
-  const handleSubmit = (e: FormEvent) => {
-    e.preventDefault();
+  // Aqui só se escolhe a loja: o link, a descrição e as fotos preenchem-se na página do pedido.
+  const handleStart = () => {
     setSubmitting(true);
-    const params = new URLSearchParams();
-    params.set("store", selectedStore);
-    if (link.trim()) {
-      params.set("input", link.trim());
-    }
-    router.push(`/comprar-do-estrangeiro?${params.toString()}`);
+    router.push(`/orders/external/new?store=${encodeURIComponent(selectedStore)}`);
   };
 
   return (
@@ -715,36 +707,24 @@ function ExternalOrderBanner() {
           Encomenda por link
         </h2>
         <p className="mt-1 mb-5 text-sm text-gray-500">
-          Escolhe a loja e cola o link do produto. Sem link? Escreve o que procuras. Confirmamos a variante e o preço antes de pagares.
+          Escolhe a loja e faz o teu pedido. Confirmamos a variante e o preço antes de pagares.
         </p>
 
         {/* Store logos */}
         <StoreLogoPicker value={selectedStore} onChange={setSelectedStore} />
 
-        {/* Input */}
-        <form onSubmit={handleSubmit} className="mt-4 flex flex-col gap-2.5 sm:flex-row">
-          <input
-            type="text"
-            value={link}
-            onChange={(e) => setLink(e.target.value)}
-            placeholder={placeholder}
-            aria-label="Link ou descrição do produto"
-            className="min-w-0 flex-1 rounded-xl border border-gray-200 bg-gray-50 px-4 py-3.5 text-sm text-gray-900 outline-none transition-colors placeholder:text-gray-400"
-            onFocus={(e) => { e.currentTarget.style.borderColor = RED; e.currentTarget.style.boxShadow = `0 0 0 3px ${RED}1A`; }}
-            onBlur={(e) => { e.currentTarget.style.borderColor = ""; e.currentTarget.style.boxShadow = "none"; }}
-          />
-          <button
-            type="submit"
-            aria-busy={submitting}
-            disabled={submitting}
-            className="shrink-0 rounded-xl px-6 py-3.5 text-sm font-bold text-white transition-colors disabled:opacity-50"
-            style={{ background: RED }}
-            onMouseEnter={(e) => (e.currentTarget.style.background = RED_HOVER)}
-            onMouseLeave={(e) => (e.currentTarget.style.background = RED)}
-          >
-            {submitting ? "A redirecionar..." : "Começar pedido"}
-          </button>
-        </form>
+        <button
+          type="button"
+          onClick={handleStart}
+          aria-busy={submitting}
+          disabled={submitting}
+          className="mt-4 w-full rounded-xl px-6 py-3.5 text-sm font-bold text-white transition-colors disabled:opacity-50 sm:w-auto"
+          style={{ background: RED }}
+          onMouseEnter={(e) => (e.currentTarget.style.background = RED_HOVER)}
+          onMouseLeave={(e) => (e.currentTarget.style.background = RED)}
+        >
+          {submitting ? "A abrir..." : "Fazer pedido"}
+        </button>
       </div>
     </section>
   );
