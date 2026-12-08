@@ -117,6 +117,8 @@ export function useExternalOrderItems() {
   const [flashId, setFlashId] = useState<string | null>(null);
   /** Fotos ainda a ser reduzidas no browser. Enquanto for > 0 não se adiciona o produto nem se envia o pedido. */
   const [processingPhotos, setProcessingPhotos] = useState(0);
+  /** Chegou texto de outra página que ainda não chega para um produto: o campo e o botão de foto piscam até o cliente mexer. */
+  const [needsDetail, setNeedsDetail] = useState(false);
   const processingRef = useRef(false);
   // Muda sempre que o formulário passa a ser de outro produto: fotos que acabem de ser preparadas
   // depois disso já não pertencem ao produto que está no ecrã e são descartadas.
@@ -136,6 +138,7 @@ export function useExternalOrderItems() {
 
   const setDraft = useCallback((patch: Partial<ItemDraft>) => {
     setDraftState((current) => ({ ...current, ...patch }));
+    if ("link" in patch || "description" in patch) setNeedsDetail(false);
     setDraftError((current) => {
       if (!current) return current;
       const touched = Object.keys(patch) as (keyof ItemDraft)[];
@@ -226,6 +229,7 @@ export function useExternalOrderItems() {
     if (draftSessionRef.current !== session) return;
     if (ready.length) {
       setDraftState((current) => ({ ...current, photos: [...current.photos, ...ready] }));
+      setNeedsDetail(false);
     }
     if (firstFailure) {
       const reason = PHOTO_FAILURE_MESSAGES[firstFailure];
@@ -269,6 +273,7 @@ export function useExternalOrderItems() {
     }
 
     draftSessionRef.current += 1;
+    setNeedsDetail(false);
     setItems(nextItems);
     setDraftState((current) => ({ ...EMPTY_DRAFT, store: current.store }));
     setDraftError(null);
@@ -284,7 +289,12 @@ export function useExternalOrderItems() {
    */
   const seedItem = useCallback((input: string, store: string, quantity: number): { ok: true } | { ok: false; message: string } => {
     const check = resolveItemInput(input, "", 0);
-    if (!check.ok) return { ok: false, message: ITEM_INPUT_MESSAGES[check.reason] };
+    if (!check.ok) {
+      // Fica no formulário para o cliente completar (mais texto ou uma foto).
+      setDraftState({ ...EMPTY_DRAFT, link: input, store: store || EMPTY_DRAFT.store, quantity: clampQuantity(quantity) });
+      setNeedsDetail(true);
+      return { ok: false, message: ITEM_INPUT_MESSAGES[check.reason] };
+    }
     const item: OrderItem = {
       id: nextItemId(),
       link: check.link,
@@ -360,6 +370,7 @@ export function useExternalOrderItems() {
 
   return {
     processingPhotos,
+    needsDetail,
     items,
     draft,
     setDraft,
@@ -587,7 +598,7 @@ export function ExternalOrderItemsBuilder({
             aria-invalid={draftError?.field === "link"}
             aria-describedby={draftError?.field === "link" ? "itemLink-error" : undefined}
             placeholder="Link ou o que procuras"
-            className="mt-2 w-full rounded-2xl border px-4 py-3.5 text-base outline-none transition-colors"
+            className={`mt-2 w-full rounded-2xl border px-4 py-3.5 text-base outline-none transition-colors ${state.needsDetail && !draftError ? "field-attention" : ""}`}
             style={{
               borderColor: draftError?.field === "link" ? "#dc2626" : BORDER,
               background: draftError?.field === "link" ? "#FFF5F5" : "#FFFDFC",
@@ -711,7 +722,7 @@ export function ExternalOrderItemsBuilder({
               type="button"
               onClick={() => photoInputRef.current?.click()}
               disabled={disabled || photosLeft === 0 || preparingPhotos}
-              className="flex h-14 items-center justify-center gap-2 rounded-xl border-2 px-5 text-sm font-black shadow-sm transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45"
+              className={`flex h-14 items-center justify-center gap-2 rounded-xl border-2 px-5 text-sm font-black shadow-sm transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45 ${state.needsDetail && !draftError ? "field-attention" : ""}`}
               style={{ borderColor: RED, color: RED, background: SOFT }}
             >
               <CameraIcon />

@@ -178,8 +178,8 @@ export default function NewExternalOrderPage() {
   const finishSectionRef = useRef<HTMLDivElement | null>(null);
   const orderItems = useExternalOrderItems();
   const { setDraft: setItemDraft, seedItem } = orderItems;
-  /** Chegada com um produto já escrito noutra página: "added" = já está no pedido; texto = o que falta. */
-  const [arrival, setArrival] = useState<{ kind: "added" } | { kind: "incomplete"; message: string } | null>(null);
+  /** Chegada com um produto já escrito noutra página e que entrou logo no pedido. */
+  const [arrivedWithProduct, setArrivedWithProduct] = useState(false);
   const arrivalRef = useRef<HTMLDivElement | null>(null);
   const isCatalogOrder = Boolean(catalogSlug);
   const parsedInput = extractExternalOrderInput(productLink);
@@ -227,22 +227,18 @@ export default function NewExternalOrderPage() {
     }
     // O que o cliente já escreveu entra directamente no pedido como produto 1.
     const seeded = seedItem(initialInput, initialStore, initialQuantityValue);
-    if (seeded.ok) {
-      setArrival({ kind: "added" });
-      return;
-    }
-    // Ainda não chega para um produto (ex.: uma só palavra): fica no formulário, com a explicação do que falta.
-    setItemDraft({ link: initialInput, store: initialStore, quantity: initialQuantityValue });
-    setArrival({ kind: "incomplete", message: seeded.message });
+    // Quando ainda não chega para um produto (ex.: uma só palavra), o texto fica no formulário e os
+    // campos a completar piscam (ver needsDetail no construtor de produtos).
+    if (seeded.ok) setArrivedWithProduct(true);
   }, [setItemDraft, seedItem]);
 
   useEffect(() => {
-    if (!arrival) return;
+    if (!arrivedWithProduct) return;
     const frame = window.requestAnimationFrame(() => {
       arrivalRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
     });
     return () => window.cancelAnimationFrame(frame);
-  }, [arrival]);
+  }, [arrivedWithProduct]);
 
   useEffect(() => {
     if (!successOrder?.firstGuestOrder || !successOrder.temporaryPassword) {
@@ -1014,22 +1010,11 @@ export default function NewExternalOrderPage() {
             ) : null}
 
             <form onSubmit={(event) => void handleSubmit(event)} className="grid gap-4">
-              {!isCatalogOrder && arrival?.kind === "added" && orderItems.items.length > 0 ? (
+              {!isCatalogOrder && arrivedWithProduct && orderItems.items.length > 0 ? (
                 <div ref={arrivalRef} role="status" className="rounded-[24px] border p-4 sm:p-5" style={{ borderColor: "#A7F3D0", background: "#ECFDF5", scrollMarginTop: "96px" }}>
                   <p className="text-sm font-black" style={{ color: "#166534" }}>✓ Recebemos o teu produto</p>
                   <p className="mt-1 text-sm leading-6" style={{ color: "#166534" }}>
-                    Já está no teu pedido, aqui em baixo. Para enviares falta só o teu contacto.
-                  </p>
-                  <p className="mt-1 text-xs font-semibold leading-5" style={{ color: "#3F6212" }}>
-                    Queres indicar cor, tamanho, quantidade ou juntar fotos? Toca em &quot;Editar&quot; no produto.
-                  </p>
-                </div>
-              ) : null}
-              {!isCatalogOrder && arrival?.kind === "incomplete" && orderItems.items.length === 0 ? (
-                <div ref={arrivalRef} role="status" className="rounded-[24px] border p-4 sm:p-5" style={{ borderColor: "#FDE68A", background: "#FFFBEB", scrollMarginTop: "96px" }}>
-                  <p className="text-sm font-black" style={{ color: "#92400E" }}>Falta só um pouco mais de detalhe</p>
-                  <p className="mt-1 text-sm leading-6" style={{ color: "#92400E" }}>
-                    Guardámos o que escreveste no formulário em baixo. {arrival.message}
+                    Já está no teu pedido. Falta só o teu contacto.
                   </p>
                 </div>
               ) : null}
