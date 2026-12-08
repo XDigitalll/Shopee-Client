@@ -281,3 +281,13 @@ textarea {
 html [data-whatsapp-fab] {
   transition-property: color, background-color, box-shadow, transform, bottom;
 }
+
+/* Campo por completar: a borda pisca suavemente até o cliente mexer no campo. */
+@keyframes field-attention {
+  0%, 100% { border-color: #F2D4CC; box-shadow: 0 0 0 0 rgba(232, 67, 26, 0); }
+  50% { border-color: #E8431A; box-shadow: 0 0 0 4px rgba(232, 67, 26, 0.22); }
+}
+.field-attention { animation: field-attention 1.6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .field-attention { animation: none; border-color: #E8431A !important; box-shadow: 0 0 0 3px rgba(232, 67, 26, 0.18); }
+}

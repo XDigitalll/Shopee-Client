@@ -154,8 +154,17 @@ describe("chegada com um produto escrito noutra página", () => {
   it("a página avisa que o produto já está no pedido, ou explica o que falta", () => {
     assert.match(page, /const seeded = seedItem\(initialInput, initialStore, initialQuantityValue\);/);
     assert.match(page, /Recebemos o teu produto/);
-    assert.match(page, /Para enviares falta só o teu contacto/);
-    assert.match(page, /setArrival\(\{ kind: "incomplete", message: seeded\.message \}\)/);
-    assert.match(page, /Guardámos o que escreveste no formulário em baixo/);
+    assert.match(page, /Falta só o teu contacto/);
+    assert.doesNotMatch(page, /um pouco mais de detalhe/);
+  });
+
+  it("texto que não chega: fica no formulário e o campo e o botão de foto piscam, sem caixa de texto", () => {
+    const seed = builder.match(/const seedItem = useCallback\([\s\S]*?\}, \[\]\);/)[0];
+    assert.match(seed, /setDraftState\(\{ \.\.\.EMPTY_DRAFT, link: input,[\s\S]{0,120}\}\);\s*setNeedsDetail\(true\);/);
+    assert.equal(builder.split('state.needsDetail && !draftError ? "field-attention" : ""').length, 3);
+    assert.match(builder, /if \("link" in patch \|\| "description" in patch\) setNeedsDetail\(false\);/);
+    const css = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
+    assert.match(css, /@keyframes field-attention/);
+    assert.match(css, /prefers-reduced-motion: reduce\) \{\s*\.field-attention \{ animation: none;/);
   });
 });
