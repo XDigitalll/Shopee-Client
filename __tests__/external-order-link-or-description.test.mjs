@@ -139,3 +139,23 @@ describe("formulário", () => {
     assert.match(button[0], /borderColor: RED, color: RED, background: SOFT/);
   });
 });
+
+describe("chegada com um produto escrito noutra página", () => {
+  const builder = readFileSync(new URL("../components/external-order-items-builder.tsx", import.meta.url), "utf8");
+  const page = readFileSync(new URL("../app/(client)/orders/external/new/page.tsx", import.meta.url), "utf8");
+
+  it("o produto válido entra já na lista, uma única vez", () => {
+    const seed = builder.match(/const seedItem = useCallback\([\s\S]*?\}, \[\]\);/);
+    assert.ok(seed);
+    assert.match(seed[0], /resolveItemInput\(input, "", 0\)/);
+    assert.match(seed[0], /setItems\(\(current\) => \(current\.length \? current : \[item\]\)\)/);
+  });
+
+  it("a página avisa que o produto já está no pedido, ou explica o que falta", () => {
+    assert.match(page, /const seeded = seedItem\(initialInput, initialStore, initialQuantityValue\);/);
+    assert.match(page, /Recebemos o teu produto/);
+    assert.match(page, /Para enviares falta só o teu contacto/);
+    assert.match(page, /setArrival\(\{ kind: "incomplete", message: seeded\.message \}\)/);
+    assert.match(page, /Guardámos o que escreveste no formulário em baixo/);
+  });
+});
