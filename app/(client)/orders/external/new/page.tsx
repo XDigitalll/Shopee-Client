@@ -232,7 +232,8 @@ export default function NewExternalOrderPage() {
         quantity: initialQuantityValue,
       });
     } else {
-      setItemDraft({ noLink: true, description: initialInput, store: initialStore, quantity: initialQuantityValue });
+      // Não é um link: fica no mesmo campo, como descrição do que o cliente procura.
+      setItemDraft({ link: initialInput, store: initialStore, quantity: initialQuantityValue });
     }
   }, [setItemDraft]);
 
@@ -274,7 +275,7 @@ export default function NewExternalOrderPage() {
     let items = orderItems.items;
     if (orderItems.draftHasContent) {
       if (items.length > 0) {
-        const message = "Tens um produto no formulário que ainda não foi adicionado. Toca em \"Adicionar produto\" ou apaga o link e a descrição.";
+        const message = "Tens um produto no formulário que ainda não foi adicionado. Toca em \"Adicionar produto\" ou apaga o que escreveste.";
         orderItems.setDraftError({ field: "link", message });
         return { ok: false, message };
       }
@@ -284,7 +285,7 @@ export default function NewExternalOrderPage() {
       items = committed.items;
     }
     if (!items.length) {
-      const message = "Adiciona pelo menos um produto ao pedido: cola o link e toca em \"Adicionar produto\".";
+      const message = "Adiciona pelo menos um produto ao pedido: cola o link ou descreve-o e toca em \"Adicionar produto\".";
       orderItems.setDraftError({ field: "link", message });
       return { ok: false, message };
     }
@@ -652,7 +653,7 @@ export default function NewExternalOrderPage() {
               ? isLoggedIn
                 ? "Envia o link ou descreve o produto que pretendes comprar. A nossa equipa confirma o preço, disponibilidade e prazo antes do pagamento."
                 : "Envia o link ou descreve o produto, deixa o teu telefone e a nossa equipa confirma tudo antes de qualquer pagamento."
-              : "Adiciona os produtos um a um: link, quantidade e, se quiseres, cor ou tamanho. Enviamos tudo num único pedido e confirmamos preço e prazo antes de pagares."}
+              : "Adiciona os produtos um a um: link (ou descrição, ou só uma foto), quantidade e, se quiseres, cor ou tamanho. Enviamos tudo num único pedido e confirmamos preço e prazo antes de pagares."}
           </p>
           {!isCatalogOrder && !successOrder ? (
             <ol className="mt-4 flex flex-wrap gap-2 text-xs font-black" aria-label="Passos">

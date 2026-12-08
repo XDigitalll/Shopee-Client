@@ -162,6 +162,59 @@ export function parseItemLink(raw: string): LinkCheck {
   return { ok: true, link };
 }
 
+export type ItemInputReason =
+  | "multiple" | "too-long" | "invalid-link"
+  | "description-too-long" | "link-in-description" | "missing" | "weak-description";
+
+export type ItemInputCheck =
+  | { ok: true; link: string | null; description: string }
+  | { ok: false; field: "link" | "description"; reason: ItemInputReason };
+
+/**
+ * O campo principal do produto aceita um link OU uma descrição do que o cliente procura.
+ *   - link reconhecido        → produto com link; `details` é a descrição (opcional);
+ *   - texto que não é um link → produto sem link; o texto passa a ser a descrição (mais os detalhes);
+ *   - vazio                   → produto sem link: precisa de uma descrição nos detalhes ou de uma foto.
+ * Sem link, a descrição (quando existe) tem de cumprir a regra do backend (isValidDescription).
+ */
+export function resolveItemInput(rawInput: string, rawDetails: string, photoCount: number): ItemInputCheck {
+  const input = (rawInput ?? "").trim();
+  const details = (rawDetails ?? "").trim();
+
+  let link: string | null = null;
+  let text = "";
+  if (input) {
+    const check = parseItemLink(input);
+    if (check.ok) {
+      link = check.link;
+    } else if (check.reason === "multiple" || check.reason === "too-long") {
+      return { ok: false, field: "link", reason: check.reason };
+    } else if (!/\s/.test(input) && /[./:]/.test(input)) {
+      // Uma só "palavra" com pontos ou barras: é um link mal copiado, não uma descrição.
+      return { ok: false, field: "link", reason: "invalid-link" };
+    } else {
+      text = input;
+    }
+  }
+
+  const description = [text, details].filter(Boolean).join("\n");
+  const textField = details ? "description" : "link";
+  if (description.length > MAX_ITEM_DESCRIPTION_CHARS) {
+    return { ok: false, field: textField, reason: "description-too-long" };
+  }
+  if (containsUrl(description)) {
+    return { ok: false, field: containsUrl(details) ? "description" : "link", reason: "link-in-description" };
+  }
+  if (!link) {
+    if (!description) {
+      if (photoCount === 0) return { ok: false, field: "link", reason: "missing" };
+    } else if (!isValidDescription(description)) {
+      return { ok: false, field: text ? "link" : "description", reason: "weak-description" };
+    }
+  }
+  return { ok: true, link, description };
+}
+
 export function linkDomain(link: string): string {
   try {
     return new URL(link).hostname.replace(/^www\./i, "");
@@ -186,6 +239,9 @@ export function productsLabel(count: number): string {
 export function orderedUniqueLinks(items: Pick<ExternalOrderItem, "link">[]): string[] {
   return uniqueValues(items.map((item) => item.link ?? ""));
 }
+
+/** Texto do pedido quando o cliente envia só fotos de um produto, sem link nem descrição. */
+export const PHOTO_ONLY_DESCRIPTION = "Procurar o produto das fotos em anexo (sem link nem descrição)";
 
 export type ExternalOrderText = {
   productLink: string | null;
@@ -221,8 +277,10 @@ export function buildExternalOrderText(
     // Um só produto: igual ao formato antigo (link + descrição), para o admin ver o mesmo de sempre.
     const [item] = items;
     const description = item.description.trim();
-    originalRawMessage = [item.link, description].filter(Boolean).join("\n");
-    cleanDescription = description || item.link || "";
+    const photoOnly = !item.link && !description && Boolean(item.photos?.length);
+    originalRawMessage = photoOnly ? PHOTO_ONLY_DESCRIPTION : [item.link, description].filter(Boolean).join("\n");
+    // Só fotos, sem link nem descrição: diz à equipa o que fazer (e cumpre a regra de descrição do backend).
+    cleanDescription = description || item.link || (item.photos?.length ? PHOTO_ONLY_DESCRIPTION : "");
     cleanedTitle = description ? firstLine(description) : null;
   } else {
     const header = `${productsLabel(items.length)} · ${unitsLabel(totalQuantity)} no total`;
