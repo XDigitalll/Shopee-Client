@@ -15,6 +15,7 @@ import { addressMatchesForm, applySavedAddress, createAddressLabel, createPrefil
 import { sanitizeTextField, normalizePhone, normalizeEmail, sanitizeUrl } from "@/utils/input-normalizer";
 import { cleanName, cleanCity, cleanAddress } from "@/utils/text-cleaner";
 import { validateName, validatePhone, validatePhoneOptional, validateEmailOptional, validateCity, validateNeighborhood, validateStreet, validateMessage, validateUrl } from "@/utils/validators";
+import { PAYSUITE_ENABLED } from "@/lib/payment-config";
 import { useFormValidation } from "@/hooks/useFormValidation";
 
 const RED = "#E8431A";
@@ -393,7 +394,7 @@ export default function CheckoutPage() {
           ...sanitized,
           paymentMethod: paymentMethod === "CASH_ON_DELIVERY" && cashOnDeliveryEligible
             ? "CASH_ON_DELIVERY"
-            : "PAYSUITE",
+            : PAYSUITE_ENABLED ? "PAYSUITE" : "MANUAL_TRANSFER",
           selectedItemIds: checkoutItems.map((item) => item.itemId),
           couponCode: coupon?.valid ? coupon.code : undefined,
         }),
@@ -968,8 +969,12 @@ export default function CheckoutPage() {
                     className="mt-1"
                   />
                   <span>
-                    <strong className="block" style={{ color: "#1A1410" }}>Pagar agora</strong>
-                    <span style={{ color: "#6B7280" }}>M-Pesa, e-Mola, Visa ou transferencia manual depois de criar o pedido.</span>
+                    <strong className="block" style={{ color: "#1A1410" }}>{PAYSUITE_ENABLED ? "Pagar agora" : "Pagar por transferência"}</strong>
+                    <span style={{ color: "#6B7280" }}>
+                      {PAYSUITE_ENABLED
+                        ? "M-Pesa, e-Mola, Visa ou transferencia manual depois de criar o pedido."
+                        : "M-Pesa, e-Mola ou transferência bancária. Depois de criar o pedido envias o comprovativo."}
+                    </span>
                   </span>
                 </label>
                 <label className="flex cursor-pointer items-start gap-3 rounded-2xl border p-4 text-sm" style={{ borderColor: paymentMethod === "CASH_ON_DELIVERY" ? RED : "#F2D4CC", background: paymentMethod === "CASH_ON_DELIVERY" ? "#FFF5F1" : "#FFFDFC", opacity: cashOnDeliveryEligible ? 1 : 0.62 }}>

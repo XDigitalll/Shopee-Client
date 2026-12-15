@@ -10,6 +10,7 @@ import { formatMoney } from "@/lib/format";
 import type { Cart, CartItem } from "@/lib/types";
 import { useAuth } from "@/components/auth-provider";
 import { getCsrfToken, XSRF_HEADER } from "@/lib/csrf";
+import { PAYSUITE_ENABLED } from "@/lib/payment-config";
 
 const RED = "#E8431A";
 const RED_PALE = "#FCEBEB";
@@ -336,7 +337,7 @@ export default function CartPage() {
 
             <div className="space-y-3 border-t pt-4" style={{ borderColor: "#F5D7CE" }}>
               <p className="text-xs font-bold uppercase tracking-[0.24em]" style={{ color: "#9CA3AF", fontFamily: "'Sora', sans-serif" }}>Pagamentos</p>
-              <div className="flex flex-wrap gap-2"><PaymentBadge label="M-Pesa" /><PaymentBadge label="e-Mola" /><PaymentBadge label="Visa" /></div>
+              <div className="flex flex-wrap gap-2"><PaymentBadge label="M-Pesa" /><PaymentBadge label="e-Mola" /><PaymentBadge label={PAYSUITE_ENABLED ? "Visa" : "Transferência bancária"} /></div>
             </div>
           </div>
         </aside>
