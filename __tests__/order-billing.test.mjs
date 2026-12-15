@@ -146,7 +146,8 @@ test("pagina do cliente: so usa endpoints do proprio cliente e nao calcula totai
 
 test("lista de pedidos liga a pagina de facturacao so nas encomendas externas", () => {
   const page = readFileSync(new URL("../app/(client)/orders/page.tsx", import.meta.url), "utf8");
-  assert.match(page, /isExternal && <Link href=\{`\/orders\/\$\{order\.id\}\/billing`\}/);
+  // So nas externas e so depois da cotacao (antes disso o extrato esta vazio).
+  assert.match(page, /isExternal && !\["CREATED", "PENDING", "UNDER_REVIEW"\]\.includes\(status\) && <Link href=\{`\/orders\/\$\{order\.id\}\/billing`\}/);
 });
 
 // ───────────────────────────── E7.1: historico da encomenda ─────────────────────────────

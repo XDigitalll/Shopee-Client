@@ -339,3 +339,63 @@ export function buildExternalOrderText(
     overLimit,
   };
 }
+
+/** Um produto lido de volta do resumo de um pedido com varios produtos. */
+export type ExternalOrderSummaryItem = {
+  number: number;
+  store: string;
+  quantity: number;
+  /** Numero do link em detectedLinks (1, 2, ...) ou null quando foi "Sem link". */
+  linkNumber: number | null;
+  linkDomain: string | null;
+  /** Numeros das fotos (1 = primeira foto enviada no pedido). */
+  photoNumbers: number[];
+  description: string | null;
+};
+
+export type ExternalOrderSummary = {
+  productCount: number;
+  totalQuantity: number;
+  items: ExternalOrderSummaryItem[];
+};
+
+const SUMMARY_HEADER = /^(\d+) produtos? · (\d+) unidades? no total$/;
+const SUMMARY_ITEM =
+  /^(\d+)\) (.+?) · (\d+) unidades? · (?:Sem link|Link (\d+) \(([^)]*)\))(?: · Fotos? ([\d, ]+))?$/;
+
+/**
+ * Le o resumo que buildExternalOrderText grava em cleanDescription (pedido com varios produtos)
+ * e devolve os produtos separados. Devolve null se o texto nao estiver nesse formato
+ * (pedido de um so produto ou texto antigo), para quem chama mostrar o texto tal como esta.
+ */
+export function parseExternalOrderSummary(text: string | null | undefined): ExternalOrderSummary | null {
+  if (!text) return null;
+  const lines = text.replace(/\r\n/g, "\n").split("\n");
+  const header = SUMMARY_HEADER.exec(lines[0]?.trim() ?? "");
+  if (!header) return null;
+
+  const items: ExternalOrderSummaryItem[] = [];
+  for (const rawLine of lines.slice(1)) {
+    if (!rawLine.trim()) continue;
+    const match = SUMMARY_ITEM.exec(rawLine.trim());
+    if (match && !/^\s/.test(rawLine)) {
+      items.push({
+        number: Number(match[1]),
+        store: match[2].trim(),
+        quantity: Number(match[3]),
+        linkNumber: match[4] ? Number(match[4]) : null,
+        linkDomain: match[5]?.trim() || null,
+        photoNumbers: match[6] ? match[6].split(",").map((value) => Number(value.trim())).filter((value) => value > 0) : [],
+        description: null,
+      });
+      continue;
+    }
+    const current = items[items.length - 1];
+    if (!current) return null;
+    const line = rawLine.trim();
+    current.description = current.description ? `${current.description} / ${line}` : line;
+  }
+
+  if (!items.length) return null;
+  return { productCount: Number(header[1]), totalQuantity: Number(header[2]), items };
+}

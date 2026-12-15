@@ -129,7 +129,12 @@ async function forward(request: NextRequest, path: string[]) {
       init.headers = multipartHeaders;
       init.body = outgoingFormData;
     } else {
-      init.body = await request.text();
+      // Corpo vazio = sem corpo. Enviar "" fazia o fetch marcar o pedido como text/plain, e o Spring responde 415
+      // nos endpoints com @RequestBody(required = false) (ex.: confirmar destino do reembolso, retirar produto).
+      const text = await request.text();
+      if (text) {
+        init.body = text;
+      }
     }
   }
 

@@ -260,6 +260,8 @@ export type Order = {
   requestedQuantity?: number;
   requestScreenshotUrl?: string;
   requestScreenshotUrls?: string[];
+  /** Links do pedido externo, pela ordem "Link 1", "Link 2"... do resumo (vazio quando o cliente nao os pode ver). */
+  detectedLinks?: string[];
   needsCustomerCorrection?: boolean;
   needsClarification?: boolean;
   customerCorrectionNote?: string | null;

@@ -16,6 +16,7 @@ import {
   linkDomain,
   orderedUniqueLinks,
   parseItemLink,
+  parseExternalOrderSummary,
   totalUnits,
 } from "../lib/external-order-items.ts";
 import { extractExternalOrderInput } from "../lib/external-order-input-parser.ts";
@@ -274,5 +275,49 @@ describe("página /orders/external/new — integração (contrato inalterado)", 
   it("botão principal e construtor de produtos presentes", () => {
     assert.ok(page.includes("Enviar pedido à ShopeeMz"));
     assert.ok(page.includes("<ExternalOrderItemsBuilder"));
+  });
+});
+
+describe("parseExternalOrderSummary — mostrar ao cliente cada produto com as suas fotos", () => {
+  it("le de volta o resumo de varios produtos, com fotos e links de cada um", () => {
+    const items = [
+      item(null, 1, ["calsas cardo zhara", "Preta"].join("\n"), "ZARA", [photo("a.jpg"), photo("b.jpg")]),
+      item(TEMU, 2, "", "TEMU", []),
+      item(null, 1, "camiseta linho / Azul", "MR_PRICE", [photo("c.jpg"), photo("d.jpg")]),
+    ];
+    const names = (id) => ({ ZARA: "Zara", TEMU: "Temu", MR_PRICE: "Mr Price" })[id] ?? id;
+    const text = buildExternalOrderText(items, names);
+    const summary = parseExternalOrderSummary(text.cleanDescription);
+    assert.equal(summary.productCount, 3);
+    assert.equal(summary.totalQuantity, 4);
+    assert.deepEqual(summary.items.map((x) => [x.number, x.store, x.quantity, x.linkNumber, x.linkDomain, x.photoNumbers, x.description]), [
+      [1, "Zara", 1, null, null, [1, 2], "calsas cardo zhara / Preta"],
+      [2, "Temu", 2, 1, "temu.com", [], null],
+      [3, "Mr Price", 1, null, null, [3, 4], "camiseta linho / Azul"],
+    ]);
+  });
+
+  it("le o texto do pedido real (2 produtos, 1 foto cada)", () => {
+    const text = [
+      "2 produtos · 2 unidades no total",
+      "",
+      "1) Zara · 1 unidade · Sem link · Foto 1",
+      "   calsas cardo zhara / Preta",
+      "2) Mr Price · 1 unidade · Sem link · Foto 2",
+      "   camiseta linho / Azul",
+    ].join("\n");
+    const summary = parseExternalOrderSummary(text);
+    assert.deepEqual(summary.items.map((x) => [x.store, x.photoNumbers, x.description]), [
+      ["Zara", [1], "calsas cardo zhara / Preta"],
+      ["Mr Price", [2], "camiseta linho / Azul"],
+    ]);
+  });
+
+  it("devolve null para um so produto ou texto livre (mostra-se o texto como esta)", () => {
+    assert.equal(parseExternalOrderSummary("Cor preta, tamanho M"), null);
+    assert.equal(parseExternalOrderSummary(SHEIN), null);
+    assert.equal(parseExternalOrderSummary(""), null);
+    assert.equal(parseExternalOrderSummary(null), null);
+    assert.equal(parseExternalOrderSummary(["2 produtos · 2 unidades no total", "", "   descricao sem produto"].join("\n")), null);
   });
 });
