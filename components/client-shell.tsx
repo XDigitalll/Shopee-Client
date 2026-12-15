@@ -142,22 +142,14 @@ function BottomNavProfileGlyph({
 const REQUIRES_AUTH = ["/checkout", "/orders", "/profile", "/settings"];
 const CART_COUNT_CACHE_TTL_MS = 8000;
 
-function normalizeOrderAttentionHref(actionUrl: string | null | undefined, orderId?: number | null) {
-  if (!actionUrl) return null;
-  if (/^\/orders\/[^/]+\/payment(?:[?#].*)?$/.test(actionUrl)) {
-    return orderId ? `/orders?highlight=${encodeURIComponent(String(orderId))}` : "/orders";
-  }
-  return actionUrl;
-}
-
 export function ClientShell({ children, fullWidth = false }: { children: ReactNode; fullWidth?: boolean }) {
   const pathname = usePathname();
   const router = useRouter();
   const { isReady, token, logout, isLoggingOut, endedByLogout, userInitials, userLabel, userAvatarUrl, hasProfileWarning, accountCompletionPercentage, emailVerified, hasRealEmail } = useAuth();
-  const { summary: ordersAttentionSummary, attentionCount } = useOrdersAttention();
-  const ordersAttentionHref = ordersAttentionSummary.orders
-    .map((order) => normalizeOrderAttentionHref(order.actionUrl, order.orderId))
-    .find(Boolean) ?? "/orders";
+  // "Pedidos" abre sempre a lista. Os pedidos com algo por fazer aparecem lá com um sinal; o cliente escolhe qual abrir
+  // (antes saltava directo para a cotação/pagamento do primeiro pedido pendente e a lista nunca aparecia).
+  const { attentionCount } = useOrdersAttention();
+  const ordersAttentionHref = "/orders";
   const needsAuth = useMemo(() => {
     const isPublicOrderRoute = PUBLIC_ORDER_ROUTES.some((p) => pathname === p || pathname?.startsWith(p + "/"));
     const isPublicCatalogRoute = PUBLIC_CATALOG_ROUTES.some((p) => pathname === p || (p !== "/" && pathname?.startsWith(p + "/")));

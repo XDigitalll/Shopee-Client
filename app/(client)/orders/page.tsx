@@ -118,6 +118,9 @@ const PAYMENT_BLOCKED_ORDER_STATUSES = new Set([
   "ORDER_CANCELLED_BY_CUSTOMER",
 ]);
 
+// Cobrança na entrega em que o cliente paga por transferência e envia o comprovativo ("PAYSUITE" = marca antiga).
+const PROOF_COLLECTION_METHODS = new Set(["MANUAL_TRANSFER", "PAYSUITE"]);
+
 function canShowPaymentAction(order: Order) {
   const status = String(order.status ?? "").toUpperCase();
   return !PAYMENT_BLOCKED_ORDER_STATUSES.has(status)
@@ -485,8 +488,6 @@ export default function OrdersPage() {
   const [timelineOrderId, setTimelineOrderId] = useState<number | null>(null);
   const [openedOrderId, setOpenedOrderId] = useState<number | null>(null);
   const highlightedOrderRef = useRef<HTMLElement | null>(null);
-  // Um toque que começa num botão ou link nunca conta como toque no cartão, mesmo que o dedo/rato acabe fora dele.
-  const pressStartedOnControlRef = useRef(false);
 
   const loadOrders = useCallback(async ({ silent = false }: { silent?: boolean } = {}) => {
     if (!token) return;
@@ -1087,7 +1088,6 @@ export default function OrdersPage() {
   };
 
   const renderOrderCard = (order: Order, options?: { nested?: boolean }) => {
-    const CARD_CONTROL_SELECTOR = "a,button,input,textarea,select,label,summary,[role='button']";
     const isExternal = order.type === "EXTERNAL";
     const status = effectiveOrderStatus(order);
     const isNested = options?.nested;
@@ -1097,16 +1097,12 @@ export default function OrdersPage() {
       : statusMeta(status);
     const trackingSteps = order.trackingSummarySteps ?? [];
     const showTimeline = timelineOrderId === order.id;
-    const MOBILE_CHIP_LIMIT = 2;
     const stepIndexByState = (state: string) => trackingSteps.findIndex((step) => step.state === state);
     const lastCompletedStepIndex = trackingSteps.reduce((last, step, index) => (step.state === "COMPLETED" ? index : last), -1);
     const activeStepIndex = stepIndexByState("FAILED") >= 0 ? stepIndexByState("FAILED") : stepIndexByState("CURRENT") >= 0 ? stepIndexByState("CURRENT") : lastCompletedStepIndex;
     const activeStep = activeStepIndex >= 0 ? trackingSteps[activeStepIndex] : null;
     const unreadUpdates = Number(order.unreadUpdatesCount ?? 0);
     const paymentAction = canShowPaymentAction(order);
-    const requiresAction = Boolean(order.requiresAction) || paymentAction;
-    const attentionLabel = order.attentionLabel
-      || (paymentAction ? (status === "PAYMENT_REJECTED" ? "Pagamento recusado" : "Pagamento pendente") : unreadUpdates > 0 ? "Nova atualização" : "");
     const canChangeDeliveryAddress = Boolean(order.canChangeDeliveryAddress);
     const isCod = order.paymentMethod === "CASH_ON_DELIVERY";
     const isInternalCod = !isExternal && isCod;
@@ -1125,109 +1121,124 @@ export default function OrdersPage() {
     const clarificationDraft = clarificationDrafts[order.id] ?? { answers: {}, photos: [] };
     const clarificationSubmitted = Boolean(clarificationDraft.submitted);
     const isHighlightedOrder = highlightedOrderId === order.id;
-    // Abrir o histórico não abre o detalhe: o botão faz só o que diz e o cartão não muda de forma por baixo do cliente.
-    const detailsOpen = openedOrderId === order.id || isHighlightedOrder || editingExternal || Boolean(activeClarification);
-    // Só há "detalhe" para abrir quando ele mostra alguma coisa a mais (pedidos por link, pagamento recusado).
-    const hasExpandableDetails = isExternal || status === "PAYMENT_REJECTED";
-    const cardOpensDetails = hasExpandableDetails && !detailsOpen;
+    // O cartão fica sempre fechado (pequeno) até o cliente o abrir; só um cartão aberto de cada vez.
+    // O "?highlight=" do URL abre o pedido indicado (ver o useEffect do highlightedOrderId).
+    const detailsOpen = openedOrderId === order.id;
     const screenshotUrls = order.requestScreenshotUrls?.length
       ? order.requestScreenshotUrls
       : order.requestScreenshotUrl
         ? [order.requestScreenshotUrl]
         : [];
+    const awaitingDeliveryProof = isInternalCod
+      && status === "AWAITING_DELIVERY_PAYMENT"
+      && canCollectDeliveryPayment
+      && PROOF_COLLECTION_METHODS.has(String(order.deliveryCollectionMethod ?? ""));
+    // Sinal no cartão fechado: o que o cliente ainda tem de fazer neste pedido (vermelho) ...
+    const pendingActionLabel =
+      activeClarification && !clarificationSubmitted ? "Responder à equipa"
+      : order.needsCustomerCorrection ? "Corrigir informações"
+      : isExternal && status === "QUOTED" ? "Cotação pronta: decide"
+      : paymentAction ? (String(order.status ?? "").toUpperCase() === "PAYMENT_REJECTED" ? "Pagamento recusado" : "Pagamento pendente")
+      : awaitingDeliveryProof ? "Enviar comprovativo"
+      : order.requiresAddressSelection || order.requiresAddressCreation ? "Escolher morada"
+      : canConfirmDelivery ? "Confirmar receção"
+      : order.requiresAction ? (order.attentionLabel || "Ação necessária")
+      : "";
+    // ... ou só uma novidade para ver (laranja).
+    const updateLabel = !pendingActionLabel && unreadUpdates > 0 ? (order.attentionLabel || "Nova atualização") : "";
+    const hasPurchaseProof = isExternal && Boolean(order.purchaseProofUrl);
+    const itemCount = order.items?.length ?? 0;
+    const itemsSummary = itemCount
+      ? `${chips[0]?.label ?? "Item"}${itemCount > 1 ? ` +${itemCount - 1}` : ""}`
+      : isExternal
+        ? (order.sourceStore || order.productDetails || "Compra por link")
+        : chips.slice(0, 2).map((chip) => chip.label).join(" · ");
+    const showsPendingDeliveryAmount = isInternalCod && status === "AWAITING_DELIVERY_PAYMENT" && !deliveryPaymentReceived;
+    const displayAmount = showsPendingDeliveryAmount ? deliveryPayment.totalToPayNow : orderTotal(order);
+    const toggleDetails = () => (detailsOpen ? closeOrderDetails() : openOrderDetails(order.id));
 
     return (
       <article
         key={order.id}
         ref={isHighlightedOrder ? highlightedOrderRef : undefined}
-        onPointerDown={(event) => {
-          const target = event.target as HTMLElement | null;
-          pressStartedOnControlRef.current = Boolean(target?.closest(CARD_CONTROL_SELECTOR));
-        }}
-        onClick={(event) => {
-          const target = event.target as HTMLElement | null;
-          if (pressStartedOnControlRef.current || target?.closest(CARD_CONTROL_SELECTOR)) return;
-          if (cardOpensDetails) openOrderDetails(order.id);
-        }}
-        className={`rounded-[24px] border bg-white p-4 transition-shadow sm:rounded-[28px] sm:p-5 ${isNested ? "shadow-none" : "shadow-sm"} ${cardOpensDetails ? "cursor-pointer hover:shadow-md" : ""}`}
+        className={`scroll-mt-24 rounded-[20px] border bg-white px-3 py-3 transition-shadow sm:px-4 ${isNested ? "shadow-none" : "shadow-sm"}`}
         style={{
-          borderColor: isHighlightedOrder || detailsOpen ? RED : isNested ? "#F6CFC2" : "#F2D4CC",
-          boxShadow: isHighlightedOrder || detailsOpen ? "0 0 0 4px rgba(232,67,26,0.10), 0 24px 70px rgba(232,67,26,0.12)" : undefined,
+          borderColor: detailsOpen ? RED : pendingActionLabel ? "#FCA5A5" : isNested ? "#F6CFC2" : "#F2D4CC",
+          boxShadow: detailsOpen ? "0 0 0 3px rgba(232,67,26,0.10), 0 18px 50px rgba(232,67,26,0.10)" : undefined,
         }}
       >
-        {detailsOpen && (
-          <button
-            type="button"
-            onClick={closeOrderDetails}
-            className="mb-4 inline-flex rounded-2xl border px-4 py-2.5 text-sm font-black sm:hidden"
-            style={{ borderColor: "#F2D4CC", color: RED, background: "#FFF8F5" }}
-          >
-            Voltar aos meus pedidos
-          </button>
-        )}
-
-        {isNested && (
-          <div className="mb-3 inline-flex rounded-full px-3 py-1 text-[11px] font-black uppercase tracking-[0.24em]" style={{ background: "#FFF8F5", color: RED }}>
-            {isExternal ? "Parte internacional" : "Parte local"}
-          </div>
-        )}
-
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex min-w-0 items-start gap-3">
-            <div className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-2xl sm:flex" style={{ background: isExternal ? "#FFF7ED" : "#ECFDF5", color: isExternal ? "#C2410C" : GREEN }}>
-              {isExternal ? <LinkIcon /> : <PackageIcon />}
-            </div>
-            <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <h2 className="break-all text-base font-black sm:text-lg" style={{ color: "#1A1410", fontFamily: "'Sora', sans-serif" }}><span className="hidden sm:inline">Pedido </span>{orderDisplayCode(order)}</h2>
-                {requiresAction || unreadUpdates > 0 ? (
-                  <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-black" style={{ background: requiresAction ? "#FEE2E2" : "#FFF7ED", color: requiresAction ? "#B42318" : "#C2410C" }}>
-                    <span className="h-2 w-2 rounded-full" style={{ background: "#F97316" }} />
-                    {requiresAction ? "Ação necessária" : "Nova atualização"} · {attentionLabel}
+        {/* Cartão fechado: uma linha com o essencial. Toca para abrir/fechar o detalhe. */}
+        <button
+          type="button"
+          onClick={toggleDetails}
+          aria-expanded={detailsOpen}
+          aria-controls={`order-details-${order.id}`}
+          className="flex w-full items-center gap-3 text-left"
+        >
+          <span className="relative hidden h-9 w-9 shrink-0 items-center justify-center rounded-xl sm:flex" style={{ background: isExternal ? "#FFF7ED" : "#ECFDF5", color: isExternal ? "#C2410C" : GREEN }}>
+            {isExternal ? <LinkIcon /> : <PackageIcon />}
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="flex min-w-0 items-center gap-2">
+              {pendingActionLabel || updateLabel ? (
+                <span
+                  className={`h-2.5 w-2.5 shrink-0 rounded-full ${pendingActionLabel ? "animate-pulse" : ""}`}
+                  style={{ background: pendingActionLabel ? "#DC2626" : "#F97316" }}
+                  aria-hidden="true"
+                />
+              ) : null}
+              <span className="truncate text-sm font-black sm:text-base" style={{ color: "#1A1410", fontFamily: "'Sora', sans-serif" }}>{orderDisplayCode(order)}</span>
+              <span className="shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-black" style={{ background: isExternal ? "#FFF7ED" : "#ECFDF5", color: isExternal ? "#C2410C" : GREEN }}>
+                {isNested ? (isExternal ? "Parte internacional" : "Parte local") : isExternal ? "EXT" : "INT"}
+              </span>
+              <span className="ml-auto shrink-0 rounded-full px-2 py-0.5 text-[11px] font-black" style={{ background: meta.bg, color: meta.color }}>{meta.label}</span>
+            </span>
+            <span className="mt-1 flex min-w-0 items-center gap-2">
+              <span className="min-w-0 flex-1 truncate text-xs" style={{ color: "#6B7280" }}>{itemsSummary}</span>
+              <span className="shrink-0 text-sm font-black" style={{ color: RED, fontFamily: "'Sora', sans-serif" }}>{formatMoney(displayAmount)}</span>
+            </span>
+            {pendingActionLabel || updateLabel || hasPurchaseProof ? (
+              <span className="mt-2 flex flex-wrap gap-1.5">
+                {pendingActionLabel ? (
+                  <span className="rounded-full px-2 py-0.5 text-[11px] font-black" style={{ background: "#FEE2E2", color: "#B42318" }}>
+                    Por fazer · {pendingActionLabel}
                   </span>
                 ) : null}
-                <span className="rounded-full px-2.5 py-1 text-xs font-black" style={{ background: isExternal ? "#FFF7ED" : "#ECFDF5", color: isExternal ? "#C2410C" : GREEN }}>
-                  {isExternal ? "EXT" : "INT"}
-                </span>
-                {order.sourceStore && <span className="rounded-full bg-[#FFF8F5] px-2.5 py-1 text-xs font-semibold" style={{ color: RED }}>{order.sourceStore}</span>}
-              </div>
-              <p className="mt-1 text-sm" style={{ color: "#6B7280" }}>{formatDate(order.orderDate)}</p>
-            </div>
-          </div>
-
-          <span className="shrink-0 self-start rounded-full px-3 py-1.5 text-xs font-black" style={{ background: meta.bg, color: meta.color }}>{meta.label}</span>
-        </div>
-
-        {/* Telemóvel: só os dois primeiros artigos, o resto fica resumido em "+N". */}
-        <div className="mt-3 flex flex-wrap gap-2 sm:mt-4">
-          {chips.map((chip, index) => (
-            <span key={chip.key} className={`max-w-full truncate rounded-full px-3 py-1.5 text-xs font-semibold ${index >= MOBILE_CHIP_LIMIT && !detailsOpen ? "hidden sm:inline-block" : ""}`} style={{ background: "#FFF8F5", color: "#6B7280" }}>{chip.label}</span>
-          ))}
-          {chips.length > MOBILE_CHIP_LIMIT && !detailsOpen ? (
-            <span className="rounded-full px-3 py-1.5 text-xs font-black sm:hidden" style={{ background: "#FFF8F5", color: RED }}>+{chips.length - MOBILE_CHIP_LIMIT}</span>
-          ) : null}
-        </div>
-
-        {cardOpensDetails && (
-          <div className="mt-4 flex flex-col gap-3 sm:mt-5 sm:flex-row sm:items-center sm:justify-between sm:rounded-[22px] sm:border sm:border-[#F2D4CC] sm:bg-[#FFFBF8] sm:px-4 sm:py-4">
-            <div className="hidden sm:block">
-              <p className="text-sm font-black" style={{ color: "#1A1410" }}>
-                {paymentAction ? "Este pedido precisa de uma ação tua." : "Abre o detalhe para ver timeline, mensagens e valores."}
-              </p>
-              <p className="mt-1 text-xs font-semibold" style={{ color: "#6B7280" }}>
-                O detalhe abre aqui primeiro; pagamento só depois de clicares no botão de pagamento.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => openOrderDetails(order.id)}
-              className="w-full rounded-2xl border px-4 py-2.5 text-sm font-black sm:w-auto"
-              style={{ borderColor: "#F2D4CC", color: RED, background: "white" }}
+                {updateLabel ? (
+                  <span className="rounded-full px-2 py-0.5 text-[11px] font-black" style={{ background: "#FFF7ED", color: "#C2410C" }}>
+                    {updateLabel}
+                  </span>
+                ) : null}
+                {hasPurchaseProof ? (
+                  <span className="rounded-full px-2 py-0.5 text-[11px] font-black" style={{ background: "#F1FBF4", color: "#166534" }}>
+                    Comprovativo da compra
+                  </span>
+                ) : null}
+              </span>
+            ) : null}
+          </span>
+          <span className="flex shrink-0 flex-col items-center gap-0.5" style={{ color: RED }}>
+            <svg
+              width="18" height="18" viewBox="0 0 20 20" fill="currentColor"
+              className={`transition-transform ${detailsOpen ? "rotate-180" : ""}`}
+              aria-hidden="true"
             >
-              Ver detalhes do pedido
-            </button>
-          </div>
-        )}
+              <path fillRule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clipRule="evenodd" />
+            </svg>
+            <span className="text-[10px] font-black">{detailsOpen ? "Fechar" : "Abrir"}</span>
+          </span>
+        </button>
+
+        {detailsOpen ? (
+        <div id={`order-details-${order.id}`} className="mt-3 border-t pt-3" style={{ borderColor: "#F2D4CC" }}>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs font-semibold" style={{ color: "#6B7280" }}>{formatDate(order.orderDate)}</span>
+          {/* Sem artigos, os chips já incluem a loja: não a repetir. */}
+          {order.sourceStore && itemCount > 0 && <span className="rounded-full bg-[#FFF8F5] px-2.5 py-1 text-xs font-semibold" style={{ color: RED }}>{order.sourceStore}</span>}
+          {chips.map((chip) => (
+            <span key={chip.key} className="max-w-full truncate rounded-full px-2.5 py-1 text-xs font-semibold" style={{ background: "#FFF8F5", color: "#6B7280" }}>{chip.label}</span>
+          ))}
+        </div>
 
         {detailsOpen && status === "PAYMENT_REJECTED" && (
           <div className="mt-5 rounded-[24px] border px-4 py-4" style={{ background: "#FEF2F2", borderColor: "#FCA5A5" }}>
@@ -1299,7 +1310,8 @@ export default function OrdersPage() {
           </div>
         ) : null}
 
-        {detailsOpen && isExternal && order.status === "PURCHASED" && order.purchaseConfirmedAt && order.purchaseProofUrl ? (
+        {/* O comprovativo continua visível depois da compra (enviado, a caminho, entregue...), não só em PURCHASED. */}
+        {detailsOpen && hasPurchaseProof && order.purchaseProofUrl ? (
           <div className="mt-5 rounded-[24px] border px-4 py-4" style={{ background: "#F1FBF4", borderColor: "#B7DFC4" }}>
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
@@ -2030,23 +2042,26 @@ export default function OrdersPage() {
             )}
           </div>
         </div>
+        </div>
+        ) : null}
       </article>
     );
   };
 
   return (
     <div className="space-y-6">
-      <section className="rounded-[28px] border bg-white p-5 shadow-sm" style={{ borderColor: "#F2D4CC" }}>
-        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+      <section className="rounded-[24px] border bg-white px-4 py-4 shadow-sm sm:px-5" style={{ borderColor: "#F2D4CC" }}>
+        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
           <div>
-            <p className="text-sm font-semibold" style={{ color: RED }}>Painel do cliente</p>
-            <h1 className="mt-1 text-3xl font-black" style={{ color: "#1A1410", fontFamily: "'Sora', sans-serif" }}>Meus pedidos</h1>
-            <p className="mt-2 text-sm" style={{ color: "#6B7280" }}>Ola, {userLabel}. Acompanha aqui o estado simples de cada compra.</p>
-            <p className="mt-2 text-sm font-semibold" style={{ color: "#15803D" }}>
-              Em breve também poderás acompanhar os teus pedidos pelo WhatsApp. Por agora, acompanha o estado na área Meus pedidos.
+            <h1 className="text-2xl font-black" style={{ color: "#1A1410", fontFamily: "'Sora', sans-serif" }}>Meus pedidos</h1>
+            <p className="mt-1 text-sm" style={{ color: "#6B7280" }}>
+              Olá, {userLabel}. Toca num pedido para ver o detalhe. <span className="font-bold" style={{ color: "#B42318" }}>● Vermelho</span> = tens algo por fazer.
+            </p>
+            <p className="mt-1 text-xs font-semibold" style={{ color: "#15803D" }}>
+              Em breve também poderás acompanhar os teus pedidos pelo WhatsApp. Por agora, acompanha o estado aqui.
             </p>
           </div>
-          <div className="flex items-center gap-3 self-start rounded-full border px-3 py-2" style={{ borderColor: "#F2D4CC", background: "#FFF8F5" }}>
+          <div className="hidden items-center gap-3 self-start rounded-full border px-3 py-2 md:flex" style={{ borderColor: "#F2D4CC", background: "#FFF8F5" }}>
             <div className="flex h-11 w-11 items-center justify-center rounded-full text-sm font-black text-white" style={{ background: RED, fontFamily: "'Sora', sans-serif" }}>{userInitials}</div>
             <div>
               <p className="text-xs" style={{ color: "#9CA3AF" }}>Cliente autenticado</p>
@@ -2058,9 +2073,9 @@ export default function OrdersPage() {
 
       <section className="grid grid-cols-3 gap-2 sm:gap-4">
         {statsCards.map((card) => (
-          <article key={card.label} className="rounded-[20px] border bg-white p-3 shadow-sm sm:rounded-[26px] sm:p-5" style={{ borderColor: "#F2D4CC" }}>
-            <p className="text-xs sm:text-sm" style={{ color: "#6B7280" }}>{card.label}</p>
-            <p className="mt-1 text-2xl font-black sm:mt-3 sm:text-3xl" style={{ color: card.accent, fontFamily: "'Sora', sans-serif" }}>{card.value}</p>
+          <article key={card.label} className="rounded-[18px] border bg-white px-3 py-2.5 shadow-sm sm:px-4" style={{ borderColor: "#F2D4CC" }}>
+            <p className="text-[11px] sm:text-xs" style={{ color: "#6B7280" }}>{card.label}</p>
+            <p className="mt-0.5 text-xl font-black sm:text-2xl" style={{ color: card.accent, fontFamily: "'Sora', sans-serif" }}>{card.value}</p>
           </article>
         ))}
       </section>
