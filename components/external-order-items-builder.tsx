@@ -752,7 +752,8 @@ export function ExternalOrderItemsBuilder({
   ) : null;
 
   return (
-    <div className="grid gap-4">
+    // grid-cols-1 = coluna de no maximo 100%: um link comprido corta-se ("...") em vez de alargar a pagina no telemovel.
+    <div className="grid grid-cols-1 gap-4">
       {items.length === 0 ? formCard : null}
 
       {/* Feedback de adicionar / editar / remover */}
@@ -799,7 +800,7 @@ export function ExternalOrderItemsBuilder({
             </p>
           </div>
         ) : (
-          <ol className="mt-4 grid gap-2.5">
+          <ol className="mt-4 grid grid-cols-1 gap-2.5">
             {items.map((item, index) => {
               const editingThis = editingId === item.id;
               const flashing = flashId === item.id;

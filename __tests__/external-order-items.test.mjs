@@ -355,3 +355,14 @@ describe("pagina publica da cotacao — preco de cada produto", () => {
     assert.match(page, /"Produto convertido", q\?\.productAmountMzn/);
   });
 });
+
+describe("telemovel — um link comprido nao alarga a pagina", () => {
+  it("as grelhas do pedido limitam a coluna a largura do ecra (grid-cols-1)", () => {
+    const builder = read("../components/external-order-items-builder.tsx");
+    const page = read("../app/(client)/orders/external/new/page.tsx");
+    assert.match(builder, /<div className="grid grid-cols-1 gap-4">/);
+    assert.match(builder, /className="mt-4 grid grid-cols-1 gap-2\.5"/);
+    assert.match(page, /className="grid grid-cols-1 gap-4">/);
+    assert.doesNotMatch(page, /className="grid gap-4"/);
+  });
+});
