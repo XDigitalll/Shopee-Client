@@ -14,8 +14,9 @@ import { useAuth } from "@/components/auth-provider";
 import { ClientShell } from "@/components/client-shell";
 import { StoreLogoPicker } from "@/components/store-logo-picker";
 import { SharedProductCard } from "@/components/products/shared-product-card";
-import { catalogEstimatedDeliveryTime, catalogImage, fetchCatalogProducts, fetchFeaturedCatalogProducts, type CatalogProduct } from "@/lib/catalog";
-import { catalogCardImages, storeCardImages } from "@/lib/card-images";
+import { catalogImage, fetchCatalogProducts, fetchFeaturedCatalogProducts, type CatalogProduct } from "@/lib/catalog";
+import { storeCardImages } from "@/lib/card-images";
+import { CatalogCard } from "@/components/catalog/catalog-card";
 import { LoginToAddDialog } from "@/components/cart/login-to-add-dialog";
 import { savePendingCartAdd } from "@/lib/pending-cart";
 import { MADE_TO_ORDER, READY_STOCK, storeProductBadge } from "@/lib/shopping-paths";
@@ -1038,22 +1039,10 @@ function getHomeChoiceProducts(products: CatalogProduct[]) {
   );
 
   return uniqueProducts
-    .filter((product) => catalogImage(product) && Number(product.finalPrice) > 0)
+    // Preço fixo precisa de valor > 0; "Preço sob consulta" (QUOTE_REQUIRED) aparece sem preço, como no catálogo.
+    .filter((product) => catalogImage(product)
+      && (product.pricingMode === "QUOTE_REQUIRED" || Number(product.finalPrice) > 0))
     .slice(0, 8);
-}
-
-function choiceBadge(product: CatalogProduct) {
-  if (product.newProduct) return "Novo";
-  if (product.bestSeller) return "Mais vendido";
-  if (product.recommended) return "Recomendado";
-  return null;
-}
-
-function CatalogHomeCard({ product }: { product: CatalogProduct }) {
-  const badge = choiceBadge(product);
-  return (
-    <SharedProductCard href={`/catalogo/${product.slug}`} name={product.name} imageUrl={catalogImage(product)} imageUrls={catalogCardImages(product)} price={Number(product.finalPrice)} badges={[MADE_TO_ORDER.label, ...(badge ? [badge] : [])]} availability={`Prazo estimado: ${catalogEstimatedDeliveryTime(product)}`} actionLabel="Ver produto" />
-  );
 }
 
 function ShopeeChoicesSection({
@@ -1097,7 +1086,7 @@ function ShopeeChoicesSection({
         ) : (
           <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
             {products.slice(0, 8).map((product) => (
-              <CatalogHomeCard key={product.id} product={product} />
+              <CatalogCard key={product.id} product={product} />
             ))}
           </div>
         )}
