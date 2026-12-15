@@ -998,7 +998,7 @@ export default function NewExternalOrderPage() {
               </div>
             ) : null}
 
-            <form onSubmit={(event) => void handleSubmit(event)} className="grid gap-4">
+            <form onSubmit={(event) => void handleSubmit(event)} className="grid grid-cols-1 gap-4">
               {!isCatalogOrder ? (
                 <ExternalOrderItemsBuilder
                   state={orderItems}
@@ -1253,7 +1253,7 @@ export default function NewExternalOrderPage() {
               </div>
 
               <div className="rounded-[24px] border bg-white p-4 shadow-sm sm:p-6" style={{ borderColor: isCatalogOrder ? BORDER : RED }}>
-              <div className="grid gap-4">
+              <div className="grid grid-cols-1 gap-4">
                 {!isCatalogOrder ? (
                   <div>
                     <p className="text-xs font-black uppercase tracking-[0.18em]" style={{ color: RED }}>Passo 3 de 3 · Rever e enviar</p>
