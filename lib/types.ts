@@ -170,6 +170,8 @@ export type Quote = {
   finalAmountMzn?: number;
   finalAmountWithDeliveryMzn?: number;
   quotedAt?: string;
+  /** Cotacao com varias rotas (produtos de paises diferentes): um grupo por rota; vazio nas outras. */
+  routeGroups?: import("@/lib/quote-route-groups").QuoteRouteGroup[];
 };
 
 export type Payment = {

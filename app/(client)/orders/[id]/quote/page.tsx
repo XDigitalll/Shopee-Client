@@ -10,6 +10,8 @@ import { orderVisibleTotal } from "@/lib/order-money";
 import { quotedProductLines, quotedProductsTotal, toAmount, type BillingLine } from "@/lib/order-billing";
 import { linkDomain } from "@/lib/external-order-items";
 import { getStoreLabel } from "@/components/store-logo-picker";
+import { QuoteRouteGroups } from "@/components/quote-route-groups";
+import { sortedRouteGroups, type RouteGroupProduct } from "@/lib/quote-route-groups";
 import { quoteStage } from "@/lib/order-quote-stage";
 import type { Order } from "@/lib/types";
 import { useAuth } from "@/components/auth-provider";
@@ -129,6 +131,21 @@ function QuoteProducts({ lines }: { lines: BillingLine[] }) {
   );
 }
 
+/** Produtos com preco, prontos para mostrar dentro da sua origem (cotacao com varias rotas). */
+function routeGroupProducts(lines: BillingLine[]): RouteGroupProduct[] {
+  return quotedProductLines(lines).map((line) => ({
+    key: line.id,
+    groupNo: line.price?.routeGroupNo,
+    title: line.description?.trim() || (line.link ? linkDomain(line.link) : `Produto ${line.lineNo}`),
+    store: line.store,
+    quantity: line.quantity,
+    amountMzn: toAmount(line.price?.productAmountMzn),
+    unitOrigin: originMoney(line.price?.unitPriceOrigin, line.price?.currency) ? `${originMoney(line.price?.unitPriceOrigin, line.price?.currency)}${line.quantity > 1 ? " / un." : ""}` : null,
+    link: line.link,
+    photo: line.photoUrls?.find(Boolean) ?? null,
+  }));
+}
+
 function customsLabel(quote: Order["quote"] | null | undefined) {
   if (quote?.customsType === "FIXED") {
     return "Alfandega fixa";
@@ -211,6 +228,9 @@ export default function OrderQuotePage() {
             ? "Aceita a proposta para reservarmos a compra. O pagamento será feito na entrega ao domicílio."
             : "Aceita a proposta, paga por M-Pesa, e-Mola ou transferência bancária e envia o comprovativo. Depois da confirmação seguimos com a compra internacional em teu nome.";
   const finalAmount = orderVisibleTotal(order);
+  // Produtos de paises diferentes: um grupo por origem, cada um com o seu transporte, taxas e prazo.
+  const routeGroups = sortedRouteGroups(q?.routeGroups);
+  const multiRoute = routeGroups.length > 0;
   const routeName = q?.routeName || "Africa do Sul -> Maputo";
   const productOriginLabel = q?.productAmountOrigin != null && q?.currency
     ? `${Number(q.productAmountOrigin).toLocaleString("pt-MZ", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${q.currency}`
@@ -313,7 +333,11 @@ export default function OrderQuotePage() {
         {q ? (
           <div className="mt-6 grid grid-cols-1 gap-5 lg:grid-cols-[1.15fr_0.85fr]">
             <div className="grid min-w-0 grid-cols-1 gap-5">
-            <QuoteProducts lines={productLines} />
+            {multiRoute ? (
+              <QuoteRouteGroups groups={routeGroups} products={routeGroupProducts(productLines)} />
+            ) : (
+              <QuoteProducts lines={productLines} />
+            )}
             <div className="min-w-0 rounded-[24px] p-5" style={{ background: "#FFF8F5" }}>
               <div className="mb-4 flex items-center justify-between">
                 <span className="text-xs font-semibold uppercase tracking-wide" style={{ color: "#9CA3AF" }}>
@@ -324,7 +348,7 @@ export default function OrderQuotePage() {
                 </span>
               </div>
 
-              {(q.currency || q.exchangeRate) ? (
+              {!multiRoute && (q.currency || q.exchangeRate) ? (
                 <div className="mb-3 flex flex-wrap gap-3 rounded-2xl px-4 py-3 text-xs font-semibold" style={{ background: "#FFF4EF", color: "#6B7280" }}>
                   {q.currency ? <span>Moeda: <strong style={{ color: "#1A1410" }}>{q.currency}</strong></span> : null}
                   {q.exchangeRate ? <span>Câmbio: <strong style={{ color: "#1A1410" }}>1 {q.currency || "ZAR"} = {Number(q.exchangeRate).toFixed(2)} MZN</strong></span> : null}
@@ -334,22 +358,26 @@ export default function OrderQuotePage() {
               <div className="space-y-1">
                 <QuoteRow
                   label={
-                    quotedProductLines(productLines).length > 1
+                    multiRoute
+                      ? "Produtos (todas as origens)"
+                      : quotedProductLines(productLines).length > 1
                       ? "Produtos (total)"
                       : productOriginLabel ? `Produto (${productOriginLabel})` : "Produto"
                   }
                   value={q.productAmountMzn}
                 />
-                <QuoteRow label={shippingOriginLabel ? `Transporte ${routeName} (${shippingOriginLabel})` : `Transporte ${routeName}`} value={q.shippingAmountMzn} />
+                <QuoteRow label={multiRoute ? "Transporte (todas as origens)" : shippingOriginLabel ? `Transporte ${routeName} (${shippingOriginLabel})` : `Transporte ${routeName}`} value={q.shippingAmountMzn} />
                 <QuoteRow label="Subtotal base" value={q.subtotalMzn} muted />
                 {(q.riskReserveAmountMzn ?? 0) > 0 ? <QuoteRow label="Reserva de risco" value={q.riskReserveAmountMzn} /> : null}
-                {(q.customsAmountMzn ?? q.operationalCostAmountMzn ?? 0) > 0 ? <QuoteRow label={customsLabel(q)} value={q.customsAmountMzn ?? q.operationalCostAmountMzn} /> : null}
-                <QuoteRow label={`Serviço ShopeeMz${q.sitePercent != null ? ` (${q.sitePercent}%)` : ""}`} value={q.siteFeeAmountMzn} />
+                {(q.customsAmountMzn ?? q.operationalCostAmountMzn ?? 0) > 0 ? <QuoteRow label={multiRoute ? "Alfandega (todas as origens)" : customsLabel(q)} value={q.customsAmountMzn ?? q.operationalCostAmountMzn} /> : null}
+                <QuoteRow label={multiRoute ? "Serviço ShopeeMz (todas as origens)" : `Serviço ShopeeMz${q.sitePercent != null ? ` (${q.sitePercent}%)` : ""}`} value={q.siteFeeAmountMzn} />
                 {(q.localDeliveryAmountMzn ?? 0) > 0 ? <QuoteRow label="Entrega local" value={q.localDeliveryAmountMzn} /> : null}
                 <QuoteRow label="Total final" value={q.finalAmountWithDeliveryMzn || q.finalAmountMzn} highlight />
               </div>
               <p className="mt-4 text-xs font-semibold" style={{ color: "#9CA3AF" }}>
-                Esta cotacao usa a taxa activa guardada no momento em que foi criada{q.estimatedDays ? `. Prazo estimado: ${q.estimatedDays}.` : "."}
+                {multiRoute
+                  ? "Cada origem usa o câmbio guardado no momento em que a cotação foi criada. O prazo de cada uma está no seu cartão."
+                  : <>Esta cotacao usa a taxa activa guardada no momento em que foi criada{q.estimatedDays ? `. Prazo estimado: ${q.estimatedDays}.` : "."}</>}
               </p>
             </div>
             </div>

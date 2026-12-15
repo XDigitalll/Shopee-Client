@@ -7,6 +7,8 @@ export type Amount = number | string | null | undefined;
 export type BillingLinePrice = {
   pricingVersion?: number | null;
   currency?: string | null;
+  /** Cotacao com varias rotas: grupo (origem) do produto. */
+  routeGroupNo?: number | null;
   unitPriceOrigin?: Amount;
   productAmountMzn?: Amount;
   shippingMzn?: Amount;
