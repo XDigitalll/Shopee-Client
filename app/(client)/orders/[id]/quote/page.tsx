@@ -7,6 +7,9 @@ import { ApiRequestError, apiFetch } from "@/lib/api-client";
 import { formatDate, formatMoney } from "@/lib/format";
 import { orderDisplayCode } from "@/lib/order-label";
 import { orderVisibleTotal } from "@/lib/order-money";
+import { quotedProductLines, quotedProductsTotal, toAmount, type BillingLine } from "@/lib/order-billing";
+import { linkDomain } from "@/lib/external-order-items";
+import { getStoreLabel } from "@/components/store-logo-picker";
 import { quoteStage } from "@/lib/order-quote-stage";
 import type { Order } from "@/lib/types";
 import { useAuth } from "@/components/auth-provider";
@@ -53,6 +56,79 @@ function QuoteRow({
   );
 }
 
+function originMoney(value: unknown, currency?: string | null) {
+  const amount = toAmount(value as number | string | null | undefined);
+  if (amount === null || !currency) return null;
+  return `${amount.toLocaleString("pt-MZ", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${currency}`;
+}
+
+/** Cada produto do pedido com o seu preco (so quando a equipa cotou por produto). */
+function QuoteProducts({ lines }: { lines: BillingLine[] }) {
+  const products = quotedProductLines(lines);
+  if (!products.length) return null;
+  return (
+    <section className="rounded-[24px] border p-4 sm:p-5" style={{ borderColor: "#F2D4CC", background: "#FFFDFC" }} aria-labelledby="quote-products-title">
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 id="quote-products-title" className="text-xs font-semibold uppercase tracking-wide" style={{ color: RED }}>
+          {products.length === 1 ? "O teu produto" : `Os teus produtos (${products.length})`}
+        </h2>
+        <span className="text-xs" style={{ color: "#9CA3AF" }}>Preço de cada um</span>
+      </div>
+      <ol className="mt-3 grid grid-cols-1 gap-2">
+        {products.map((line, index) => {
+          const unit = originMoney(line.price?.unitPriceOrigin, line.price?.currency);
+          const photo = line.photoUrls?.find(Boolean);
+          return (
+            <li key={line.id} className="min-w-0 rounded-2xl border bg-white p-3" style={{ borderColor: "#F9EBE6" }}>
+              <div className="flex min-w-0 gap-3">
+                {photo ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={photo} alt={`Foto do produto ${index + 1}`} className="h-14 w-14 shrink-0 rounded-xl border object-cover" style={{ borderColor: "#F2D4CC" }} />
+                ) : (
+                  <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl text-sm font-black text-white" style={{ background: RED }}>{index + 1}</span>
+                )}
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {line.store ? (
+                      <span className="rounded-full px-2.5 py-0.5 text-[11px] font-black" style={{ background: "#FFF0EC", color: RED }}>{getStoreLabel(line.store) || line.store}</span>
+                    ) : null}
+                    <span className="whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-black" style={{ background: "#F3F4F6", color: "#1A1410" }}>
+                      {line.quantity === 1 ? "1 unidade" : `${line.quantity} unidades`}
+                    </span>
+                  </div>
+                  <p className="mt-1 line-clamp-2 break-words text-sm font-bold" style={{ color: "#1A1410" }}>
+                    {line.description?.trim() || (line.link ? linkDomain(line.link) : `Produto ${line.lineNo}`)}
+                  </p>
+                  {line.link ? (
+                    <a href={line.link} target="_blank" rel="noopener noreferrer" className="mt-0.5 inline-block text-xs font-bold underline-offset-2 hover:underline" style={{ color: RED }}>
+                      Ver na loja{line.description?.trim() ? ` · ${linkDomain(line.link)}` : ""}
+                    </a>
+                  ) : null}
+                </div>
+              </div>
+              <div className="mt-2 flex items-baseline justify-between gap-3 border-t pt-2" style={{ borderColor: "#F9EBE6" }}>
+                <span className="text-xs" style={{ color: "#9CA3AF" }}>
+                  {unit ? (line.quantity > 1 ? `${unit} por unidade` : `Na loja: ${unit}`) : "Preço do produto"}
+                </span>
+                <strong className="whitespace-nowrap" style={{ color: "#1A1410", fontFamily: "'Sora', sans-serif" }}>{formatMoney(toAmount(line.price?.productAmountMzn) ?? undefined)}</strong>
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+      {products.length > 1 ? (
+        <div className="mt-3 flex items-center justify-between rounded-2xl px-4 py-3 text-sm" style={{ background: "#FFF8F5" }}>
+          <span style={{ color: "#6B7280" }}>Total dos produtos</span>
+          <strong style={{ color: "#1A1410" }}>{formatMoney(quotedProductsTotal(lines))}</strong>
+        </div>
+      ) : null}
+      <p className="mt-2 text-xs" style={{ color: "#9CA3AF" }}>
+        Transporte, alfândega e serviço são calculados uma vez para o pedido todo, no detalhe abaixo.
+      </p>
+    </section>
+  );
+}
+
 function customsLabel(quote: Order["quote"] | null | undefined) {
   if (quote?.customsType === "FIXED") {
     return "Alfandega fixa";
@@ -69,6 +145,7 @@ export default function OrderQuotePage() {
   const orderId = Number(params.id);
   const [order, setOrder] = useState<Order | null>(null);
   const [allOrders, setAllOrders] = useState<Order[]>([]);
+  const [productLines, setProductLines] = useState<BillingLine[]>([]);
   const [feedback, setFeedback] = useState<{ type: "success" | "error"; msg: string } | null>(null);
   const [isBusy, setIsBusy] = useState(false);
   // UI only: which button started the running action, so the progress label shows on that button.
@@ -88,6 +165,22 @@ export default function OrderQuotePage() {
     };
 
     void loadOrder();
+  }, [orderId, token]);
+
+  useEffect(() => {
+    if (!token || !orderId) return;
+    let cancelled = false;
+    // Produtos e preco de cada um. Se falhar, a proposta continua a aparecer com o total (como antes).
+    apiFetch<BillingLine[]>(`orders/${orderId}/lines`, { token })
+      .then((lines) => {
+        if (!cancelled) setProductLines(Array.isArray(lines) ? lines : []);
+      })
+      .catch(() => {
+        if (!cancelled) setProductLines([]);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [orderId, token]);
 
   const relatedOrders = useMemo(
@@ -218,8 +311,10 @@ export default function OrderQuotePage() {
         </div>
 
         {q ? (
-          <div className="mt-6 grid gap-5 lg:grid-cols-[1.15fr_0.85fr]">
-            <div className="rounded-[24px] p-5" style={{ background: "#FFF8F5" }}>
+          <div className="mt-6 grid grid-cols-1 gap-5 lg:grid-cols-[1.15fr_0.85fr]">
+            <div className="grid min-w-0 grid-cols-1 gap-5">
+            <QuoteProducts lines={productLines} />
+            <div className="min-w-0 rounded-[24px] p-5" style={{ background: "#FFF8F5" }}>
               <div className="mb-4 flex items-center justify-between">
                 <span className="text-xs font-semibold uppercase tracking-wide" style={{ color: "#9CA3AF" }}>
                   Detalhe da proposta
@@ -237,7 +332,14 @@ export default function OrderQuotePage() {
               ) : null}
 
               <div className="space-y-1">
-                <QuoteRow label={productOriginLabel ? `Produto (${productOriginLabel})` : "Produto"} value={q.productAmountMzn} />
+                <QuoteRow
+                  label={
+                    quotedProductLines(productLines).length > 1
+                      ? "Produtos (total)"
+                      : productOriginLabel ? `Produto (${productOriginLabel})` : "Produto"
+                  }
+                  value={q.productAmountMzn}
+                />
                 <QuoteRow label={shippingOriginLabel ? `Transporte ${routeName} (${shippingOriginLabel})` : `Transporte ${routeName}`} value={q.shippingAmountMzn} />
                 <QuoteRow label="Subtotal base" value={q.subtotalMzn} muted />
                 {(q.riskReserveAmountMzn ?? 0) > 0 ? <QuoteRow label="Reserva de risco" value={q.riskReserveAmountMzn} /> : null}
@@ -249,6 +351,7 @@ export default function OrderQuotePage() {
               <p className="mt-4 text-xs font-semibold" style={{ color: "#9CA3AF" }}>
                 Esta cotacao usa a taxa activa guardada no momento em que foi criada{q.estimatedDays ? `. Prazo estimado: ${q.estimatedDays}.` : "."}
               </p>
+            </div>
             </div>
 
             <div className="space-y-4">

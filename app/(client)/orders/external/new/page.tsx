@@ -7,6 +7,7 @@ import { FormEvent, useEffect, useRef, useState } from "react";
 import { ClientActionFeedback, ClientFeedbackDock } from "@/components/client-feedback-state";
 import { useAuth } from "@/components/auth-provider";
 import { ExternalOrderItemsBuilder, type OrderItem, useExternalOrderItems } from "@/components/external-order-items-builder";
+import { NextSteps, OrderReferenceCard, SentSummary, SuccessCheck } from "@/components/external-order-success";
 import { STORES_META, getStoreLabel } from "@/components/store-logo-picker";
 import { apiFetch } from "@/lib/api-client";
 import { normalizeClientError } from "@/lib/client-errors";
@@ -174,6 +175,8 @@ export default function NewExternalOrderPage() {
   const phoneInputRef = useRef<HTMLInputElement | null>(null);
   const termsRef = useRef<HTMLLabelElement | null>(null);
   const temporaryAccessRef = useRef<HTMLDivElement | null>(null);
+  const successSectionRef = useRef<HTMLElement | null>(null);
+  const successHeadingRef = useRef<HTMLHeadingElement | null>(null);
   const itemLinkInputRef = useRef<HTMLInputElement | null>(null);
   const submittingRef = useRef(false);
   const finishSectionRef = useRef<HTMLDivElement | null>(null);
@@ -228,19 +231,23 @@ export default function NewExternalOrderPage() {
   }, [setItemDraft, prefillDraft]);
 
   useEffect(() => {
-    if (!successOrder?.firstGuestOrder || !successOrder.temporaryPassword) {
+    if (!successOrder) {
       return;
     }
 
+    // Depois de enviar, a pagina estava no fim do formulario: leva o cliente ao inicio do ecra de sucesso.
+    // Conta nova (convidado): vai directo aos dados de acesso, que sao o mais importante a guardar.
+    const guestWithAccess = successOrder.firstGuestOrder && Boolean(successOrder.temporaryPassword);
     const frame = window.requestAnimationFrame(() => {
-      temporaryAccessRef.current?.scrollIntoView({
-        behavior: "smooth",
-        block: "start",
-      });
+      const target = guestWithAccess ? temporaryAccessRef.current : successSectionRef.current;
+      target?.scrollIntoView({ behavior: "smooth", block: "start" });
+      if (!guestWithAccess) {
+        successHeadingRef.current?.focus({ preventScroll: true });
+      }
     });
 
     return () => window.cancelAnimationFrame(frame);
-  }, [successOrder?.firstGuestOrder, successOrder?.id, successOrder?.temporaryPassword]);
+  }, [successOrder]);
 
   function normalizePhone(value: string) {
     let digits = value.replace(/\D/g, "");
@@ -359,18 +366,6 @@ export default function NewExternalOrderPage() {
       delete next[field];
       return next;
     });
-  }
-
-  async function saveOrderReference(reference: string) {
-    try {
-      if (!navigator.clipboard?.writeText) {
-        throw new Error("Clipboard unavailable");
-      }
-      await navigator.clipboard.writeText(reference);
-      setFeedback({ type: "success", msg: "Referência guardada." });
-    } catch {
-      setFeedback({ type: "info", msg: `Guarda esta referência: ${reference}` });
-    }
   }
 
   async function copyTemporaryPassword(password: string) {
@@ -625,7 +620,8 @@ export default function NewExternalOrderPage() {
     setQuantity(1);
     setPhoneNumber(phoneToKeep);
     setAcceptedLegalTerms(false);
-    setFeedback({ type: "success", msg: nextMessage });
+    // Sem popup "Tudo certo" por cima: o proprio ecra de sucesso ja confirma o envio.
+    setFeedback(null);
   }
 
   return (
@@ -640,6 +636,7 @@ export default function NewExternalOrderPage() {
           <h1 className="mt-2 font-[family-name:var(--font-sora)] text-3xl font-black leading-tight sm:text-4xl">
             {isCatalogOrder ? "Peça uma cotação internacional" : "Encomenda por link"}
           </h1>
+          {!successOrder ? (
           <p className="mt-3 text-sm leading-7" style={{ color: MUTED }}>
             {isCatalogOrder
               ? isLoggedIn
@@ -647,6 +644,7 @@ export default function NewExternalOrderPage() {
                 : "Envia o link ou descreve o produto, deixa o teu telefone e a nossa equipa confirma tudo antes de qualquer pagamento."
               : "Adiciona os produtos um a um: link (ou descrição, ou só uma foto), quantidade e, se quiseres, cor ou tamanho. Enviamos tudo num único pedido e confirmamos preço e prazo antes de pagares."}
           </p>
+          ) : null}
           {!isCatalogOrder && !successOrder ? (
             <ol className="mt-4 flex flex-wrap gap-2 text-xs font-black" aria-label="Passos">
               {["Adiciona os produtos", "Deixa o contacto", "Envia o pedido"].map((step, index) => (
@@ -660,31 +658,44 @@ export default function NewExternalOrderPage() {
         </section>
 
         {successOrder ? (
-          <section className="rounded-[28px] border bg-white p-6 shadow-sm sm:p-8" style={{ borderColor: successOrder.firstGuestOrder ? RED : BORDER }}>
-            <p className="text-sm font-black uppercase tracking-[0.2em]" style={{ color: RED }}>
-              {successOrder.authenticatedOrder ? "Pedido registado" : successOrder.firstGuestOrder ? "Bem-vindo ao ShopeeMz" : "Já temos uma conta para ti"}
-            </p>
-            <h2 className="mt-3 font-[family-name:var(--font-sora)] text-3xl font-black">
-              {successOrder.authenticatedOrder
-                ? "Pedido recebido e associado a tua conta."
-                : successOrder.firstGuestOrder
-                  ? "O teu pedido já entrou para análise."
-                  : "Já encontrámos uma conta associada a este telefone."}
-            </h2>
-            {!(successOrder.firstGuestOrder && successOrder.temporaryPassword) ? (
-            <p className="mt-4 whitespace-pre-line text-base font-semibold leading-8" style={{ color: MUTED }}>
-              {successOrder.authenticatedOrder
-                ? "A nossa equipa vai analisar o preço, disponibilidade e prazo. Podes acompanhar tudo na página de pedidos."
-                : successOrder.firstGuestOrder
-                  ? successOrder.message
-                  : "Recebemos o teu pedido. Entra para acompanhares todos os teus pedidos ou recupera o acesso se precisares."}
-            </p>
-            ) : null}
+          <section
+            ref={successSectionRef}
+            className="grid grid-cols-1 gap-4 rounded-[28px] border bg-white p-5 shadow-sm sm:gap-5 sm:p-8"
+            style={{ borderColor: successOrder.firstGuestOrder ? RED : BORDER, scrollMarginTop: "96px" }}
+            aria-labelledby="order-success-title"
+          >
+            <div className="flex flex-col items-start">
+              <SuccessCheck />
+              <p className="mt-4 text-xs font-black uppercase tracking-[0.2em]" style={{ color: RED }}>
+                {successOrder.authenticatedOrder ? "Pedido registado" : successOrder.firstGuestOrder ? "Bem-vindo ao ShopeeMz" : "Já temos uma conta para ti"}
+              </p>
+              <h2
+                id="order-success-title"
+                ref={successHeadingRef}
+                tabIndex={-1}
+                className="mt-2 font-[family-name:var(--font-sora)] text-2xl font-black leading-tight outline-none sm:text-3xl"
+              >
+                {successOrder.authenticatedOrder
+                  ? "Pedido recebido e associado à tua conta."
+                  : successOrder.firstGuestOrder
+                    ? "O teu pedido já entrou para análise."
+                    : "Já encontrámos uma conta associada a este telefone."}
+              </h2>
+              {!(successOrder.firstGuestOrder && successOrder.temporaryPassword) ? (
+                <p className="mt-3 whitespace-pre-line text-sm font-semibold leading-7 sm:text-base" style={{ color: MUTED }}>
+                  {successOrder.authenticatedOrder
+                    ? "A nossa equipa vai confirmar o preço, a disponibilidade e o prazo. Avisamos-te quando a cotação estiver pronta."
+                    : successOrder.firstGuestOrder
+                      ? successOrder.message
+                      : "Recebemos o teu pedido. Entra para acompanhares todos os teus pedidos ou recupera o acesso se precisares."}
+                </p>
+              ) : null}
+            </div>
 
             {successOrder.firstGuestOrder && successOrder.temporaryPassword ? (
               <div
                 ref={temporaryAccessRef}
-                className="mt-5 overflow-hidden rounded-[26px] border-2 shadow-sm"
+                className="overflow-hidden rounded-[26px] border-2 shadow-sm"
                 style={{ borderColor: RED, background: "#fff", scrollMarginTop: "120px" }}
               >
                 <div className="p-5 sm:p-6" style={{ background: "linear-gradient(135deg, #FFF0EC 0%, #FFFFFF 70%)" }}>
@@ -740,7 +751,7 @@ export default function NewExternalOrderPage() {
             ) : null}
 
             {successOrder.firstGuestOrder && successOrder.temporaryPassword ? (
-              <div className="mt-6 grid gap-4 sm:grid-cols-[1.2fr_0.8fr]">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-[1.2fr_0.8fr]">
                 <section className="rounded-2xl border p-4 sm:p-5" style={{ borderColor: BORDER, background: "#FFFDFC" }}>
                   <p className="text-xs font-black uppercase tracking-[0.18em]" style={{ color: RED }}>Como acompanhar</p>
                   <ol className="mt-4 space-y-3 text-sm font-bold" style={{ color: TEXT }}>
@@ -767,113 +778,51 @@ export default function NewExternalOrderPage() {
               </div>
             ) : null}
 
-            <div className="mt-5 flex flex-wrap items-start gap-4">
-              <div className="inline-flex flex-col gap-1 rounded-2xl px-5 py-4" style={{ background: SOFT, color: RED }}>
-                <span className="text-xs font-black uppercase tracking-[0.18em]">Referência do pedido</span>
-                <span className="font-[family-name:var(--font-sora)] text-2xl font-black">
-                  {successOrder.number}
-                </span>
-              </div>
-              <div className="flex items-center gap-2 rounded-2xl px-4 py-3" style={{ background: "#ECFDF5" }}>
-                <svg width="16" height="16" viewBox="0 0 20 20" fill="#166534" aria-hidden="true">
-                  <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z" clipRule="evenodd" />
-                </svg>
-                <span className="text-xs font-black" style={{ color: "#166534" }}>
-                  Respondemos normalmente em até 24 horas
-                </span>
-              </div>
-            </div>
+            {successOrder.number ? <OrderReferenceCard reference={successOrder.number} /> : null}
+
+            <NextSteps authenticated={successOrder.authenticatedOrder} />
 
             {submittedOrderSummary ? (
-              <div className="mt-6 rounded-2xl border p-4 sm:p-5" style={{ borderColor: BORDER, background: "#FFFDFC" }}>
-                <p className="text-xs font-black uppercase tracking-[0.18em]" style={{ color: RED }}>
-                  Informações enviadas
-                </p>
-                <div className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
-                  <div className="rounded-xl px-3 py-3" style={{ background: "#FFF8F5" }}>
-                    <p className="text-xs font-black uppercase tracking-[0.12em]" style={{ color: MUTED }}>Loja escolhida</p>
-                    <p className="mt-1 font-bold" style={{ color: TEXT }}>{getStoreLabel(submittedOrderSummary.store)}</p>
-                  </div>
-                  <div className="rounded-xl px-3 py-3" style={{ background: "#FFF8F5" }}>
-                    <p className="text-xs font-black uppercase tracking-[0.12em]" style={{ color: MUTED }}>
-                      {submittedOrderSummary.items.length ? "Quantidade total" : "Quantidade"}
-                    </p>
-                    <p className="mt-1 font-bold" style={{ color: TEXT }}>
-                      {submittedOrderSummary.items.length
-                        ? `${productsLabel(submittedOrderSummary.items.length)} · ${unitsLabel(submittedOrderSummary.quantity)}`
-                        : submittedOrderSummary.quantity}
-                    </p>
-                  </div>
-                  {submittedOrderSummary.items.length ? (
-                    <div className="rounded-xl px-3 py-3 sm:col-span-2" style={{ background: "#FFF8F5" }}>
-                      <p className="text-xs font-black uppercase tracking-[0.12em]" style={{ color: MUTED }}>Produtos enviados</p>
-                      <ol className="mt-2 grid gap-2">
-                        {submittedOrderSummary.items.map((item, index) => (
-                          <li key={item.id} className="rounded-lg bg-white px-3 py-2.5">
-                            <p className="font-black" style={{ color: TEXT }}>
-                              {index + 1}. {getStoreLabel(item.store)} · {unitsLabel(item.quantity)}
-                            </p>
-                            {item.link ? (
-                              <p className="mt-0.5 break-all text-xs font-semibold" style={{ color: MUTED }}>{item.link}</p>
-                            ) : null}
-                            <p className="mt-0.5 whitespace-pre-wrap break-words text-sm" style={{ color: "#3F3F46" }}>
-                              {item.description || "Sem descrição"}
-                            </p>
-                          </li>
-                        ))}
-                      </ol>
-                    </div>
-                  ) : (
-                    <>
-                      <div className="rounded-xl px-3 py-3 sm:col-span-2" style={{ background: "#FFF8F5" }}>
-                        <p className="text-xs font-black uppercase tracking-[0.12em]" style={{ color: MUTED }}>
-                          {submittedOrderSummary.inputType === "LINK" ? "Link enviado" : "Descrição enviada"}
-                        </p>
-                        <p className="mt-1 break-words font-bold leading-6" style={{ color: TEXT }}>{submittedOrderSummary.input}</p>
-                      </div>
-                      <div className="rounded-xl px-3 py-3 sm:col-span-2" style={{ background: "#FFF8F5" }}>
-                        <p className="text-xs font-black uppercase tracking-[0.12em]" style={{ color: MUTED }}>Características informadas</p>
-                        <p className="mt-1 whitespace-pre-wrap font-bold leading-6" style={{ color: TEXT }}>
-                          {submittedOrderSummary.characteristics || "Nenhuma característica adicional informada."}
-                        </p>
-                      </div>
-                    </>
-                  )}
-                  <div className="rounded-xl px-3 py-3" style={{ background: "#FFF8F5" }}>
-                    <p className="text-xs font-black uppercase tracking-[0.12em]" style={{ color: MUTED }}>Telefone</p>
-                    <p className="mt-1 font-bold" style={{ color: TEXT }}>{submittedOrderSummary.phone}</p>
-                  </div>
-                  <div className="rounded-xl px-3 py-3" style={{ background: "#FFF8F5" }}>
-                    <p className="text-xs font-black uppercase tracking-[0.12em]" style={{ color: MUTED }}>Fotos/capturas de ecrã</p>
-                    {submittedOrderSummary.photoNames.length ? (
-                      <ul className="mt-1 space-y-1">
-                        {submittedOrderSummary.photoNames.map((name, index) => (
-                          <li key={`${name}-${index}`} className="truncate font-bold" style={{ color: TEXT }}>
-                            {index + 1}. {name}
-                          </li>
-                        ))}
-                      </ul>
-                    ) : (
-                      <p className="mt-1 font-bold" style={{ color: TEXT }}>Nenhuma foto enviada.</p>
-                    )}
-                  </div>
-                </div>
-              </div>
+              <SentSummary
+                items={submittedOrderSummary.items}
+                phone={submittedOrderSummary.phone}
+                fallback={
+                  submittedOrderSummary.items.length
+                    ? null
+                    : {
+                        store: submittedOrderSummary.store,
+                        label: submittedOrderSummary.inputType === "LINK" ? "Link enviado" : "Descrição enviada",
+                        input: submittedOrderSummary.input,
+                        characteristics: submittedOrderSummary.characteristics,
+                        quantity: submittedOrderSummary.quantity,
+                        photoNames: submittedOrderSummary.photoNames,
+                      }
+                }
+              />
             ) : null}
 
-            <div className="mt-6 grid gap-3 sm:grid-cols-2">
-              {successOrder.accountAlreadyExists && !successOrder.temporaryPassword ? (
+            {/* Uma accao principal por caso; o resto fica em segundo plano. */}
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              {successOrder.authenticatedOrder ? (
+                <Link
+                  href={`/orders?highlight=${encodeURIComponent(successOrder.id ? String(successOrder.id) : successOrder.number)}`}
+                  className="flex min-h-12 items-center justify-center rounded-2xl px-5 text-center text-sm font-black text-white shadow-sm transition hover:opacity-95 active:scale-[0.99] sm:col-span-2"
+                  style={{ background: RED }}
+                >
+                  Ver o meu pedido
+                </Link>
+              ) : successOrder.accountAlreadyExists && !successOrder.temporaryPassword ? (
                 <>
                   <Link
-                    href="/login?tab=login"
-                    className="rounded-2xl px-5 py-3 text-center text-sm font-black text-white"
+                    href="/login?tab=login&redirect=%2Forders"
+                    className="flex min-h-12 items-center justify-center rounded-2xl px-5 text-center text-sm font-black text-white shadow-sm transition hover:opacity-95"
                     style={{ background: RED }}
                   >
                     Entrar
                   </Link>
                   <Link
                     href="/forgot-password"
-                    className="rounded-2xl border px-5 py-3 text-center text-sm font-black"
+                    className="flex min-h-12 items-center justify-center rounded-2xl border px-5 text-center text-sm font-black"
                     style={{ borderColor: BORDER, color: RED, background: "white" }}
                   >
                     Recuperar acesso
@@ -884,55 +833,52 @@ export default function NewExternalOrderPage() {
               {successOrder.number ? (
                 <Link
                   href={`/track/${encodeURIComponent(successOrder.number)}`}
-                  className="rounded-2xl px-5 py-3 text-center text-sm font-black text-white sm:col-span-2"
-                  style={{ background: RED }}
+                  className={
+                    successOrder.authenticatedOrder || successOrder.accountAlreadyExists || successOrder.temporaryPassword
+                      ? "flex min-h-12 items-center justify-center rounded-2xl border px-5 text-center text-sm font-black"
+                      : "flex min-h-12 items-center justify-center rounded-2xl px-5 text-center text-sm font-black text-white shadow-sm sm:col-span-2"
+                  }
+                  style={
+                    successOrder.authenticatedOrder || successOrder.accountAlreadyExists || successOrder.temporaryPassword
+                      ? { borderColor: BORDER, color: RED, background: "white" }
+                      : { background: RED }
+                  }
                 >
                   Rastrear pedido
                 </Link>
-              ) : null}
-              {successOrder.number ? (
-                <button
-                  type="button"
-                  onClick={() => void saveOrderReference(successOrder.number!)}
-                  className="rounded-2xl border px-5 py-3 text-sm font-black"
-                  style={{ borderColor: BORDER, color: RED, background: "white" }}
-                >
-                  Guardar referência
-                </button>
               ) : null}
               {successOrder.firstGuestOrder && successOrder.temporaryPassword ? (
                 <button
                   type="button"
                   onClick={() => saveTemporaryAccessPdf(successOrder)}
-                  className="rounded-2xl border px-5 py-3 text-sm font-black"
+                  className="min-h-12 rounded-2xl border px-5 text-sm font-black"
                   style={{ borderColor: BORDER, color: RED, background: "white" }}
                 >
                   Guardar acesso em PDF
                 </button>
               ) : null}
-              <Link
-                href="/store"
-                className="rounded-2xl border px-5 py-3 text-center text-sm font-black"
-                style={{ borderColor: BORDER, color: RED, background: "white" }}
+              {!successOrder.authenticatedOrder && !successOrder.accountAlreadyExists && !successOrder.temporaryPassword ? (
+                <Link
+                  href="/login?redirect=%2Forders&reason=track-orders"
+                  className="flex min-h-12 items-center justify-center rounded-2xl border px-5 text-center text-sm font-black"
+                  style={{ borderColor: BORDER, color: RED, background: "white" }}
+                >
+                  Acompanhar meus pedidos
+                </Link>
+              ) : null}
+              <button
+                type="button"
+                onClick={startAnotherOrder}
+                className="flex min-h-12 items-center justify-center gap-1.5 rounded-2xl border px-5 text-sm font-black"
+                style={{ borderColor: BORDER, color: TEXT, background: "white" }}
               >
-                Continuar comprando
-              </Link>
-              <Link
-                href={successOrder.authenticatedOrder ? "/orders" : "/login?redirect=%2Forders&reason=track-orders"}
-                className="rounded-2xl px-5 py-3 text-center text-sm font-black text-white"
-                style={{ background: TEXT }}
-              >
-                {successOrder.authenticatedOrder ? "Ver meus pedidos" : "Acompanhar meus pedidos"}
-              </Link>
+                <span aria-hidden="true" className="text-base leading-none" style={{ color: RED }}>+</span>
+                Fazer outro pedido
+              </button>
             </div>
-            <button
-              type="button"
-              onClick={startAnotherOrder}
-              className="mt-4 text-sm font-black"
-              style={{ color: RED }}
-            >
-              Fazer outro pedido
-            </button>
+            <Link href="/store" className="justify-self-center text-sm font-black underline-offset-4 hover:underline" style={{ color: MUTED }}>
+              Continuar a comprar na loja
+            </Link>
           </section>
         ) : (
           <>
