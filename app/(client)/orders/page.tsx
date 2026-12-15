@@ -2025,7 +2025,9 @@ export default function OrdersPage() {
                 {busyOrderId === order.id ? "A confirmar..." : "Confirmar receção"}
               </button>
             )}
-            {isExternal && <Link href={`/orders/${order.id}/billing`} onClick={() => void markOrderUpdatesSeen(order.id)} className="rounded-2xl border px-4 py-2.5 text-sm font-bold" style={{ borderColor: "#F2D4CC", color: RED }}>Produtos, pagamentos e reembolsos</Link>}
+            {/* Extrato: produtos e preço de cada um, mudanças de preço, pagamentos adicionais e reembolsos.
+                Antes da cotação ainda não há nada para mostrar. */}
+            {isExternal && !["CREATED", "PENDING", "UNDER_REVIEW"].includes(status) && <Link href={`/orders/${order.id}/billing`} onClick={() => void markOrderUpdatesSeen(order.id)} className="rounded-2xl border px-4 py-2.5 text-sm font-bold" style={{ borderColor: "#F2D4CC", color: RED }}>Extrato da encomenda</Link>}
             {status === "DELIVERED" && <Link href={`/orders/${order.id}/receipt`} className="rounded-2xl border px-4 py-2.5 text-sm font-bold" style={{ borderColor: "#F2D4CC", color: RED }}>Ver detalhes</Link>}
             {status === "DELIVERED" && <Link href="/store" className="rounded-2xl px-4 py-2.5 text-sm font-black text-white" style={{ background: RED }}>Repetir pedido</Link>}
             {canCustomerCancel(status) && (

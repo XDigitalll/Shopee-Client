@@ -113,6 +113,43 @@ async function fetchOrders(): Promise<Order[]> {
   return Array.isArray(payload) ? (payload as Order[]) : [];
 }
 
+/** Contas da loja para onde o cliente transfere (as mesmas da página de pagamento principal). */
+type PayToAccount = {
+  method: string;
+  accountNumber?: string | null;
+  accountHolder?: string | null;
+  bankName?: string | null;
+  branch?: string | null;
+  priority?: number | null;
+  instructions?: string | null;
+};
+
+async function fetchPayToAccounts(): Promise<PayToAccount[]> {
+  try {
+    const response = await fetch("/api/payment-settings/public", { cache: "no-store", credentials: "same-origin" });
+    const payload = await response.json().catch(() => []);
+    if (!response.ok || !Array.isArray(payload)) return [];
+    return (payload as PayToAccount[])
+      .filter((item) => (CHARGE_PAYMENT_METHODS as readonly string[]).includes(String(item.method)) && item.accountNumber)
+      .sort((left, right) => Number(left.priority ?? 99) - Number(right.priority ?? 99));
+  } catch {
+    return [];
+  }
+}
+
+function PayToAccountCard({ account }: { account: PayToAccount }) {
+  return (
+    <div className="rounded-2xl border bg-white px-4 py-3 text-sm" style={{ borderColor: BORDER }}>
+      <p className="text-xs font-black uppercase tracking-[0.14em]" style={{ color: MUTED }}>Transfira para</p>
+      <p className="mt-1 font-black [overflow-wrap:anywhere]" style={{ color: "#1A1410" }}>
+        {methodLabel(account.method)}{account.bankName ? ` · ${account.bankName}` : ""}: {account.accountNumber}
+      </p>
+      {account.accountHolder ? <p className="mt-0.5" style={{ color: MUTED }}>Titular: {account.accountHolder}</p> : null}
+      {account.instructions ? <p className="mt-1 text-xs" style={{ color: MUTED }}>{account.instructions}</p> : null}
+    </div>
+  );
+}
+
 async function fetchAll(orderId: number): Promise<Loaded> {
   const results = await Promise.allSettled([
     fetchOrders(),
@@ -140,8 +177,10 @@ async function fetchAll(orderId: number): Promise<Loaded> {
   };
 }
 
-function ProofForm({ orderId, charge, onDone }: { orderId: number; charge: BillingCharge; onDone: (message: string) => void }) {
+function ProofForm({ orderId, charge, accounts, onDone }: { orderId: number; charge: BillingCharge; accounts: PayToAccount[]; onDone: (message: string) => void }) {
   const [paymentMethod, setPaymentMethod] = useState("");
+  // Mostra a conta do método escolhido; antes de escolher, todas as contas disponíveis.
+  const visibleAccounts = paymentMethod ? accounts.filter((account) => account.method === paymentMethod) : accounts;
   const [amount, setAmount] = useState(() => {
     const expected = toAmount(charge.amount);
     return expected === null ? "" : expected.toFixed(2);
@@ -183,6 +222,12 @@ function ProofForm({ orderId, charge, onDone }: { orderId: number; charge: Billi
   return (
     <form onSubmit={submit} className="mt-3 space-y-3 rounded-2xl p-4" style={{ background: "#FFF8F5" }}>
       <p className="text-sm font-bold" style={{ color: "#1A1410" }}>Enviar comprovativo deste pagamento</p>
+      {visibleAccounts.length ? (
+        <div className="grid gap-2 sm:grid-cols-2">
+          {visibleAccounts.map((account) => <PayToAccountCard key={`${account.method}-${account.accountNumber}`} account={account} />)}
+        </div>
+      ) : null}
+      <p className="text-xs" style={{ color: MUTED }}>Indique o código da encomenda na mensagem da transferência. Depois envie aqui o comprovativo.</p>
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="block text-sm">
           <span className="font-semibold">Como pagou *</span>
@@ -314,6 +359,17 @@ export default function OrderBillingPage() {
   const [feedback, setFeedback] = useState<Feedback>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [removal, setRemoval] = useState<BillingLine | null>(null);
+  const [payToAccounts, setPayToAccounts] = useState<PayToAccount[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    void fetchPayToAccounts().then((accounts) => {
+      if (active) setPayToAccounts(accounts);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const reload = useCallback(async () => {
     setData(await fetchAll(orderId));
@@ -381,7 +437,8 @@ export default function OrderBillingPage() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="text-xs font-black uppercase tracking-[0.18em]" style={{ color: RED }}>Encomenda {orderDisplayCode(order ?? { id: orderId })}</p>
-          <h1 className="mt-1 text-2xl font-black" style={{ color: "#1A1410", fontFamily: "'Sora', sans-serif" }}>Produtos, pagamentos e reembolsos</h1>
+          <h1 className="mt-1 text-2xl font-black" style={{ color: "#1A1410", fontFamily: "'Sora', sans-serif" }}>Extrato da encomenda</h1>
+          <p className="mt-1 text-sm" style={{ color: MUTED }}>Produtos e preços, mudanças de preço, pagamentos adicionais e reembolsos.</p>
         </div>
         <div className="flex flex-wrap gap-3">
           <Link href={`/orders?highlight=${orderId}`} className={ghostButton} style={{ borderColor: BORDER, color: "#1A1410" }}>Histórico e mensagens do pedido</Link>
@@ -527,7 +584,7 @@ export default function OrderBillingPage() {
                     </ul>
                   ) : null}
 
-                  {canSubmitProof(charge) ? <ProofForm orderId={orderId} charge={charge} onDone={done} /> : null}
+                  {canSubmitProof(charge) ? <ProofForm orderId={orderId} charge={charge} accounts={payToAccounts} onDone={done} /> : null}
                 </li>
               );
             })}
