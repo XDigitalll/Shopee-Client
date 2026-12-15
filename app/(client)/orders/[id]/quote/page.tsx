@@ -7,6 +7,7 @@ import { ApiRequestError, apiFetch } from "@/lib/api-client";
 import { formatDate, formatMoney } from "@/lib/format";
 import { orderDisplayCode } from "@/lib/order-label";
 import { orderVisibleTotal } from "@/lib/order-money";
+import { quoteStage } from "@/lib/order-quote-stage";
 import type { Order } from "@/lib/types";
 import { useAuth } from "@/components/auth-provider";
 import { RelatedPurchasePanel } from "@/components/orders/related-purchase-panel";
@@ -101,6 +102,21 @@ export default function OrderQuotePage() {
   const showPaymentSection = !paymentBlocked && ["PENDING_PAYMENT", "PAYMENT_REJECTED"].includes(orderStatus)
     || (orderStatus === "PAID" && !isPayOnDelivery);
   const q = order?.quote;
+  // Aceitar/Recusar só fazem sentido enquanto a proposta aguarda decisão (o backend só aprova em QUOTED).
+  const stage = quoteStage(orderStatus, Boolean(q));
+  const canDecide = stage === "decision";
+  const nextStepText =
+    stage === "closed"
+      ? "Este pedido foi cancelado, por isso a proposta já não está disponível. Se precisares de ajuda, fala connosco."
+      : stage === "accepted"
+        ? showPaymentSection && orderStatus !== "PAID"
+          ? "Já aceitaste esta proposta. Falta concluir o pagamento para seguirmos com a compra internacional."
+          : "Já aceitaste esta proposta e o pedido está a avançar. Acompanha cada passo em Os meus pedidos."
+        : stage === "waiting"
+          ? "A equipa ainda está a preparar a proposta. Avisamos-te quando estiver pronta."
+          : isPayOnDelivery
+            ? "Aceita a proposta para reservarmos a compra. O pagamento será feito na entrega ao domicílio."
+            : "Aceita a proposta e paga via PaySuite para seguirmos com a compra internacional em teu nome.";
   const finalAmount = orderVisibleTotal(order);
   const routeName = q?.routeName || "Africa do Sul -> Maputo";
   const productOriginLabel = q?.productAmountOrigin != null && q?.currency
@@ -249,9 +265,7 @@ export default function OrderQuotePage() {
               <div className="rounded-[24px] border p-5" style={{ borderColor: "#F2D4CC", background: "#FFFDFC" }}>
                 <p className="text-xs font-semibold uppercase tracking-wide" style={{ color: RED }}>Próximo passo</p>
                 <p className="mt-3 text-sm leading-7" style={{ color: "#6B7280" }}>
-                  {isPayOnDelivery
-                    ? "Aceita a proposta para reservarmos a compra. O pagamento será feito na entrega ao domicílio."
-                    : "Aceita a proposta e paga via PaySuite para seguirmos com a compra internacional em teu nome."}
+                  {nextStepText}
                 </p>
               </div>
             </div>
@@ -287,34 +301,57 @@ export default function OrderQuotePage() {
           </div>
         ) : null}
 
-        <div className="mt-6 flex flex-wrap gap-3">
-          {!showPaymentSection ? (
-            <>
-              <button
-                type="button"
-                onClick={() => void handleAction("approve")}
-                disabled={isBusy || !q}
-                aria-busy={busyAction === "approve"}
-                className="inline-flex items-center justify-center gap-2 rounded-2xl px-5 py-3 text-sm font-black text-white"
-                style={{ background: isBusy || !q ? "#FDB8A7" : RED }}
-              >
-                {busyAction === "approve" ? <span aria-hidden="true" className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white border-t-transparent" /> : null}
-                {busyAction === "approve" ? "A processar..." : isPayOnDelivery ? "Aceitar proposta" : "Aceitar e seguir para pagamento"}
-              </button>
-              <button
-                type="button"
-                onClick={() => void handleAction("cancel")}
-                disabled={isBusy}
-                aria-busy={busyAction === "cancel"}
-                className="inline-flex items-center justify-center gap-2 rounded-2xl px-5 py-3 text-sm font-bold"
-                style={{ background: "#FCEBEB", color: "#B42318" }}
-              >
-                {busyAction === "cancel" ? <span aria-hidden="true" className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-[#B42318] border-t-transparent" /> : null}
-                {busyAction === "cancel" ? "A recusar..." : "Recusar proposta"}
-              </button>
-            </>
-          ) : null}
-        </div>
+        {order && !canDecide && !showPaymentSection && (stage === "accepted" || stage === "closed") ? (
+          <div
+            role="status"
+            className="mt-6 flex flex-col gap-3 rounded-2xl border px-4 py-4 text-sm sm:flex-row sm:items-center sm:justify-between"
+            style={
+              stage === "accepted"
+                ? { background: "#F0FDF4", borderColor: "#86EFAC", color: "#166534" }
+                : { background: "#F9FAFB", borderColor: "#E5E7EB", color: "#4B5563" }
+            }
+          >
+            <span>
+              {stage === "accepted"
+                ? "Esta proposta já foi aceite. O pedido está a avançar e já não precisas de fazer nada aqui."
+                : "Este pedido foi cancelado. A proposta já não pode ser aceite nem recusada."}
+            </span>
+            <Link
+              href="/orders"
+              className="inline-flex shrink-0 justify-center rounded-xl border px-4 py-2 text-sm font-bold"
+              style={{ borderColor: "currentColor" }}
+            >
+              Ver estado do pedido
+            </Link>
+          </div>
+        ) : null}
+
+        {canDecide && !showPaymentSection ? (
+          <div className="mt-6 flex flex-wrap gap-3">
+            <button
+              type="button"
+              onClick={() => void handleAction("approve")}
+              disabled={isBusy || !q}
+              aria-busy={busyAction === "approve"}
+              className="inline-flex items-center justify-center gap-2 rounded-2xl px-5 py-3 text-sm font-black text-white"
+              style={{ background: isBusy || !q ? "#FDB8A7" : RED }}
+            >
+              {busyAction === "approve" ? <span aria-hidden="true" className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white border-t-transparent" /> : null}
+              {busyAction === "approve" ? "A processar..." : isPayOnDelivery ? "Aceitar proposta" : "Aceitar e seguir para pagamento"}
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleAction("cancel")}
+              disabled={isBusy}
+              aria-busy={busyAction === "cancel"}
+              className="inline-flex items-center justify-center gap-2 rounded-2xl px-5 py-3 text-sm font-bold"
+              style={{ background: "#FCEBEB", color: "#B42318" }}
+            >
+              {busyAction === "cancel" ? <span aria-hidden="true" className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-[#B42318] border-t-transparent" /> : null}
+              {busyAction === "cancel" ? "A recusar..." : "Recusar proposta"}
+            </button>
+          </div>
+        ) : null}
         {showPaymentSection ? (
           <section className="mt-6 rounded-[24px] border p-5" style={{ borderColor: "#F2D4CC", background: "#FFFDFC" }}>
             <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
