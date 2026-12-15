@@ -171,6 +171,29 @@ textarea {
   object-position: center;
 }
 
+/* <picture> por slide (components/banners/hero-banner-media.tsx). object-fit/object-position vêm em linha,
+   de lib/banner-presentation.ts (as mesmas regras da pré-visualização do painel). */
+.hero-banner-picture {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+
+.hero-banner-picture img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* Arte mostrada inteira (contain): a própria arte desfocada preenche as margens. Valores iguais aos da
+   pré-visualização do painel (banner-hero-preview.tsx). */
+.hero-banner-picture .hero-banner-backdrop {
+  object-fit: cover;
+  filter: blur(24px) brightness(0.85);
+  transform: scale(1.15);
+}
+
 .hero-banner-fallback {
   background: linear-gradient(135deg, #170d09 0%, #4a160b 42%, #1a2744 100%);
 }
