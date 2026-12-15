@@ -17,6 +17,7 @@ import {
   orderedUniqueLinks,
   parseItemLink,
   parseExternalOrderSummary,
+  itemsJsonField,
   totalUnits,
 } from "../lib/external-order-items.ts";
 import { extractExternalOrderInput } from "../lib/external-order-input-parser.ts";
@@ -319,5 +320,38 @@ describe("parseExternalOrderSummary — mostrar ao cliente cada produto com as s
     assert.equal(parseExternalOrderSummary(""), null);
     assert.equal(parseExternalOrderSummary(null), null);
     assert.equal(parseExternalOrderSummary(["2 produtos · 2 unidades no total", "", "   descricao sem produto"].join("\n")), null);
+  });
+});
+
+describe("itemsJsonField — produtos separados para a equipa cotar cada um", () => {
+  it("envia cada produto com loja, quantidade, descricao, link e quantas fotos tem", () => {
+    const items = [
+      item(null, 1, "calsas cardo zhara / Preta", "ZARA", [photo("a.jpg"), photo("b.jpg")]),
+      item(TEMU, 2, "", "TEMU", []),
+      item(null, 1, "", "MR_PRICE", [photo("c.jpg")]),
+    ];
+    assert.deepEqual(JSON.parse(itemsJsonField(items)), [
+      { link: null, store: "ZARA", quantity: 1, description: "calsas cardo zhara / Preta", photoCount: 2 },
+      { link: TEMU, store: "TEMU", quantity: 2, description: null, photoCount: 0 },
+      // So foto: o backend recusa produto sem link nem descricao, por isso vai o texto "procurar pela foto".
+      { link: null, store: "MR_PRICE", quantity: 1, description: "Procurar o produto das fotos em anexo (sem link nem descrição)", photoCount: 1 },
+    ]);
+  });
+
+  it("o formulario envia itemsJson no mesmo pedido das fotos", () => {
+    const page = read("../app/(client)/orders/external/new/page.tsx");
+    assert.match(page, /body\.append\("itemsJson", itemsJsonField\(items\)\)/);
+  });
+});
+
+describe("pagina publica da cotacao — preco de cada produto", () => {
+  const page = read("../app/quote/[code]/page.tsx");
+  it("com varios produtos mostra o preco de cada um e o total dos produtos", () => {
+    assert.match(page, /const perProduct = quoteLines\.length > 1;/);
+    assert.match(page, /row\(lineTitle\(line\), line\.productAmountMzn\)/);
+    assert.match(page, /Total dos produtos/);
+  });
+  it("sem precos por produto continua com o valor unico de antes", () => {
+    assert.match(page, /"Produto convertido", q\?\.productAmountMzn/);
   });
 });

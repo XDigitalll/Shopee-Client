@@ -74,6 +74,26 @@ export function photoCountsField(items: Pick<ExternalOrderItem, "photos">[]): st
   return items.map((item) => item.photos?.length ?? 0).join(",");
 }
 
+/**
+ * Campo "itemsJson" do POST /orders/external: os produtos separados, pela mesma ordem das fotos.
+ * O backend (ExternalOrderLineService.createFromCustomerItems) cria um produto por item, cada um com as
+ * suas fotos (photoCount), para a equipa cotar o preco de cada produto. Se o backend recusar a lista,
+ * o pedido continua a ser criado como antes (um so produto com o texto todo).
+ */
+export function itemsJsonField(items: ExternalOrderItem[]): string {
+  return JSON.stringify(items.map((item) => {
+    const description = item.description.trim();
+    return {
+      link: item.link,
+      store: item.store,
+      quantity: item.quantity,
+      // Sem link nem descricao o backend recusaria o produto: diz a equipa para procurar pela foto.
+      description: description || (item.link ? null : PHOTO_ONLY_DESCRIPTION),
+      photoCount: item.photos?.length ?? 0,
+    };
+  }));
+}
+
 export function totalPhotos(items: Pick<ExternalOrderItem, "photos">[]): number {
   return items.reduce((sum, item) => sum + (item.photos?.length ?? 0), 0);
 }
