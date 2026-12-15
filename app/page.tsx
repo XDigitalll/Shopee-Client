@@ -19,6 +19,14 @@ import { catalogCardImages, storeCardImages } from "@/lib/card-images";
 import { LoginToAddDialog } from "@/components/cart/login-to-add-dialog";
 import { savePendingCartAdd } from "@/lib/pending-cart";
 import { MADE_TO_ORDER, READY_STOCK, storeProductBadge } from "@/lib/shopping-paths";
+import {
+  bannerArtLink,
+  normalizeDisplayMode,
+  resolveHeroActions,
+  type BannerPresentationInput,
+} from "@/lib/banner-presentation";
+import { heroSlideFetchPriority, heroSlidesToRender } from "@/lib/hero-banner-loading";
+import { HeroBannerMedia } from "@/components/banners/hero-banner-media";
 
 // Constants
 
@@ -220,26 +228,13 @@ function LoginModal({ isOpen, onClose, onSuccess }: LoginModalProps) {
 
 // Hero
 
-type HeroBanner = {
+// Banner público (GET /banners). Campos responsivos opcionais: banners anteriores à E1 continuam válidos.
+// Regras de imagem, ajuste, botões e links: lib/banner-presentation.ts (partilhado com o painel).
+type HeroBanner = BannerPresentationInput & {
   id: number;
   title: string;
-  subtitle: string;
-  imageUrl: string;
-  imageFocus?: "center" | "top" | "bottom" | "left" | "right";
-  ctaText?: string;
-  ctaUrl?: string;
+  subtitle?: string | null;
 };
-
-function bannerObjectPosition(focus?: HeroBanner["imageFocus"]) {
-  const positions: Record<NonNullable<HeroBanner["imageFocus"]>, string> = {
-    center: "center 25%",
-    top: "top center",
-    bottom: "bottom center",
-    left: "left 25%",
-    right: "right 25%",
-  };
-  return positions[focus ?? "center"];
-}
 
 function HeroSection({ token, onLoginClick }: { token: string | null; onLoginClick: () => void }) {
   const scrollTo = (id: string) => {
@@ -253,6 +248,8 @@ function HeroSection({ token, onLoginClick }: { token: string | null; onLoginCli
   const [failedBannerIds, setFailedBannerIds] = useState<Set<number>>(new Set());
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const swipeRef = useRef<{ x: number; y: number } | null>(null);
+  // true quando o último gesto foi um arrasto: o clique que o browser dispara a seguir não abre o link da arte.
+  const swipedRef = useRef(false);
 
   useEffect(() => {
     apiFetch<HeroBanner[]>("banners", {}).then((data) => {
@@ -282,19 +279,18 @@ function HeroSection({ token, onLoginClick }: { token: string | null; onLoginCli
 
   const handleSwipeStart = (event: ReactPointerEvent<HTMLElement>) => {
     swipeRef.current = { x: event.clientX, y: event.clientY };
+    swipedRef.current = false;
   };
 
   const handleSwipeEnd = (event: ReactPointerEvent<HTMLElement>) => {
-    if (!swipeRef.current || count < 2) {
-      swipeRef.current = null;
-      return;
-    }
+    if (!swipeRef.current) return;
 
     const deltaX = event.clientX - swipeRef.current.x;
     const deltaY = event.clientY - swipeRef.current.y;
     swipeRef.current = null;
+    swipedRef.current = Math.abs(deltaX) > 10 || Math.abs(deltaY) > 10;
 
-    if (Math.abs(deltaX) < 45 || Math.abs(deltaX) < Math.abs(deltaY) * 1.2) {
+    if (count < 2 || Math.abs(deltaX) < 45 || Math.abs(deltaX) < Math.abs(deltaY) * 1.2) {
       return;
     }
 
@@ -304,6 +300,11 @@ function HeroSection({ token, onLoginClick }: { token: string | null; onLoginCli
   const banner = banners[current] ?? null;
   const hasBanners = loaded && count > 0;
   const isLoadingBanners = !loaded;
+  // FULL_ART: sem sobreposição escura, textos nem botões sobre a arte; o link (se houver) cobre a arte inteira.
+  const isArt = hasBanners && banner !== null && normalizeDisplayMode(banner.displayMode) === "FULL_ART";
+  const artLink = hasBanners && banner ? bannerArtLink(banner) : null;
+  const actions = resolveHeroActions(hasBanners ? banner : null);
+  const renderedSlides = heroSlidesToRender(current, count);
 
   return (
     <section
@@ -319,26 +320,31 @@ function HeroSection({ token, onLoginClick }: { token: string | null; onLoginCli
               key={b.id}
               className="hero-banner-slide absolute inset-0 transition-opacity duration-700"
               style={{ opacity: i === current ? 1 : 0, zIndex: 0 }}
+              data-banner-mode={normalizeDisplayMode(b.displayMode)}
+              aria-hidden={i !== current}
             >
               {failedBannerIds.has(b.id) ? (
                 <div className="hero-banner-fallback absolute inset-0" />
-              ) : (
-                <img
-                  src={b.imageUrl}
+              ) : renderedSlides.has(i) ? (
+                <HeroBannerMedia
+                  banner={b}
                   alt={b.title}
-                  className="hero-banner-image h-full w-full"
-                  style={{ position: "absolute", inset: 0, objectPosition: bannerObjectPosition(b.imageFocus) }}
+                  fetchPriority={heroSlideFetchPriority(i, current)}
                   onError={() => setFailedBannerIds((currentIds) => new Set(currentIds).add(b.id))}
                 />
-              )}
+              ) : null}
             </div>
           ))}
-          {/* Dark gradient overlay for text readability */}
-          <div className="hero-banner-overlay absolute inset-0" style={{ zIndex: 1 }} />
-          {/* Bottom gradient for dots */}
+          {/* CONTENT: sobreposição escura para leitura do texto e sombra para os indicadores.
+              FULL_ART: nenhuma — a arte aparece como o designer a fez. */}
           <div
-            className="hero-banner-bottom-shade absolute bottom-0 left-0 right-0 h-24 sm:h-28"
-            style={{ zIndex: 1 }}
+            className="hero-banner-overlay absolute inset-0 transition-opacity duration-700"
+            style={{ zIndex: 1, opacity: isArt ? 0 : 1 }}
+            data-testid="hero-banner-overlay"
+          />
+          <div
+            className="hero-banner-bottom-shade absolute bottom-0 left-0 right-0 h-24 sm:h-28 transition-opacity duration-700"
+            style={{ zIndex: 1, opacity: isArt ? 0 : 1 }}
           />
         </>
       ) : (
@@ -361,7 +367,26 @@ function HeroSection({ token, onLoginClick }: { token: string | null; onLoginCli
         </>
       )}
 
-      {count > 1 && (
+      {/* Camada de gesto: swipe entre slides; em FULL_ART com link é o próprio link da arte inteira. */}
+      {artLink && banner ? (
+        <Link
+          href={artLink}
+          className="absolute inset-0 touch-pan-y"
+          style={{ zIndex: 2 }}
+          aria-label={banner.title}
+          draggable={false}
+          data-testid="hero-banner-art-link"
+          onPointerDown={handleSwipeStart}
+          onPointerUp={handleSwipeEnd}
+          onPointerCancel={() => { swipeRef.current = null; }}
+          onClick={(event) => {
+            if (swipedRef.current) {
+              event.preventDefault();
+              swipedRef.current = false;
+            }
+          }}
+        />
+      ) : count > 1 ? (
         <div
           className="absolute inset-0 touch-pan-y"
           style={{ zIndex: 2 }}
@@ -370,10 +395,14 @@ function HeroSection({ token, onLoginClick }: { token: string | null; onLoginCli
           onPointerUp={handleSwipeEnd}
           onPointerCancel={() => { swipeRef.current = null; }}
         />
-      )}
+      ) : null}
 
       {/* Content */}
       <div className="hero-banner-content pointer-events-none relative mx-auto flex max-w-7xl flex-col justify-between px-4 py-8 sm:justify-center sm:px-6 sm:py-14 lg:py-20" style={{ zIndex: 3 }}>
+        {isArt && banner ? (
+          // FULL_ART: nada visível sobre a arte; o título continua a ser o cabeçalho da página para leitores de ecrã.
+          <h1 className="sr-only">{banner.title}</h1>
+        ) : (
         <div className="hero-banner-copy pointer-events-auto w-[calc(100vw-2rem)] max-w-2xl space-y-3 text-white sm:w-full sm:space-y-5">
           {isLoadingBanners || !hasBanners ? (
             <div
@@ -426,31 +455,46 @@ function HeroSection({ token, onLoginClick }: { token: string | null; onLoginCli
             </p>
           )}
 
+          {/* Botões: CTA do banner (texto + link seguro) substitui «Ver produtos»; «Comprar do estrangeiro» mantém-se. */}
           <div className="flex w-full flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:gap-3">
-            <button
-              type="button"
-              onClick={() => scrollTo("produtos")}
-              className="pointer-events-auto flex min-h-12 min-w-0 items-center justify-center gap-1.5 rounded-2xl px-3 py-3 text-sm font-bold shadow-lg transition-all sm:w-auto sm:gap-2 sm:px-6 sm:py-3.5"
-              style={{ background: "white", color: RED }}
-              onMouseEnter={(e) => (e.currentTarget.style.background = "#FFD4C8")}
-              onMouseLeave={(e) => (e.currentTarget.style.background = "white")}
-            >
-              <span className="sm:hidden">Produtos</span>
-              <span className="hidden sm:inline">Ver produtos</span>
-              <ArrowRight />
-            </button>
-            <button
-              type="button"
-              onClick={() => scrollTo("pedido-externo")}
-              className="pointer-events-auto flex min-h-12 min-w-0 items-center justify-center gap-1.5 rounded-2xl border-2 border-white/40 px-3 py-3 text-[13px] font-bold text-white transition-all hover:bg-white/10 hover:border-white/70 sm:w-auto sm:gap-2 sm:px-6 sm:py-3.5 sm:text-sm"
-            >
-              <span className="sm:hidden">Encomendar do estrangeiro</span>
-              <span className="hidden sm:inline">Comprar do estrangeiro</span>
-              <ArrowRight />
-            </button>
+            {actions.map((action, index) => {
+              const content = (
+                <>
+                  <span className="sm:hidden">{action.mobileLabel}</span>
+                  <span className="hidden sm:inline">{action.label}</span>
+                  <ArrowRight />
+                </>
+              );
+              if (index === 0) {
+                const primaryClass = "pointer-events-auto flex min-h-12 min-w-0 items-center justify-center gap-1.5 rounded-2xl px-3 py-3 text-sm font-bold shadow-lg transition-all sm:w-auto sm:gap-2 sm:px-6 sm:py-3.5";
+                const primaryStyle = { background: "white", color: RED };
+                const hoverOn = (e: { currentTarget: HTMLElement }) => (e.currentTarget.style.background = "#FFD4C8");
+                const hoverOff = (e: { currentTarget: HTMLElement }) => (e.currentTarget.style.background = "white");
+                return action.href ? (
+                  <Link key="primary" href={action.href} className={primaryClass} style={primaryStyle} onMouseEnter={hoverOn} onMouseLeave={hoverOff} data-testid="hero-banner-cta">
+                    {content}
+                  </Link>
+                ) : (
+                  <button key="primary" type="button" onClick={() => scrollTo("produtos")} className={primaryClass} style={primaryStyle} onMouseEnter={hoverOn} onMouseLeave={hoverOff}>
+                    {content}
+                  </button>
+                );
+              }
+              return (
+                <button
+                  key="secondary"
+                  type="button"
+                  onClick={() => scrollTo("pedido-externo")}
+                  className="pointer-events-auto flex min-h-12 min-w-0 items-center justify-center gap-1.5 rounded-2xl border-2 border-white/40 px-3 py-3 text-[13px] font-bold text-white transition-all hover:bg-white/10 hover:border-white/70 sm:w-auto sm:gap-2 sm:px-6 sm:py-3.5 sm:text-sm"
+                >
+                  {content}
+                </button>
+              );
+            })}
           </div>
 
         </div>
+        )}
 
         {/* Slider controls */}
         {count > 1 && (
@@ -501,6 +545,8 @@ function HeroSection({ token, onLoginClick }: { token: string | null; onLoginCli
                     width: i === current ? 28 : 8,
                     height: 8,
                     background: i === current ? "white" : "rgba(255,255,255,0.45)",
+                    // FULL_ART não tem sombra de fundo: contorno discreto para os pontos se verem sobre arte clara.
+                    boxShadow: isArt ? "0 0 0 1px rgba(0,0,0,0.25), 0 1px 3px rgba(0,0,0,0.35)" : undefined,
                   }}
                   aria-label={`Slide ${i + 1}`}
                 />

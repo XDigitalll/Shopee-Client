@@ -87,6 +87,24 @@ O login Google usa `NEXT_PUBLIC_API_URL` (`app/login/page.tsx`).
 | Atenção às encomendas | `hooks/useOrdersAttention.ts`, `components/notification-badge.tsx`; `/notifications` redirecciona para `/orders` | `customer/orders/attention-summary` |
 | Páginas legais/info | `app/{terms,privacy,refunds,delivery-policy,how-it-works,contact}` | — |
 
+### 6.1 Banners da página inicial (hero)
+
+- Dados: `GET banners` (público). Contrato e campos: `Xdigital/docs/ai-context/API-CONTRACTS.md` §2.1.
+- Componentes: `HeroSection` em `app/page.tsx`; imagem por dispositivo em `components/banners/hero-banner-media.tsx` (`<picture>` com `<source media>` Mobile/Tablet e `<img>` Desktop); slides a montar e prioridade de carregamento em `lib/hero-banner-loading.ts`; CSS `.hero-banner-picture` / `.hero-banner-backdrop` em `app/globals.css`.
+- Regras partilhadas: `lib/banner-presentation.ts` — **cópia idêntica** de `shopee-admin/lib/admin/banner-presentation.ts` (o preview do admin usa as mesmas regras). Alterar sempre os dois ficheiros; o teste `__tests__/hero-responsive-banners.test.mjs` falha se divergirem.
+- Breakpoints: Mobile ≤ 767 px, Tablet 768–1023 px, Desktop ≥ 1024 px.
+- Fallback de imagem (nunca fica sem imagem, porque Desktop é obrigatória):
+  - Desktop: desktop → tablet → mobile
+  - Tablet: tablet → desktop → mobile
+  - Mobile: mobile → tablet → desktop
+- Modos:
+  - `CONTENT` — foto de fundo com `cover`, gradientes, título/subtítulo em HTML e botões. Com `ctaText` + `ctaUrl` seguro, o botão personalizado substitui «Produtos»; «Encomendar do estrangeiro» fica sempre como segundo botão. Sem CTA, comportamento antigo.
+  - `FULL_ART` — a arte do designer é mostrada **inteira** (`contain`), sem textos, gradientes nem botões por cima; as margens são preenchidas por uma cópia desfocada da própria arte. O título vai para um `<h1 class="sr-only">` (acessibilidade). Se `ctaUrl` for seguro, a imagem inteira é um link (um swipe não dispara o clique).
+- `imageFit = AUTO`: CONTENT → cover, FULL_ART → contain. `imagePosition` só actua com cover; `CENTER` em CONTENT equivale a `center 25%` (enquadramento antigo).
+- Links aceites: caminho interno `/…` (não `//`, não `/\`) ou `https://`. Qualquer outro é ignorado (o banner mostra-se sem link).
+- Altura do hero igual em ambos os modos (a página não salta ao mudar de slide). Carrossel, autoplay, swipe, setas e pontos sem alterações.
+- Banners antigos (sem campos novos) são mostrados exactamente como antes (verificado por comparação de capturas com `main`).
+
 ## 7. Integrações externas no client
 
 - Google OAuth (iniciado no backend).
