@@ -210,6 +210,20 @@ export function toAmount(value: Amount) {
   return Number.isFinite(parsed) ? parsed : null;
 }
 
+/**
+ * Produtos com preco na proposta actual (cotacao por produto), pela ordem do pedido.
+ * Produtos retirados ou ainda sem preco nao aparecem; o total vem da soma do que o backend calculou.
+ */
+export function quotedProductLines(lines: BillingLine[]) {
+  return activeLines(lines)
+    .filter((line) => toAmount(line.price?.productAmountMzn) !== null)
+    .sort((a, b) => a.lineNo - b.lineNo);
+}
+
+export function quotedProductsTotal(lines: BillingLine[]) {
+  return quotedProductLines(lines).reduce((total, line) => total + (toAmount(line.price?.productAmountMzn) ?? 0), 0);
+}
+
 /** Validacao minima do formulario do comprovativo; o backend valida tudo outra vez. */
 export function validateProofForm(input: { paymentMethod: string; amount: string; hasFile: boolean }) {
   if (!input.paymentMethod) return "Escolha o método de pagamento.";
