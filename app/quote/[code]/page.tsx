@@ -6,6 +6,8 @@ import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { ApiRequestError, apiFetch } from "@/lib/api-client";
 import { formatDate, formatMoney } from "@/lib/format";
 import { getStoreLabel } from "@/components/store-logo-picker";
+import { QuoteRouteGroups } from "@/components/quote-route-groups";
+import { sortedRouteGroups, toNumber, type QuoteRouteGroup, type RouteGroupProduct } from "@/lib/quote-route-groups";
 
 const RED = "#EE4D2D";
 const SUPPORT_WHATSAPP = "https://wa.me/258842161000";
@@ -32,6 +34,8 @@ type CustomerQuote = {
   customsPercent?: number | null;
   riskPercent?: number | null;
   sitePercent?: number | null;
+  /** Produtos de paises diferentes: um grupo por origem (vazio nas cotacoes de uma so rota). */
+  routeGroups?: QuoteRouteGroup[] | null;
 };
 
 function customsLabel(quote: CustomerQuote | undefined | null) {
@@ -75,6 +79,9 @@ type PublicQuoteLine = {
   quantity?: number | null;
   description?: string | null;
   productAmountMzn?: number | null;
+  routeGroupNo?: number | null;
+  currency?: string | null;
+  unitPriceOrigin?: number | null;
 };
 
 function lineTitle(line: PublicQuoteLine) {
@@ -189,6 +196,20 @@ export default function PublicQuotePage() {
   const q = quote?.quote;
   const quoteLines = (quote?.lines ?? []).slice().sort((a, b) => a.lineNo - b.lineNo);
   const perProduct = quoteLines.length > 1;
+  // Produtos de paises diferentes: um grupo por origem, cada um com o seu transporte, taxas e prazo.
+  const routeGroups = sortedRouteGroups(q?.routeGroups);
+  const multiRoute = routeGroups.length > 0;
+  const groupProducts: RouteGroupProduct[] = quoteLines.map((line) => ({
+    key: line.lineNo,
+    groupNo: line.routeGroupNo,
+    title: line.description?.trim() || `Produto ${line.lineNo}`,
+    store: line.store,
+    quantity: Number(line.quantity || 1),
+    amountMzn: toNumber(line.productAmountMzn),
+    unitOrigin: toNumber(line.unitPriceOrigin) !== null && line.currency
+      ? `${Number(line.unitPriceOrigin).toLocaleString("pt-MZ", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${line.currency}${Number(line.quantity || 1) > 1 ? " / un." : ""}`
+      : null,
+  }));
   const paymentBlocked = isPaymentBlockedStatus(quote?.status);
   const accepted = !paymentBlocked && (quote?.quoteAcceptedAt || quote?.status === "PENDING_PAYMENT");
   const rejected = quote?.quoteRejectedAt || quote?.status === "FAILED";
@@ -277,6 +298,12 @@ export default function PublicQuotePage() {
               <aside className="space-y-6">
                 <div className="rounded-lg bg-white p-5 shadow-sm sm:p-6">
                   <h2 className="text-lg font-black text-slate-950">Breakdown</h2>
+                  {multiRoute ? (
+                    <div className="mt-3">
+                      <QuoteRouteGroups groups={routeGroups} products={groupProducts} />
+                      <div className="mt-3">{row("Entrega local", q?.localDeliveryAmountMzn)}</div>
+                    </div>
+                  ) : (
                   <div className="mt-3">
                     {perProduct ? (
                       <>
@@ -294,6 +321,7 @@ export default function PublicQuotePage() {
                     {row(q?.sitePercent != null ? `Serviço ShopeeMz (${q.sitePercent}%)` : "Taxa do site", q?.siteFeeAmountMzn)}
                     {row("Entrega local", q?.localDeliveryAmountMzn)}
                   </div>
+                  )}
                   <div className="mt-5 rounded-md bg-slate-950 px-4 py-3 text-white">
                     <div className="flex items-center justify-between gap-4">
                       <span className="text-sm font-bold text-slate-300">Total</span>
@@ -302,8 +330,8 @@ export default function PublicQuotePage() {
                   </div>
                   <div className="mt-4 space-y-2 text-sm font-semibold text-slate-600">
                     <p>Validade: {formatDate(quote.quoteTokenExpiresAt)}</p>
-                    {q?.estimatedDays ? <p>Prazo estimado: {q.estimatedDays}</p> : quote.estimatedDeliveryTime ? <p>Prazo estimado: {quote.estimatedDeliveryTime} dias</p> : null}
-                    {q?.currency || q?.exchangeRate ? <p>Moeda: {q.currency || "ZAR"} · Cambio: {Number(q.exchangeRate || 0).toFixed(2)} MZN</p> : null}
+                    {multiRoute ? null : q?.estimatedDays ? <p>Prazo estimado: {q.estimatedDays}</p> : quote.estimatedDeliveryTime ? <p>Prazo estimado: {quote.estimatedDeliveryTime} dias</p> : null}
+                    {!multiRoute && (q?.currency || q?.exchangeRate) ? <p>Moeda: {q.currency || "ZAR"} · Cambio: {Number(q.exchangeRate || 0).toFixed(2)} MZN</p> : null}
                   </div>
                 </div>
 
