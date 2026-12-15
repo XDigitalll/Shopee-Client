@@ -12,6 +12,7 @@ import { orderVisibleTotal } from "@/lib/order-money";
 import { cleanDisplayText } from "@/lib/text";
 import type { ClarificationField, ClientTrackingStep, Order, OrderItem, OrderStats, UserAddress } from "@/lib/types";
 import { useAuth } from "@/components/auth-provider";
+import { PAYSUITE_ENABLED } from "@/lib/payment-config";
 
 const RED = "#E8431A";
 const GREEN = "#2E8B57";
@@ -1850,7 +1851,7 @@ export default function OrdersPage() {
                 <p className="mt-3 text-sm" style={{ color: "#5B21B6" }}>
                   O estafeta fará a cobrança em dinheiro no acto da entrega.
                 </p>
-              ) : order.deliveryCollectionMethod === "PAYSUITE" ? (
+              ) : order.deliveryCollectionMethod === "PAYSUITE" && PAYSUITE_ENABLED ? (
                 <>
                   <p className="mt-3 text-sm" style={{ color: "#5B21B6" }}>
                     Escolhe o método de pagamento e paga o valor pendente para receber a tua encomenda.
@@ -1893,7 +1894,7 @@ export default function OrdersPage() {
                     )}
                   </div>
                 </>
-              ) : order.deliveryCollectionMethod === "MANUAL_TRANSFER" ? (
+              ) : order.deliveryCollectionMethod === "MANUAL_TRANSFER" || order.deliveryCollectionMethod === "PAYSUITE" ? (
                 <>
                   <p className="mt-3 text-sm" style={{ color: "#5B21B6" }}>
                     Envia o comprovativo de transferência para a equipa financeira validar e receber a tua encomenda.

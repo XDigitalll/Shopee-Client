@@ -17,6 +17,18 @@ import { ClientActionFeedback } from "@/components/client-feedback-state";
 import { RelatedPurchasePanel } from "@/components/orders/related-purchase-panel";
 import { expireStoredSession, refreshStoredSession } from "@/lib/auth";
 import { PAYMENT_SUPPORT_MESSAGE, SUPPORT_EMAIL, SUPPORT_WHATSAPP_URL } from "@/lib/support-contacts";
+import { PAYSUITE_ENABLED } from "@/lib/payment-config";
+import {
+  MANUAL_METHOD_OPTIONS,
+  PROOF_ACCEPT,
+  formatFileSize,
+  isManualMethod,
+  manualMethodName,
+  manualPaymentFields,
+  manualPaymentFormError,
+  proofFileError,
+  type ManualMethod,
+} from "@/lib/manual-payment";
 
 const RED = "#E8431A";
 const GREEN = "#2E8B57";
@@ -30,10 +42,9 @@ function devLog(...args: unknown[]) {
 }
 
 type PaySuiteMethod = "MPESA" | "EMOLA" | "CARD";
-type ManualPaymentMethod = "BANK_TRANSFER" | "MPESA" | "EMOLA" | "VISA_MANUAL";
 type Feedback = { type: "success" | "error"; msg: string } | null;
 type PublicPaymentSetting = {
-  method: ManualPaymentMethod | "VISA_MANUAL" | string;
+  method: ManualMethod | "VISA_MANUAL" | string;
   accountNumber?: string | null;
   accountHolder?: string | null;
   bankName?: string | null;
@@ -88,13 +99,6 @@ type PaymentUiState =
   | "error_recoverable";
 
 type PaymentStateTone = "info" | "success" | "warning" | "danger" | "neutral";
-
-const MANUAL_METHODS: Array<{ key: ManualPaymentMethod; label: string; hint: string }> = [
-  { key: "BANK_TRANSFER", label: "Transferencia bancaria", hint: "Transferencia para conta bancaria" },
-  { key: "MPESA", label: "M-Pesa", hint: "Transferencia manual por carteira movel" },
-  { key: "EMOLA", label: "e-Mola", hint: "Transferencia manual por carteira movel" },
-  { key: "VISA_MANUAL", label: "Visa", hint: "Pagamento manual por cartao Visa" },
-];
 
 const PAYSUITE_METHODS: Array<{ key: PaySuiteMethod; label: string; icon: string; hint: string }> = [
   { key: "MPESA", label: "M-Pesa", icon: "M", hint: "Pagamento instantâneo" },
@@ -202,14 +206,6 @@ function deliveryCollectionBreakdown(order: Order | null) {
   };
 }
 
-function manualMethodLabel(method: string) {
-  if (method === "BANK_TRANSFER") return "Transferencia bancaria";
-  if (method === "MPESA") return "M-Pesa";
-  if (method === "EMOLA") return "e-Mola";
-  if (method === "VISA_MANUAL") return "Visa";
-  return method;
-}
-
 function paysuiteMethodLabel(method: PaySuiteMethod) {
   if (method === "MPESA") return "M-Pesa";
   if (method === "EMOLA") return "e-Mola";
@@ -224,13 +220,6 @@ function paySuiteMethodFromValue(value: unknown): PaySuiteMethod | null {
   return null;
 }
 
-function settingValue(setting: PublicPaymentSetting | null | undefined) {
-  if (!setting) return "";
-  return [setting.bankName, setting.accountNumber, setting.accountHolder, setting.branch]
-    .filter((value): value is string => Boolean(value && value.trim()))
-    .join(" | ");
-}
-
 function settingCopyValue(setting: PublicPaymentSetting | null | undefined) {
   return setting?.accountNumber?.trim() || "";
 }
@@ -239,7 +228,9 @@ function statusCopy(status?: string, adminMessage?: string, mode?: string | null
   const map: Record<string, { title: string; body: string; color: string; bg: string; border: string }> = {
     PENDING_PAYMENT: {
       title: "Pagamento pendente",
-      body: "Escolhe o método e clica em Pagar agora. A confirmação é automática quando o gateway processa o pagamento.",
+      body: PAYSUITE_ENABLED
+        ? "Escolhe o método e clica em Pagar agora. A confirmação é automática quando o gateway processa o pagamento."
+        : "Paga por M-Pesa, e-Mola ou transferência bancária e envia o comprovativo. A equipa financeira confirma o pagamento.",
       color: "#9A3412", bg: "#FFF7ED", border: "#FED7AA",
     },
     PAYMENT_SUBMITTED: {
@@ -264,7 +255,7 @@ function statusCopy(status?: string, adminMessage?: string, mode?: string | null
     },
     PAID: {
       title: "Pagamento confirmado",
-      body: "O pagamento foi confirmado pelo gateway e o pedido está a avançar para a próxima etapa.",
+      body: "O pagamento foi confirmado e o pedido está a avançar para a próxima etapa.",
       color: "#166534", bg: "#F0FDF4", border: "#86EFAC",
     },
   };
@@ -303,7 +294,10 @@ export default function OrderPaymentPage() {
   const orderId = Number(params.id);
   const returningFromPaySuite = searchParams.get("psr") === "1";
   const modeParam = searchParams.get("mode");
-  const deliveryMode = (modeParam === "paysuite" || modeParam === "manual") ? modeParam : null;
+  // Com a PaySuite desligada, um link antigo "?mode=paysuite" abre o envio de comprovativo.
+  const deliveryMode = modeParam === "manual" || (modeParam === "paysuite" && !PAYSUITE_ENABLED)
+    ? "manual"
+    : modeParam === "paysuite" ? "paysuite" : null;
 
   const [order, setOrder] = useState<Order | null>(null);
   const [allOrders, setAllOrders] = useState<Order[]>([]);
@@ -316,9 +310,15 @@ export default function OrderPaymentPage() {
   const [isChoosingAnotherPaySuiteMethod, setIsChoosingAnotherPaySuiteMethod] = useState(false);
   const [paysuitePayment, setPaysuitePayment] = useState<PaySuiteInitResponse | null>(null);
   const [manualSettings, setManualSettings] = useState<PublicPaymentSetting[]>([]);
-  const [manualMethod, setManualMethod] = useState<ManualPaymentMethod>("BANK_TRANSFER");
+  const [manualMethod, setManualMethod] = useState<ManualMethod>("MPESA");
+  const [manualPayerName, setManualPayerName] = useState("");
+  const [manualPayerPhone, setManualPayerPhone] = useState("");
+  const [manualPayerBank, setManualPayerBank] = useState("");
   const [manualReference, setManualReference] = useState("");
   const [manualProofFile, setManualProofFile] = useState<File | null>(null);
+  // Só mostra erros de campos depois de o cliente tentar enviar (não assusta logo ao abrir a página).
+  const [manualTriedSubmit, setManualTriedSubmit] = useState(false);
+  const [amountCopied, setAmountCopied] = useState(false);
   const [manualCopied, setManualCopied] = useState(false);
   const [isManualSubmitting, setIsManualSubmitting] = useState(false);
 
@@ -342,6 +342,9 @@ export default function OrderPaymentPage() {
 
   const isPaySuiteBusy = paysuiteAction.isRunning;
   const isExternalOrder = order?.type === "EXTERNAL";
+  // Pagamento só por transferência + comprovativo: pedidos por encomenda sempre; os restantes enquanto a PaySuite
+  // estiver desligada (lib/payment-config.ts).
+  const manualOnly = isExternalOrder || !PAYSUITE_ENABLED;
   const isLoading = uiState === "loading_order" || uiState === "confirming";
 
   const relatedOrders = useMemo(
@@ -364,7 +367,8 @@ export default function OrderPaymentPage() {
     "TO_PURCHASE", "PURCHASED", "ORDERED", "IN_TRANSIT",
     "ARRIVED", "READY_FOR_DELIVERY", "OUT_FOR_DELIVERY",
   ]);
-  const showViewQuote = order != null && QUOTE_EXISTS_STATUSES.has(orderStatus);
+  // Só pedidos por encomenda têm cotação.
+  const showViewQuote = order != null && isExternalOrder && QUOTE_EXISTS_STATUSES.has(orderStatus);
   const showViewReceipt = orderStatus === "DELIVERED" && isPaid;
   const receiptUrl = order?.payment?.receiptUrl ?? null;
   const isProcessing = orderStatus === "PAYMENT_SUBMITTED" || orderStatus === "PAYMENT_UNDER_REVIEW";
@@ -382,7 +386,8 @@ export default function OrderPaymentPage() {
     && !isPaid
     && uiState !== "confirmed"
     && uiState !== "blocked_cancelled";
-  const activePaySuiteDecisionVisible = hasActivePaySuiteCheckout
+  const activePaySuiteDecisionVisible = !manualOnly
+    && hasActivePaySuiteCheckout
     && !isChoosingAnotherPaySuiteMethod
     && (uiState === "ready_to_pay" || uiState === "returned_pending");
 
@@ -403,7 +408,7 @@ export default function OrderPaymentPage() {
     (paysuitePayment?.status ?? "").toUpperCase(),
   );
   // Safe to show the retry/change-method path when payment has definitively failed or backend says canRetry.
-  const canShowSafeRetry = !isExternalOrder
+  const canShowSafeRetry = !manualOnly
     && verificationOk
     && !hasActivePaySuitePayment
     && (canGenerateRetry || explicitFailure || syncConfirmedFailure)
@@ -414,29 +419,40 @@ export default function OrderPaymentPage() {
     && !!order?.activeDeliveryPaymentUrl;
 
   // True when the active payment flow is PaySuite (not manual transfer or COD manual).
-  const isPaySuiteFlow = !isExternalOrder && (!deliveryCollectionActive || deliveryMode === "paysuite");
-  // True when the flow requires manual payment (external orders always use manual).
-  const isManualPaymentFlow = isExternalOrder || deliveryMode === "manual";
+  const isPaySuiteFlow = !manualOnly && (!deliveryCollectionActive || deliveryMode === "paysuite");
   // Method selector is shown only in these two states — eliminates all flicker from derived booleans.
-  const methodSelectorVisible = !isExternalOrder && !activePaySuiteDecisionVisible && !hasCodActivePaySuiteUrl && deliveryMode !== "manual" && ((uiState === "ready_to_pay" && (verificationOk || deliveryCollectionActive)) || uiState === "retry_choose_method");
-  const manualPaymentVisible = (isExternalOrder || deliveryCollectionActive) && deliveryMode !== "paysuite" && verificationOk && !isPaid && (uiState === "ready_to_pay" || uiState === "failed");
+  const methodSelectorVisible = !manualOnly && !activePaySuiteDecisionVisible && !hasCodActivePaySuiteUrl && deliveryMode !== "manual" && ((uiState === "ready_to_pay" && (verificationOk || deliveryCollectionActive)) || uiState === "retry_choose_method");
+  const manualPaymentVisible = (manualOnly || deliveryCollectionActive) && deliveryMode !== "paysuite" && verificationOk && !isPaid && (uiState === "ready_to_pay" || uiState === "failed");
+  // O cliente tinha iniciado um pagamento online antes de a PaySuite ser desligada: avisar para não pagar duas vezes.
+  const hadPaySuiteAttempt = manualOnly && !isExternalOrder && upperText(order?.payment?.provider) === "PAYSUITE"
+    && !!(order?.payment?.providerReference || order?.payment?.checkoutUrl);
   const needsVerificationForPayment = uiState === "ready_to_pay" && !verificationOk;
   // True when the method selector is for a retry/new-attempt (not a first payment).
   const isRetryContext = uiState === "retry_choose_method";
 
-  const sortedManualSettings = manualSettings
-    .filter((setting) => {
-      const m = String(setting.method);
-      if (!["BANK_TRANSFER", "MPESA", "EMOLA", "VISA_MANUAL"].includes(m)) return false;
-      // External (link) orders must not offer Visa — only M-Pesa, e-Mola, bank transfer
-      if (isExternalOrder && m === "VISA_MANUAL") return false;
-      return true;
-    })
-    .sort((left, right) => Number(left.priority ?? 99) - Number(right.priority ?? 99));
-  // Normalise selected method: if Visa was previously selected but is now excluded, fall back gracefully.
-  const effectiveManualMethod: ManualPaymentMethod =
-    isExternalOrder && manualMethod === "VISA_MANUAL" ? "BANK_TRANSFER" : manualMethod;
+  // Métodos de transferência: M-Pesa, e-Mola e banco (Visa manual não é oferecido). Com dados configurados no
+  // admin, mostra só os configurados, pela prioridade definida; sem nenhum, mostra os três com aviso.
+  const configuredManualMethods = manualSettings
+    .map((setting) => String(setting.method))
+    .filter(isManualMethod);
+  const manualMethodOptions = configuredManualMethods.length
+    ? configuredManualMethods
+      .map((key) => MANUAL_METHOD_OPTIONS.find((option) => option.key === key)!)
+      .filter((option, index, list) => list.findIndex((other) => other.key === option.key) === index)
+    : [...MANUAL_METHOD_OPTIONS];
+  const effectiveManualMethod: ManualMethod = manualMethodOptions.some((option) => option.key === manualMethod)
+    ? manualMethod
+    : manualMethodOptions[0]?.key ?? "MPESA";
   const activeManualSetting = manualSettings.find((setting) => setting.method === effectiveManualMethod) ?? null;
+  const manualForm = {
+    method: effectiveManualMethod,
+    payerName: manualPayerName,
+    payerPhone: manualPayerPhone,
+    payerBank: manualPayerBank,
+    reference: manualReference,
+    file: manualProofFile,
+  };
+  const manualFormError = manualPaymentFormError(manualForm);
   const paysuiteStatus = (paysuitePayment?.status ?? order?.payment?.status ?? "").toUpperCase();
   const paysuiteReference = paysuitePayment?.providerReference
     ?? paysuitePayment?.paymentReference
@@ -515,13 +531,13 @@ export default function OrderPaymentPage() {
         icon: "⏳",
         showSpinner: false,
         title: "Estamos a confirmar o teu pagamento",
-        body: isExternalOrder
-          ? "Pagamento enviado para confirmação. A confirmação pode levar alguns minutos."
+        body: manualOnly
+          ? "Comprovativo recebido. A equipa financeira está a validar o pagamento; normalmente leva alguns minutos."
           : "Se o valor já saiu da tua conta, não pagues novamente. A confirmação pode demorar alguns minutos.",
         detail: canShowSafeRetry
           ? "A última verificação não encontrou uma confirmação activa para este pagamento."
-          : isExternalOrder
-            ? "A equipa financeira vai validar o comprovativo enviado."
+          : manualOnly
+            ? "Não precisas de enviar outro comprovativo. Avisamos-te assim que o pagamento for confirmado."
             : "Esta página actualiza automaticamente quando o gateway enviar a confirmação.",
       };
     }
@@ -550,14 +566,26 @@ export default function OrderPaymentPage() {
       };
     }
 
-    // External orders: green "Proposta aceite" card — no PaySuite references ever.
-    if (isExternalOrder && uiState === "ready_to_pay") {
+    // Pagamento por transferência + comprovativo — sem qualquer referência à PaySuite.
+    if (manualOnly && !deliveryCollectionActive && orderStatus === "PAYMENT_REJECTED"
+      && uiState === "ready_to_pay") {
+      return {
+        tone: "danger" as PaymentStateTone,
+        icon: "⚠️",
+        showSpinner: false,
+        title: "Comprovativo não aceite",
+        body: cleanDisplayText(order?.adminMessageForClient)
+          || "A equipa financeira não conseguiu confirmar o comprovativo anterior. Verifica os dados e envia um novo comprovativo.",
+        detail: null,
+      };
+    }
+    if (manualOnly && !deliveryCollectionActive && uiState === "ready_to_pay") {
       return {
         tone: "success" as PaymentStateTone,
         icon: "✅",
         showSpinner: false,
-        title: "Proposta aceite",
-        body: "Escolhe M-Pesa, e-Mola ou transferencia bancaria e envia o comprovativo para confirmação.",
+        title: isExternalOrder ? "Proposta aceite" : "Pedido criado — falta o pagamento",
+        body: "Paga por M-Pesa, e-Mola ou transferência bancária e envia o comprovativo abaixo para confirmação.",
         detail: null,
       };
     }
@@ -646,6 +674,12 @@ export default function OrderPaymentPage() {
           const terminalGateway = TERMINAL_PAYMENT_STATUSES.has((pmt?.status ?? "").toUpperCase());
 
           if (isCodDeliveryPaymentAwaiting(currentOrder)) return "ready_to_pay";
+          // Só transferência: o estado de uma tentativa PaySuite antiga não deve esconder o formulário do comprovativo.
+          if (currentOrder.type === "EXTERNAL" || !PAYSUITE_ENABLED) {
+            if (processing) return "returned_pending";
+            if (status === "PENDING_PAYMENT" || status === "PAYMENT_REJECTED") return "ready_to_pay";
+            return "returned_pending";
+          }
           if (terminalGateway) return "failed";
           if (active || processing) return "returned_pending";
           if (status === "PENDING_PAYMENT" || status === "PAYMENT_REJECTED") return "ready_to_pay";
@@ -664,6 +698,11 @@ export default function OrderPaymentPage() {
           const terminalGateway = TERMINAL_PAYMENT_STATUSES.has((pmt?.status ?? "").toUpperCase());
 
           if (prev === "cod_not_requested" && isCodDeliveryPaymentAwaiting(currentOrder)) return "ready_to_pay";
+          if (currentOrder.type === "EXTERNAL" || !PAYSUITE_ENABLED) {
+            // Comprovativo rejeitado pela equipa financeira enquanto o cliente esperava: volta a mostrar o formulário.
+            if (prev === "returned_pending" && status === "PAYMENT_REJECTED") return "ready_to_pay";
+            return prev;
+          }
           // Active payment found while user is on the pay form: hide it to prevent duplicate payment.
           if (prev === "ready_to_pay" && active) return "returned_pending";
           // Gateway now reports a terminal failure: escalate to failed.
@@ -706,11 +745,10 @@ export default function OrderPaymentPage() {
             .filter((item: PublicPaymentSetting) => ["BANK_TRANSFER", "MPESA", "EMOLA", "VISA_MANUAL"].includes(String(item.method)))
             .sort((left: PublicPaymentSetting, right: PublicPaymentSetting) => Number(left.priority ?? 99) - Number(right.priority ?? 99));
           setManualSettings(manual);
-          setManualMethod((current) =>
-            manual.length > 0 && !manual.some((item: PublicPaymentSetting) => item.method === current)
-              ? manual[0].method as ManualPaymentMethod
-              : current
-          );
+          setManualMethod((current) => {
+            const available = manual.map((item: PublicPaymentSetting) => String(item.method)).filter(isManualMethod);
+            return available.length > 0 && !available.includes(current) ? available[0] : current;
+          });
         }
       } catch {
         if (!cancelled) setManualSettings([]);
@@ -723,12 +761,13 @@ export default function OrderPaymentPage() {
   // Adaptive polling — fast during the return window, slow otherwise.
   useEffect(() => {
     if (!token || !orderId || uiState === "confirmed" || uiState === "blocked_cancelled") return;
-    if (isExternalOrder && !returningFromPaySuite) return;
+    // Transferência: só vale a pena actualizar enquanto o comprovativo está em análise (aprovado ou rejeitado).
+    if (manualOnly && !returningFromPaySuite && uiState !== "returned_pending") return;
     if (!fastPollActive && (uiState === "ready_to_pay" || uiState === "failed" || uiState === "error_recoverable")) return;
     const intervalMs = fastPollActive ? RETURNING_POLL_INTERVAL_MS : IDLE_POLL_INTERVAL_MS;
     const interval = window.setInterval(() => { void loadOrder({ silent: true }); }, intervalMs);
     return () => window.clearInterval(interval);
-  }, [loadOrder, orderId, token, uiState, fastPollActive, isExternalOrder, returningFromPaySuite]);
+  }, [loadOrder, orderId, token, uiState, fastPollActive, manualOnly, returningFromPaySuite]);
 
   // Return window: fast-poll timeout — after 90 s, drop back to slow polling.
   useEffect(() => {
@@ -1038,10 +1077,22 @@ export default function OrderPaymentPage() {
 
   async function copyManualDetails() {
     const value = settingCopyValue(activeManualSetting);
-    if (!value || typeof navigator === "undefined") return;
-    await navigator.clipboard.writeText(value);
+    if (!value || typeof navigator === "undefined" || !navigator.clipboard) return;
+    await navigator.clipboard.writeText(value).catch(() => undefined);
     setManualCopied(true);
     window.setTimeout(() => setManualCopied(false), 1600);
+  }
+
+  async function copyAmount() {
+    if (!officialAmount || typeof navigator === "undefined" || !navigator.clipboard) return;
+    await navigator.clipboard.writeText(String(officialAmount)).catch(() => undefined);
+    setAmountCopied(true);
+    window.setTimeout(() => setAmountCopied(false), 1600);
+  }
+
+  function chooseProofFile(file: File | null) {
+    setManualProofFile(file);
+    setFieldError(file ? proofFileError(file) : null);
   }
 
   async function submitManualProof(orderIdToSubmit: number, formData: FormData) {
@@ -1111,7 +1162,7 @@ export default function OrderPaymentPage() {
       router.replace(`/login?redirect=${encodeURIComponent(`/orders/${orderId}/payment`)}`);
       return;
     }
-    if (!order || (!isExternalOrder && !deliveryCollectionActive)) {
+    if (!order || (!manualOnly && !deliveryCollectionActive)) {
       manualSubmitInFlightRef.current = false;
       return;
     }
@@ -1126,9 +1177,10 @@ export default function OrderPaymentPage() {
       setFieldError("Não existe valor pendente para cobrar neste pedido.");
       return;
     }
-    if (!manualProofFile) {
+    setManualTriedSubmit(true);
+    if (manualFormError || !manualProofFile) {
       manualSubmitInFlightRef.current = false;
-      setFieldError("Envia o comprovativo do pagamento para confirmação.");
+      setFieldError(manualFormError ?? "Anexa o comprovativo do pagamento.");
       return;
     }
 
@@ -1137,12 +1189,8 @@ export default function OrderPaymentPage() {
     setFeedback(null);
     try {
       const formData = new FormData();
-      formData.append("paymentMethod", effectiveManualMethod);
-      formData.append("amount", String(officialAmount));
-      formData.append("currency", "MZN");
-      if (manualReference.trim()) {
-        formData.append("payerName", manualReference.trim());
-        formData.append("transactionReference", manualReference.trim());
+      for (const [key, value] of Object.entries(manualPaymentFields(manualForm, officialAmount))) {
+        formData.append(key, value);
       }
       formData.append("file", manualProofFile);
 
@@ -1150,9 +1198,10 @@ export default function OrderPaymentPage() {
 
       setManualProofFile(null);
       setManualReference("");
+      setManualTriedSubmit(false);
       setOrder((current) => current && current.id === order.id ? { ...current, status: "PAYMENT_SUBMITTED" } : current);
       setUiState("returned_pending");
-      setFeedback({ type: "success", msg: "Pagamento enviado para confirmação. A confirmação pode levar alguns minutos." });
+      setFeedback({ type: "success", msg: "Comprovativo enviado. A equipa financeira vai confirmar o pagamento em breve." });
       if (manualSubmitRefetchTimeoutRef.current) {
         window.clearTimeout(manualSubmitRefetchTimeoutRef.current);
       }
@@ -1346,8 +1395,12 @@ export default function OrderPaymentPage() {
             </h1>
             <p className="mt-2 max-w-2xl text-sm leading-7" style={{ color: "#6B7280" }}>
               {deliveryCollectionActive
-                ? "Paga a taxa de entrega via PaySuite ou envia comprovativo de transferencia. Este pagamento não altera o checkout inicial."
-                : isExternalOrder ? "Paga por transferencia bancaria, M-Pesa ou e-Mola e envia o comprovativo para confirmação." : "Paga via M-Pesa, eMola ou Visa. A confirmação e automatica quando o gateway processa o pagamento."}
+                ? manualOnly
+                  ? "Paga o valor pendente por M-Pesa, e-Mola ou transferência bancária e envia o comprovativo. Este pagamento não altera o checkout inicial."
+                  : "Paga a taxa de entrega via PaySuite ou envia comprovativo de transferencia. Este pagamento não altera o checkout inicial."
+                : manualOnly
+                  ? "Paga por M-Pesa, e-Mola ou transferência bancária e envia o comprovativo. A equipa financeira confirma o pagamento."
+                  : "Paga via M-Pesa, eMola ou Visa. A confirmação e automatica quando o gateway processa o pagamento."}
             </p>
             <p className="mt-2 max-w-2xl text-sm font-semibold leading-6" style={{ color: "#15803D" }}>
               Em breve poderás consultar este pedido pelo WhatsApp. Por agora, acompanha o estado nesta página ou em Meus pedidos.
@@ -1583,137 +1636,245 @@ export default function OrderPaymentPage() {
 
 
         {manualPaymentVisible ? (
-          <div id="manual-transfer" className="mt-6 space-y-5">
-            <div className="rounded-[24px] border p-5" style={{ borderColor: "#C7E7D3", background: "#F7FCF9" }}>
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                <div>
-                  <p className="text-sm font-black" style={{ color: "#14532D", fontFamily: "'Sora', sans-serif" }}>
-                    Escolhe como vais pagar
-                  </p>
-                  <p className="mt-1 text-sm leading-6" style={{ color: "#4B5563" }}>
-                    Depois do pagamento, envia o comprovativo para confirmacao.
-                  </p>
-                </div>
-                <span className="rounded-full px-3 py-1 text-xs font-black" style={{ background: "#DCFCE7", color: "#166534" }}>
-                  Confirmacao manual
-                </span>
+          <div id="manual-transfer" className="mt-6 space-y-4">
+            {hadPaySuiteAttempt ? (
+              <div role="note" className="rounded-2xl border px-4 py-3 text-sm leading-6" style={{ borderColor: "#FDE68A", background: "#FFFBEB", color: "#92400E" }}>
+                <strong>Já tinhas iniciado um pagamento online.</strong> Se esse valor já saiu da tua conta, não pagues de novo:
+                fala com o suporte e indica o código do pedido.
               </div>
+            ) : null}
 
-              <div className="mt-4 grid gap-3 sm:grid-cols-3">
-                {(sortedManualSettings.length
-                  ? sortedManualSettings
-                  : isExternalOrder
-                    ? MANUAL_METHODS.filter((m) => m.key !== "VISA_MANUAL")
-                    : MANUAL_METHODS
-                ).map((item) => {
-                  const key = String("method" in item ? item.method : item.key) as ManualPaymentMethod;
-                  const active = effectiveManualMethod === key;
-                  const label = "label" in item ? item.label : manualMethodLabel(key);
+            {/* Passo 1 — método */}
+            <section className="rounded-[24px] border p-4 sm:p-5" style={{ borderColor: "#C7E7D3", background: "#F7FCF9" }} aria-labelledby="manual-step-1">
+              <p id="manual-step-1" className="text-sm font-black" style={{ color: "#14532D", fontFamily: "'Sora', sans-serif" }}>
+                <span className="mr-2 inline-flex h-6 w-6 items-center justify-center rounded-full text-xs text-white" style={{ background: GREEN }}>1</span>
+                Escolhe como vais pagar
+              </p>
+              <div className="mt-4 grid grid-cols-3 gap-2 sm:gap-3" role="radiogroup" aria-labelledby="manual-step-1">
+                {manualMethodOptions.map((item) => {
+                  const active = effectiveManualMethod === item.key;
                   return (
                     <button
-                      key={key}
+                      key={item.key}
                       type="button"
-                      onClick={() => setManualMethod(key)}
+                      role="radio"
+                      aria-checked={active}
+                      onClick={() => { setManualMethod(item.key); setFieldError(null); }}
                       disabled={isManualSubmitting}
-                      className="flex min-h-[112px] flex-col justify-between rounded-[22px] border p-4 text-left transition hover:-translate-y-0.5 disabled:hover:translate-y-0"
+                      className="flex min-h-[96px] flex-col items-center justify-center gap-2 rounded-[18px] border p-2 text-center transition sm:min-h-[108px] sm:p-3"
                       style={{
                         borderColor: active ? GREEN : "#C7E7D3",
                         background: active ? "#ECFDF5" : "#FFFFFF",
-                        boxShadow: active ? "0 0 0 3px rgba(46,139,87,0.10)" : "none",
+                        boxShadow: active ? "0 0 0 3px rgba(46,139,87,0.12)" : "none",
                       }}
                     >
-                      <span className="text-sm font-black" style={{ color: "#1A1410" }}>{label}</span>
-                      <span className="mt-2 text-xs leading-5" style={{ color: "#6B7280" }}>
-                        {"hint" in item ? item.hint : item.instructions || "Transferencia manual com comprovativo."}
+                      <span className="flex h-9 items-center justify-center">
+                        {item.key === "MPESA" ? (
+                          <img src="/payment-methods/mpesa.png" alt="" className="max-h-9 max-w-[88px] object-contain" />
+                        ) : item.key === "EMOLA" ? (
+                          <img src="/payment-methods/emola.png" alt="" className="max-h-9 max-w-[88px] object-contain" />
+                        ) : (
+                          <svg aria-hidden="true" viewBox="0 0 24 24" className="h-8 w-8" fill="none" stroke="#14532D" strokeWidth={1.8}>
+                            <path d="M3 10h18M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18M12 3l9 5H3l9-5z" />
+                          </svg>
+                        )}
                       </span>
+                      <span className="text-xs font-black leading-tight sm:text-sm" style={{ color: "#1A1410" }}>{item.label}</span>
                     </button>
                   );
                 })}
               </div>
+            </section>
 
-              <div className="mt-5 rounded-2xl border bg-white p-4" style={{ borderColor: "#DDEFE4" }}>
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                  <div>
-                    <p className="text-xs font-semibold uppercase" style={{ color: "#6B7280" }}>Dados para pagamento</p>
-                    <p className="mt-2 text-sm font-black" style={{ color: "#1F2937" }}>{manualMethodLabel(effectiveManualMethod)}</p>
-                    {activeManualSetting ? (
-                      <div className="mt-2 space-y-1 text-sm" style={{ color: "#374151" }}>
-                        {activeManualSetting.bankName ? <p>Banco: <strong>{activeManualSetting.bankName}</strong></p> : null}
-                        {activeManualSetting.accountNumber ? <p>Conta/numero: <strong>{activeManualSetting.accountNumber}</strong></p> : null}
-                        {activeManualSetting.accountHolder ? <p>Titular: <strong>{activeManualSetting.accountHolder}</strong></p> : null}
-                        {activeManualSetting.branch ? <p>Balcao: <strong>{activeManualSetting.branch}</strong></p> : null}
-                      </div>
-                    ) : (
-                      <p className="mt-2 text-sm" style={{ color: "#92400E" }}>
-                        Dados de pagamento indisponiveis. Contacta o suporte antes de transferir.
-                      </p>
-                    )}
-                    <p className="mt-3 text-sm leading-6" style={{ color: "#4B5563" }}>
-                      {activeManualSetting?.instructions || "Após pagar, anexa o comprovativo abaixo. Não envies vários comprovativos do mesmo pagamento."}
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => void copyManualDetails()}
-                    disabled={!settingCopyValue(activeManualSetting)}
-                    className="min-h-11 rounded-xl border px-4 py-2 text-sm font-black disabled:opacity-50"
-                    style={{ borderColor: "#C7E7D3", color: GREEN, background: "#FFFFFF" }}
-                  >
-                    {manualCopied ? "Copiado" : "Copiar"}
-                  </button>
+            {/* Passo 2 — enviar o valor */}
+            <section className="rounded-[24px] border bg-white p-4 sm:p-5" style={{ borderColor: "#DDEFE4" }} aria-labelledby="manual-step-2">
+              <p id="manual-step-2" className="text-sm font-black" style={{ color: "#14532D", fontFamily: "'Sora', sans-serif" }}>
+                <span className="mr-2 inline-flex h-6 w-6 items-center justify-center rounded-full text-xs text-white" style={{ background: GREEN }}>2</span>
+                Envia o valor por {manualMethodName(effectiveManualMethod)}
+              </p>
+
+              <div className="mt-4 flex flex-col gap-3 rounded-2xl px-4 py-3 sm:flex-row sm:items-center sm:justify-between" style={{ background: "#FFF8F5" }}>
+                <div>
+                  <p className="text-xs font-semibold uppercase" style={{ color: "#6B7280" }}>Valor exacto a pagar</p>
+                  <p className="mt-1 whitespace-nowrap text-2xl font-black" style={{ color: RED, fontFamily: "'Sora', sans-serif" }}>{formatMoney(officialAmount)}</p>
                 </div>
+                <button
+                  type="button"
+                  onClick={() => void copyAmount()}
+                  className="min-h-11 w-full shrink-0 rounded-xl border bg-white px-4 py-2 text-sm font-black sm:w-auto"
+                  style={{ borderColor: "#F2D4CC", color: RED }}
+                >
+                  {amountCopied ? "Copiado" : "Copiar valor"}
+                </button>
               </div>
 
-              <label className="mt-5 block">
-                <span className="mb-2 block text-sm font-black" style={{ color: "#1A1410" }}>
-                  Nome do titular/ultimos digitos (opcional)
-                </span>
-                <input
-                  value={manualReference}
-                  onChange={(event) => setManualReference(event.target.value)}
-                  className="w-full rounded-2xl border px-4 py-3 text-sm outline-none"
-                  style={{ borderColor: "#D1D5DB", color: "#1F2937" }}
-                  placeholder="Ex.: Ana M. / 1234"
-                />
-              </label>
+              {activeManualSetting ? (
+                <div className="mt-3 flex flex-col gap-3 rounded-2xl border px-4 py-3 sm:flex-row sm:items-start sm:justify-between" style={{ borderColor: "#DDEFE4" }}>
+                  <dl className="space-y-1 text-sm" style={{ color: "#374151" }}>
+                    {activeManualSetting.bankName ? <div><dt className="inline">Banco: </dt><dd className="inline font-black">{activeManualSetting.bankName}</dd></div> : null}
+                    {activeManualSetting.accountNumber ? (
+                      <div>
+                        <dt className="inline">{effectiveManualMethod === "BANK_TRANSFER" ? "Conta / NIB: " : "Número: "}</dt>
+                        <dd className="inline font-black [overflow-wrap:anywhere]" style={{ color: "#1F2937" }}>{activeManualSetting.accountNumber}</dd>
+                      </div>
+                    ) : null}
+                    {activeManualSetting.accountHolder ? <div><dt className="inline">Titular: </dt><dd className="inline font-black">{activeManualSetting.accountHolder}</dd></div> : null}
+                    {activeManualSetting.branch ? <div><dt className="inline">Balcão: </dt><dd className="inline font-black">{activeManualSetting.branch}</dd></div> : null}
+                  </dl>
+                  {settingCopyValue(activeManualSetting) ? (
+                    <button
+                      type="button"
+                      onClick={() => void copyManualDetails()}
+                      className="min-h-11 w-full shrink-0 rounded-xl border px-4 py-2 text-sm font-black sm:w-auto"
+                      style={{ borderColor: "#C7E7D3", color: GREEN, background: "#FFFFFF" }}
+                    >
+                      {manualCopied ? "Copiado" : effectiveManualMethod === "BANK_TRANSFER" ? "Copiar conta" : "Copiar número"}
+                    </button>
+                  ) : null}
+                </div>
+              ) : (
+                <p className="mt-3 rounded-2xl border px-4 py-3 text-sm" style={{ borderColor: "#FDE68A", background: "#FFFBEB", color: "#92400E" }}>
+                  Os dados para {manualMethodName(effectiveManualMethod)} ainda não estão disponíveis. Fala com o suporte antes de pagar.
+                </p>
+              )}
+              {activeManualSetting?.instructions ? (
+                <p className="mt-3 text-sm leading-6" style={{ color: "#4B5563" }}>{activeManualSetting.instructions}</p>
+              ) : null}
+            </section>
 
-              <label className="mt-4 block rounded-2xl border border-dashed bg-white px-4 py-5 text-center" style={{ borderColor: "#C7E7D3" }}>
-                <span className="block text-sm font-black" style={{ color: "#1A1410" }}>
-                  {manualProofFile ? manualProofFile.name : "Selecionar comprovativo"}
-                </span>
-                <span className="mt-1 block text-xs" style={{ color: "#6B7280" }}>
-                  Imagem ou PDF. A validacao do ficheiro e feita com seguranca.
-                </span>
+            {/* Passo 3 — comprovativo */}
+            <section className="rounded-[24px] border bg-white p-4 sm:p-5" style={{ borderColor: "#DDEFE4" }} aria-labelledby="manual-step-3">
+              <p id="manual-step-3" className="text-sm font-black" style={{ color: "#14532D", fontFamily: "'Sora', sans-serif" }}>
+                <span className="mr-2 inline-flex h-6 w-6 items-center justify-center rounded-full text-xs text-white" style={{ background: GREEN }}>3</span>
+                Envia o comprovativo
+              </p>
+              <p className="mt-1 text-sm leading-6" style={{ color: "#6B7280" }}>
+                Preenche com os dados de quem pagou. Ajuda a equipa financeira a confirmar mais depressa.
+              </p>
+
+              <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                <label className="block">
+                  <span className="mb-1.5 block text-sm font-black" style={{ color: "#1A1410" }}>Nome de quem pagou</span>
+                  <input
+                    value={manualPayerName}
+                    onChange={(event) => setManualPayerName(event.target.value)}
+                    autoComplete="name"
+                    disabled={isManualSubmitting}
+                    className="w-full rounded-2xl border px-4 py-3 text-base outline-none sm:text-sm"
+                    style={{ borderColor: manualTriedSubmit && !manualPayerName.trim() ? "#F87171" : "#D1D5DB", color: "#1F2937" }}
+                    placeholder="Ex.: Ana Machava"
+                  />
+                </label>
+                {effectiveManualMethod === "BANK_TRANSFER" ? (
+                  <label className="block">
+                    <span className="mb-1.5 block text-sm font-black" style={{ color: "#1A1410" }}>Banco de onde transferiste</span>
+                    <input
+                      value={manualPayerBank}
+                      onChange={(event) => setManualPayerBank(event.target.value)}
+                      disabled={isManualSubmitting}
+                      className="w-full rounded-2xl border px-4 py-3 text-base outline-none sm:text-sm"
+                      style={{ borderColor: manualTriedSubmit && !manualPayerBank.trim() ? "#F87171" : "#D1D5DB", color: "#1F2937" }}
+                      placeholder="Ex.: BCI, Millennium bim, Standard Bank"
+                    />
+                  </label>
+                ) : (
+                  <label className="block">
+                    <span className="mb-1.5 block text-sm font-black" style={{ color: "#1A1410" }}>
+                      Número {manualMethodName(effectiveManualMethod)} usado
+                    </span>
+                    <input
+                      value={manualPayerPhone}
+                      onChange={(event) => setManualPayerPhone(event.target.value)}
+                      type="tel"
+                      inputMode="tel"
+                      autoComplete="tel"
+                      disabled={isManualSubmitting}
+                      className="w-full rounded-2xl border px-4 py-3 text-base outline-none sm:text-sm"
+                      style={{ borderColor: manualTriedSubmit && !manualPayerPhone.trim() ? "#F87171" : "#D1D5DB", color: "#1F2937" }}
+                      placeholder={effectiveManualMethod === "MPESA" ? "84 / 85 xxx xxxx" : "86 / 87 xxx xxxx"}
+                    />
+                  </label>
+                )}
+                <label className="block sm:col-span-2">
+                  <span className="mb-1.5 block text-sm font-black" style={{ color: "#1A1410" }}>
+                    Referência da transacção{effectiveManualMethod === "BANK_TRANSFER" ? "" : " (opcional)"}
+                  </span>
+                  <input
+                    value={manualReference}
+                    onChange={(event) => setManualReference(event.target.value)}
+                    disabled={isManualSubmitting}
+                    className="w-full rounded-2xl border px-4 py-3 text-base outline-none sm:text-sm"
+                    style={{ borderColor: manualTriedSubmit && effectiveManualMethod === "BANK_TRANSFER" && !manualReference.trim() ? "#F87171" : "#D1D5DB", color: "#1F2937" }}
+                    placeholder={effectiveManualMethod === "BANK_TRANSFER" ? "Ex.: número do talão ou da operação" : "Ex.: código da mensagem de confirmação"}
+                  />
+                </label>
+              </div>
+
+              <label
+                className="mt-4 flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed px-4 py-5 text-center transition focus-within:ring-2 focus-within:ring-green-600"
+                style={{
+                  borderColor: manualProofFile && !proofFileError(manualProofFile) ? GREEN : manualTriedSubmit && !manualProofFile ? "#F87171" : "#C7E7D3",
+                  background: manualProofFile && !proofFileError(manualProofFile) ? "#F0FDF4" : "#FFFFFF",
+                }}
+              >
+                {manualProofFile ? (
+                  <>
+                    <span className="block max-w-full truncate text-sm font-black" style={{ color: "#14532D" }}>📎 {manualProofFile.name}</span>
+                    <span className="mt-1 block text-xs" style={{ color: "#6B7280" }}>
+                      {formatFileSize(manualProofFile.size)} · toca para trocar o ficheiro
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <span className="block text-sm font-black" style={{ color: "#1A1410" }}>Anexar comprovativo</span>
+                    <span className="mt-1 block text-xs" style={{ color: "#6B7280" }}>
+                      Captura de ecrã da mensagem, foto do talão ou PDF (JPG, PNG, WebP ou PDF, até 10 MB)
+                    </span>
+                  </>
+                )}
                 <input
                   type="file"
-                  accept="image/png,image/jpeg,image/webp,application/pdf"
+                  accept={PROOF_ACCEPT}
                   className="sr-only"
-                  onChange={(event) => setManualProofFile(event.target.files?.[0] ?? null)}
+                  disabled={isManualSubmitting}
+                  onChange={(event) => { chooseProofFile(event.target.files?.[0] ?? null); event.target.value = ""; }}
                 />
               </label>
+              {manualProofFile ? (
+                <button
+                  type="button"
+                  onClick={() => chooseProofFile(null)}
+                  disabled={isManualSubmitting}
+                  className="mt-2 text-xs font-bold underline"
+                  style={{ color: "#6B7280" }}
+                >
+                  Remover ficheiro
+                </button>
+              ) : null}
 
-              <div className="mt-4 rounded-2xl border px-4 py-3 text-sm leading-6" style={{ borderColor: "#FDE68A", background: "#FFFBEB", color: "#92400E" }}>
-                <p>Depois do pagamento, envia o comprovativo para confirmação.</p>
-                <p>A confirmação pode levar alguns minutos.</p>
-                <p>Não envies vários comprovativos do mesmo pagamento.</p>
-              </div>
+              <ul className="mt-4 space-y-1 rounded-2xl border px-4 py-3 text-sm leading-6" style={{ borderColor: "#FDE68A", background: "#FFFBEB", color: "#92400E" }}>
+                <li>Paga o valor exacto: {formatMoney(officialAmount)}.</li>
+                <li>Envia só um comprovativo por pagamento.</li>
+                <li>A confirmação é feita pela equipa financeira e costuma levar alguns minutos.</li>
+              </ul>
 
               {fieldError ? (
-                <div className="mt-3 rounded-2xl border px-4 py-3 text-sm" style={{ background: "#FFF5F5", borderColor: "#FECACA", color: "#B42318" }}>
+                <div role="alert" className="mt-3 rounded-2xl border px-4 py-3 text-sm" style={{ background: "#FFF5F5", borderColor: "#FECACA", color: "#B42318" }}>
                   {fieldError}
                 </div>
               ) : null}
-            </div>
+            </section>
 
             <button
               type="button"
               onClick={() => void handleManualPaymentSubmit()}
               aria-busy={isManualSubmitting}
-              disabled={isManualSubmitting || !officialAmount || officialAmount <= 0 || !manualProofFile}
-              className="w-full rounded-2xl px-5 py-4 text-base font-black text-white disabled:cursor-not-allowed"
-              style={{ background: isManualSubmitting || !officialAmount || officialAmount <= 0 || !manualProofFile ? "#9CA3AF" : GREEN }}
+              disabled={isManualSubmitting || !officialAmount || officialAmount <= 0}
+              className="inline-flex w-full items-center justify-center gap-2 rounded-2xl px-5 py-4 text-base font-black text-white disabled:cursor-not-allowed"
+              style={{ background: isManualSubmitting || !officialAmount || officialAmount <= 0 ? "#9CA3AF" : manualFormError ? "#6BAF8A" : GREEN }}
             >
-              {isManualSubmitting ? "A enviar comprovativo..." : "Enviar comprovativo para confirmação"}
+              {isManualSubmitting ? <span aria-hidden="true" className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" /> : null}
+              {isManualSubmitting ? "A enviar comprovativo..." : "Enviar comprovativo"}
             </button>
           </div>
         ) : null}

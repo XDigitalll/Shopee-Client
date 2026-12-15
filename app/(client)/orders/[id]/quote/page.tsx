@@ -116,7 +116,7 @@ export default function OrderQuotePage() {
           ? "A equipa ainda está a preparar a proposta. Avisamos-te quando estiver pronta."
           : isPayOnDelivery
             ? "Aceita a proposta para reservarmos a compra. O pagamento será feito na entrega ao domicílio."
-            : "Aceita a proposta e paga via PaySuite para seguirmos com a compra internacional em teu nome.";
+            : "Aceita a proposta, paga por M-Pesa, e-Mola ou transferência bancária e envia o comprovativo. Depois da confirmação seguimos com a compra internacional em teu nome.";
   const finalAmount = orderVisibleTotal(order);
   const routeName = q?.routeName || "Africa do Sul -> Maputo";
   const productOriginLabel = q?.productAmountOrigin != null && q?.currency
@@ -161,7 +161,7 @@ export default function OrderQuotePage() {
           msg:
             Boolean(updatedOrder.payOnDelivery) && updatedOrder.deliveryMethod === "DELIVERY"
               ? "Proposta aceite. Vamos seguir com entrega e cobranca no momento da receção."
-              : "Proposta aceite. Clica em Pagar agora para efetuar o pagamento via PaySuite.",
+              : "Proposta aceite. Clica em Pagar agora para veres os dados de pagamento e enviares o comprovativo.",
         });
         if (Boolean(updatedOrder.payOnDelivery) && updatedOrder.deliveryMethod === "DELIVERY") {
           router.push("/orders");
@@ -313,7 +313,9 @@ export default function OrderQuotePage() {
           >
             <span>
               {stage === "accepted"
-                ? "Esta proposta já foi aceite. O pedido está a avançar e já não precisas de fazer nada aqui."
+                ? orderStatus === "PAYMENT_SUBMITTED" || orderStatus === "PAYMENT_UNDER_REVIEW"
+                  ? "Proposta aceite e comprovativo recebido. A equipa financeira está a confirmar o pagamento."
+                  : "Esta proposta já foi aceite. O pedido está a avançar e já não precisas de fazer nada aqui."
                 : "Este pedido foi cancelado. A proposta já não pode ser aceite nem recusada."}
             </span>
             <Link
@@ -358,14 +360,16 @@ export default function OrderQuotePage() {
               <div>
                 <p className="text-sm font-semibold" style={{ color: RED }}>Pagamento</p>
                 <h2 className="mt-1 text-2xl font-black" style={{ color: "#1A1410", fontFamily: "'Sora', sans-serif" }}>
-                  Efetuar pagamento
+                  {orderStatus === "PAID" ? "Pagamento confirmado" : "Efetuar pagamento"}
                 </h2>
-                <p className="mt-2 text-sm" style={{ color: "#6B7280" }}>
-                  Paga via M-Pesa, eMola ou Visa. A confirmação é automática quando o gateway PaySuite processa o pagamento.
-                </p>
+                {orderStatus !== "PAID" ? (
+                  <p className="mt-2 text-sm" style={{ color: "#6B7280" }}>
+                    Paga por M-Pesa, e-Mola ou transferência bancária e envia o comprovativo. A equipa financeira confirma o pagamento.
+                  </p>
+                ) : null}
               </div>
               <div className="rounded-2xl px-4 py-3 text-sm" style={{ background: "#FFF8F5" }}>
-                <span style={{ color: "#6B7280" }}>Total a pagar </span>
+                <span style={{ color: "#6B7280" }}>{orderStatus === "PAID" ? "Total pago " : "Total a pagar "}</span>
                 <strong style={{ color: RED, fontFamily: "'Sora', sans-serif" }}>
                   {formatMoney(finalAmount)}
                 </strong>
@@ -374,13 +378,13 @@ export default function OrderQuotePage() {
 
             {orderStatus === "PAID" ? (
               <div className="mt-4 rounded-2xl border px-4 py-3 text-sm" style={{ background: "#F0FDF4", borderColor: "#86EFAC", color: "#166534" }}>
-                O teu pagamento foi confirmado pelo PaySuite e o pedido está a avançar.
+                O teu pagamento foi confirmado e o pedido está a avançar.
               </div>
             ) : (
               <div className="mt-5 rounded-2xl border px-4 py-4 text-sm" style={{ borderColor: "#F2D4CC", background: "#FFF8F5", color: "#6B7280" }}>
-                <p>Paga via M-Pesa, eMola ou Visa. A confirmação é automática quando o gateway PaySuite processa o pagamento.</p>
+                <p>Na página de pagamento encontras os dados para M-Pesa, e-Mola e transferência bancária, e envias o comprovativo.</p>
                 <Link href={`/orders/${orderId}/payment`} className="mt-4 inline-flex rounded-2xl px-5 py-3 text-sm font-black text-white" style={{ background: RED }}>
-                  {orderStatus === "PAYMENT_REJECTED" ? "Tentar novamente" : "Pagar agora"}
+                  {orderStatus === "PAYMENT_REJECTED" ? "Enviar novo comprovativo" : "Pagar e enviar comprovativo"}
                 </Link>
               </div>
             )}

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { SUPPORT_EMAIL, SUPPORT_WHATSAPP_LABEL, SUPPORT_WHATSAPP_URL } from "@/lib/support-contacts";
+import { PAYSUITE_ENABLED } from "@/lib/payment-config";
 
 const RED = "#E8431A";
 const DARK = "#1A1410";
@@ -85,7 +86,7 @@ export function SiteFooter() {
         <div className="flex flex-col items-center justify-between gap-4 sm:flex-row">
           <p className="text-xs">© 2026 ShopeeMz. Todos os direitos reservados.</p>
           <div className="flex flex-wrap items-center justify-center gap-2">
-            {["M-Pesa", "e-Mola", "Visa"].map((method) => (
+            {(PAYSUITE_ENABLED ? ["M-Pesa", "e-Mola", "Visa"] : ["M-Pesa", "e-Mola", "Transferência bancária"]).map((method) => (
               <span
                 key={method}
                 className="rounded-lg px-3 py-1.5 text-xs font-bold"
