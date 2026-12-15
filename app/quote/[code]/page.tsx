@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { ApiRequestError, apiFetch } from "@/lib/api-client";
 import { formatDate, formatMoney } from "@/lib/format";
+import { getStoreLabel } from "@/components/store-logo-picker";
 
 const RED = "#EE4D2D";
 const SUPPORT_WHATSAPP = "https://wa.me/258842161000";
@@ -64,7 +65,23 @@ type PublicQuote = {
   quoteRejectedAt?: string | null;
   quoteRejectedReason?: string | null;
   paymentUrl?: string | null;
+  /** Preco de cada produto (so quando a cotacao foi feita por produto; vazio nas cotacoes de valor unico). */
+  lines?: PublicQuoteLine[];
 };
+
+type PublicQuoteLine = {
+  lineNo: number;
+  store?: string | null;
+  quantity?: number | null;
+  description?: string | null;
+  productAmountMzn?: number | null;
+};
+
+function lineTitle(line: PublicQuoteLine) {
+  const store = getStoreLabel(line.store) || "Loja externa";
+  const quantity = Number(line.quantity || 1);
+  return `Produto ${line.lineNo} · ${store}${quantity > 1 ? ` (x${quantity})` : ""}`;
+}
 
 const PAYMENT_BLOCKED_STATUSES = new Set([
   "CANCELLED",
@@ -170,6 +187,8 @@ export default function PublicQuotePage() {
   }
 
   const q = quote?.quote;
+  const quoteLines = (quote?.lines ?? []).slice().sort((a, b) => a.lineNo - b.lineNo);
+  const perProduct = quoteLines.length > 1;
   const paymentBlocked = isPaymentBlockedStatus(quote?.status);
   const accepted = !paymentBlocked && (quote?.quoteAcceptedAt || quote?.status === "PENDING_PAYMENT");
   const rejected = quote?.quoteRejectedAt || quote?.status === "FAILED";
@@ -216,11 +235,27 @@ export default function PublicQuotePage() {
             <div className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
               <div className="space-y-6">
                 <div className="rounded-lg bg-white p-5 shadow-sm sm:p-6">
-                  <h2 className="text-lg font-black text-slate-950">Produto</h2>
-                  <p className="mt-3 whitespace-pre-wrap text-sm font-semibold leading-6 text-slate-700">
-                    {quote.cleanedTitle || quote.productDescription || "Produto externo solicitado"}
-                  </p>
-                  {quote.productDetails ? <p className="mt-3 whitespace-pre-wrap text-sm text-slate-600">{quote.productDetails}</p> : null}
+                  <h2 className="text-lg font-black text-slate-950">{perProduct ? "Produtos" : "Produto"}</h2>
+                  {perProduct ? (
+                    <ol className="mt-3 space-y-3">
+                      {quoteLines.map((line) => (
+                        <li key={line.lineNo} className="rounded-md border border-slate-100 bg-slate-50 px-4 py-3">
+                          <div className="flex items-start justify-between gap-3">
+                            <p className="min-w-0 break-words text-sm font-black text-slate-900">{lineTitle(line)}</p>
+                            <strong className="shrink-0 text-sm text-slate-950">{formatMoney(line.productAmountMzn ?? 0)}</strong>
+                          </div>
+                          {line.description ? <p className="mt-1 break-words text-sm text-slate-600">{line.description}</p> : null}
+                        </li>
+                      ))}
+                    </ol>
+                  ) : (
+                    <>
+                      <p className="mt-3 whitespace-pre-wrap text-sm font-semibold leading-6 text-slate-700">
+                        {quote.cleanedTitle || quote.productDescription || "Produto externo solicitado"}
+                      </p>
+                      {quote.productDetails ? <p className="mt-3 whitespace-pre-wrap text-sm text-slate-600">{quote.productDetails}</p> : null}
+                    </>
+                  )}
                   {quote.productUrl ? <a href={quote.productUrl} target="_blank" rel="noreferrer" className="mt-4 inline-flex text-sm font-black" style={{ color: RED }}>Abrir link do produto</a> : null}
                 </div>
 
@@ -243,7 +278,16 @@ export default function PublicQuotePage() {
                 <div className="rounded-lg bg-white p-5 shadow-sm sm:p-6">
                   <h2 className="text-lg font-black text-slate-950">Breakdown</h2>
                   <div className="mt-3">
-                    {row(q?.productAmountOrigin && q?.currency ? `Produto (${q.productAmountOrigin} ${q.currency})` : "Produto convertido", q?.productAmountMzn)}
+                    {perProduct ? (
+                      <>
+                        {quoteLines.map((line) => (
+                          <div key={line.lineNo}>{row(lineTitle(line), line.productAmountMzn)}</div>
+                        ))}
+                        {row(q?.productAmountOrigin && q?.currency ? `Total dos produtos (${q.productAmountOrigin} ${q.currency})` : "Total dos produtos", q?.productAmountMzn)}
+                      </>
+                    ) : (
+                      row(q?.productAmountOrigin && q?.currency ? `Produto (${q.productAmountOrigin} ${q.currency})` : "Produto convertido", q?.productAmountMzn)
+                    )}
                     {row(q?.shippingAmountOrigin && q?.currency ? `Transporte ${q?.routeName || "Africa do Sul -> Maputo"} (${q.shippingAmountOrigin} ${q.currency})` : `Transporte ${q?.routeName || "Africa do Sul -> Maputo"}`, q?.shippingAmountMzn)}
                     {row(q?.riskPercent != null ? `Reserva de risco (${q.riskPercent}%)` : "Reserva de risco", q?.riskReserveAmountMzn)}
                     {row(customsLabel(q), q?.customsAmountMzn ?? q?.operationalCostAmountMzn)}

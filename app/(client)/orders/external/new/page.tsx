@@ -17,6 +17,7 @@ import {
   isValidDescription,
   linkDomain,
   photoCountsField,
+  itemsJsonField,
   productsLabel,
   unitsLabel,
 } from "@/lib/external-order-items";
@@ -534,8 +535,8 @@ export default function NewExternalOrderPage() {
   }
 
   /**
-   * Corpo multipart para POST /orders/external — os MESMOS campos de sempre (sem contrato novo).
-   * Vários produtos seguem em originalRawMessage/cleanDescription (ver lib/external-order-items.ts).
+   * Corpo multipart para POST /orders/external. Vários produtos seguem em originalRawMessage/cleanDescription
+   * (texto, ver lib/external-order-items.ts) e também separados em "itemsJson" (campo que o backend já aceita).
    */
   function buildLinkOrderBody(items: OrderItem[], cleanPhone: string): FormData {
     const text = buildExternalOrderText(items, getStoreLabel);
@@ -588,6 +589,8 @@ export default function NewExternalOrderPage() {
       // o limite de 3 fotos por produto e confirma que as fotos recebidas batem certo com os produtos.
       body.append("photoCounts", photoCountsField(items));
     }
+    // Produtos separados (cada um com as suas fotos), para a equipa cotar o preco de cada produto.
+    body.append("itemsJson", itemsJsonField(items));
     return body;
   }
 
