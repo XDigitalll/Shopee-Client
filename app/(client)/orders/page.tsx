@@ -10,6 +10,7 @@ import { formatDate, formatMoney } from "@/lib/format";
 import { orderDisplayCode } from "@/lib/order-label";
 import { orderVisibleTotal } from "@/lib/order-money";
 import { cleanDisplayText } from "@/lib/text";
+import { parseExternalOrderSummary, unitsLabel } from "@/lib/external-order-items";
 import type { ClarificationField, ClientTrackingStep, Order, OrderItem, OrderStats, UserAddress } from "@/lib/types";
 import { useAuth } from "@/components/auth-provider";
 import { PAYSUITE_ENABLED } from "@/lib/payment-config";
@@ -1251,46 +1252,7 @@ export default function OrdersPage() {
 
         {detailsOpen && isExternal ? (
           <div className="mt-5 rounded-[24px] border px-4 py-4" style={{ background: "#FFFBF8", borderColor: "#F2D4CC" }}>
-            <div className="grid gap-3 md:grid-cols-2">
-              <div>
-                <p className="text-xs font-black uppercase tracking-[0.16em]" style={{ color: "#9CA3AF" }}>Loja escolhida</p>
-                <p className="mt-1 text-sm font-bold" style={{ color: "#1A1410" }}>{order.sourceStore || "Loja externa"}</p>
-              </div>
-              <div>
-                <p className="text-xs font-black uppercase tracking-[0.16em]" style={{ color: "#9CA3AF" }}>Quantidade</p>
-                <p className="mt-1 text-sm font-bold" style={{ color: "#1A1410" }}>{order.requestedQuantity || 1}</p>
-              </div>
-              <div className="md:col-span-2">
-                <p className="text-xs font-black uppercase tracking-[0.16em]" style={{ color: "#9CA3AF" }}>Link ou descrição enviada</p>
-                <p className="mt-1 break-words text-sm" style={{ color: "#1A1410", whiteSpace: "pre-wrap" }}>
-                  {order.externalCartUrl || order.productDetails || "Sem descrição informada"}
-                </p>
-              </div>
-              <div className="md:col-span-2">
-                <p className="text-xs font-black uppercase tracking-[0.16em]" style={{ color: "#9CA3AF" }}>Caracteristicas informadas</p>
-                <p className="mt-1 text-sm" style={{ color: "#1A1410", whiteSpace: "pre-wrap" }}>
-                  {order.productDetails || "Não informado"}
-                </p>
-              </div>
-              <div>
-                <p className="text-xs font-black uppercase tracking-[0.16em]" style={{ color: "#9CA3AF" }}>Telefone</p>
-                <p className="mt-1 text-sm font-bold" style={{ color: "#1A1410" }}>{order.primaryPhoneNumber || "Não informado"}</p>
-              </div>
-              <div>
-                <p className="text-xs font-black uppercase tracking-[0.16em]" style={{ color: "#9CA3AF" }}>Fotos/screenshots</p>
-                {screenshotUrls.length ? (
-                  <div className="mt-2 flex flex-wrap gap-2">
-                    {screenshotUrls.map((url, index) => (
-                      <a key={`${url}-${index}`} href={url} target="_blank" rel="noreferrer" className="rounded-2xl border px-3 py-2 text-xs font-black" style={{ borderColor: "#F2D4CC", color: RED }}>
-                        Foto {index + 1}
-                      </a>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="mt-1 text-sm" style={{ color: "#6B7280" }}>Sem fotos enviadas</p>
-                )}
-              </div>
-            </div>
+            <ExternalOrderRequestDetails order={order} screenshotUrls={screenshotUrls} />
           </div>
         ) : null}
 
@@ -2270,6 +2232,158 @@ export default function OrdersPage() {
           void handleConfirmReceived(confirmAction.orderId);
         }}
       />
+    </div>
+  );
+}
+
+const DETAIL_LABEL_CLASS = "text-xs font-black uppercase tracking-[0.16em]";
+
+function PhotoThumbs({ urls, numbers }: { urls: string[]; numbers: number[] }) {
+  return (
+    <div className="mt-2 flex flex-wrap gap-2">
+      {numbers.map((number) => {
+        const url = urls[number - 1];
+        if (!url) {
+          return (
+            <span key={number} className="rounded-2xl border px-3 py-2 text-xs font-bold" style={{ borderColor: "#F2D4CC", color: "#9CA3AF" }}>
+              Foto {number}
+            </span>
+          );
+        }
+        return (
+          <a
+            key={number}
+            href={url}
+            target="_blank"
+            rel="noreferrer"
+            className="relative block h-20 w-20 overflow-hidden rounded-2xl border"
+            style={{ borderColor: "#F2D4CC", background: "#FFF8F5" }}
+            aria-label={`Abrir foto ${number}`}
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element -- foto enviada pelo cliente (storage), como no formulario do pedido */}
+            <img src={url} alt={`Foto ${number}`} loading="lazy" className="h-full w-full object-cover" />
+            <span className="absolute bottom-1 left-1 rounded-full bg-black/60 px-1.5 py-0.5 text-[10px] font-bold text-white">{number}</span>
+          </a>
+        );
+      })}
+    </div>
+  );
+}
+
+/**
+ * O que o cliente pediu num pedido externo. Com varios produtos, cada produto aparece no seu bloco
+ * (loja, quantidade, descricao, link e as suas fotos) em vez do resumo de texto repetido.
+ */
+function ExternalOrderRequestDetails({ order, screenshotUrls }: { order: Order; screenshotUrls: string[] }) {
+  const summary = parseExternalOrderSummary(order.productDetails);
+  const links = order.detectedLinks ?? [];
+  const phone = (
+    <div>
+      <p className={DETAIL_LABEL_CLASS} style={{ color: "#9CA3AF" }}>Telefone</p>
+      <p className="mt-1 text-sm font-bold" style={{ color: "#1A1410" }}>{order.primaryPhoneNumber || "Não informado"}</p>
+    </div>
+  );
+
+  if (summary) {
+    const usedPhotos = new Set(summary.items.flatMap((item) => item.photoNumbers));
+    const otherPhotos = screenshotUrls.map((_, index) => index + 1).filter((number) => !usedPhotos.has(number));
+    const stores = Array.from(new Set(summary.items.map((item) => item.store)));
+    return (
+      <div className="grid gap-4">
+        <div className="grid grid-cols-2 gap-3">
+          <div className="min-w-0">
+            <p className={DETAIL_LABEL_CLASS} style={{ color: "#9CA3AF" }}>{stores.length > 1 ? "Lojas" : "Loja"}</p>
+            <p className="mt-1 break-words text-sm font-bold" style={{ color: "#1A1410" }}>{stores.join(", ")}</p>
+          </div>
+          <div>
+            <p className={DETAIL_LABEL_CLASS} style={{ color: "#9CA3AF" }}>Total</p>
+            <p className="mt-1 text-sm font-bold" style={{ color: "#1A1410" }}>
+              {summary.items.length} {summary.items.length === 1 ? "produto" : "produtos"} · {unitsLabel(summary.totalQuantity)}
+            </p>
+          </div>
+        </div>
+
+        <ol className="grid gap-3">
+          {summary.items.map((item) => {
+            const link = item.linkNumber ? links[item.linkNumber - 1] : undefined;
+            return (
+              <li key={item.number} className="rounded-[20px] border bg-white px-4 py-3" style={{ borderColor: "#F2D4CC" }}>
+                <div className="flex items-start justify-between gap-3">
+                  <p className="min-w-0 break-words text-sm font-black" style={{ color: "#1A1410" }}>
+                    <span style={{ color: RED }}>Produto {item.number}</span> · {item.store}
+                  </p>
+                  <span className="shrink-0 rounded-full px-2.5 py-1 text-xs font-bold" style={{ background: "#FFF8F5", color: "#6B7280" }}>
+                    {unitsLabel(item.quantity)}
+                  </span>
+                </div>
+                {item.description ? (
+                  <p className="mt-2 break-words text-sm" style={{ color: "#374151" }}>{item.description}</p>
+                ) : null}
+                {item.linkNumber ? (
+                  link ? (
+                    <a href={link} target="_blank" rel="noreferrer" className="mt-2 inline-block max-w-full truncate text-sm font-bold underline-offset-2 hover:underline" style={{ color: RED }}>
+                      Ver produto ({item.linkDomain ?? "link"})
+                    </a>
+                  ) : (
+                    <p className="mt-2 text-xs font-semibold" style={{ color: "#6B7280" }}>Link enviado{item.linkDomain ? ` (${item.linkDomain})` : ""}</p>
+                  )
+                ) : null}
+                {item.photoNumbers.length ? (
+                  <PhotoThumbs urls={screenshotUrls} numbers={item.photoNumbers} />
+                ) : (
+                  <p className="mt-2 text-xs" style={{ color: "#9CA3AF" }}>Sem fotos neste produto</p>
+                )}
+              </li>
+            );
+          })}
+        </ol>
+
+        {otherPhotos.length ? (
+          <div>
+            <p className={DETAIL_LABEL_CLASS} style={{ color: "#9CA3AF" }}>Outras fotos</p>
+            <PhotoThumbs urls={screenshotUrls} numbers={otherPhotos} />
+          </div>
+        ) : null}
+        {phone}
+      </div>
+    );
+  }
+
+  // Um so produto (ou pedido antigo): link e descricao, sem repetir o mesmo texto duas vezes.
+  const link = order.externalCartUrl?.trim() || "";
+  const details = order.productDetails?.trim() || "";
+  const showDetails = Boolean(details) && details !== link;
+  return (
+    <div className="grid gap-3 md:grid-cols-2">
+      <div>
+        <p className={DETAIL_LABEL_CLASS} style={{ color: "#9CA3AF" }}>Loja escolhida</p>
+        <p className="mt-1 text-sm font-bold" style={{ color: "#1A1410" }}>{order.sourceStore || "Loja externa"}</p>
+      </div>
+      <div>
+        <p className={DETAIL_LABEL_CLASS} style={{ color: "#9CA3AF" }}>Quantidade</p>
+        <p className="mt-1 text-sm font-bold" style={{ color: "#1A1410" }}>{order.requestedQuantity || 1}</p>
+      </div>
+      {link ? (
+        <div className="min-w-0 md:col-span-2">
+          <p className={DETAIL_LABEL_CLASS} style={{ color: "#9CA3AF" }}>Link enviado</p>
+          <p className="mt-1 break-all text-sm" style={{ color: "#1A1410" }}>{link}</p>
+        </div>
+      ) : null}
+      {showDetails || !link ? (
+        <div className="md:col-span-2">
+          <p className={DETAIL_LABEL_CLASS} style={{ color: "#9CA3AF" }}>{link ? "Caracteristicas informadas" : "Descrição enviada"}</p>
+          <p className="mt-1 break-words text-sm" style={{ color: "#1A1410", whiteSpace: "pre-wrap" }}>{details || "Sem descrição informada"}</p>
+        </div>
+      ) : null}
+      {phone}
+      <div>
+        <p className={DETAIL_LABEL_CLASS} style={{ color: "#9CA3AF" }}>Fotos</p>
+        {screenshotUrls.length ? (
+          <PhotoThumbs urls={screenshotUrls} numbers={screenshotUrls.map((_, index) => index + 1)} />
+        ) : (
+          <p className="mt-1 text-sm" style={{ color: "#6B7280" }}>Sem fotos enviadas</p>
+        )}
+      </div>
     </div>
   );
 }
