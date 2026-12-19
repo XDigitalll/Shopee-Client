@@ -6,6 +6,7 @@ import { useParams } from "next/navigation";
 
 import { useAuth } from "@/components/auth-provider";
 import { ClientConfirmDialog, ClientFeedbackBanner, ClientStateCard } from "@/components/client-feedback-state";
+import { OrderWeightSection } from "@/components/order-weight-section";
 import { OrderDetailSkeleton } from "@/components/skeletons";
 import { apiFetch } from "@/lib/api-client";
 import { formatDate, formatMoney } from "@/lib/format";
@@ -449,6 +450,17 @@ export default function OrderBillingPage() {
       {data.errors.map((message) => <ClientFeedbackBanner key={message} tone="error" message={message} />)}
       {actions > 0 ? (
         <ClientFeedbackBanner tone="info" message={actions === 1 ? "Há 1 assunto nesta encomenda à espera de uma acção sua." : `Há ${actions} assuntos nesta encomenda à espera de uma acção sua.`} />
+      ) : null}
+
+      {order?.weightBilled ? (
+        <OrderWeightSection
+          orderId={orderId}
+          payTo={payToAccounts.length ? (
+            <div className="grid gap-2 sm:grid-cols-2">
+              {payToAccounts.map((account) => <PayToAccountCard key={`${account.method}-${account.accountNumber}`} account={account} />)}
+            </div>
+          ) : null}
+        />
       ) : null}
 
       <Card title="Produtos da encomenda" description="Preço e quantidade de cada produto na cotação actual.">

@@ -250,6 +250,8 @@ export type Order = {
   version?: number;
   code?: string;
   type: string;
+  /** Fase 3.9: encomenda cobrada por peso (pacote a pacote); mostra a secção de pacotes no Extrato. */
+  weightBilled?: boolean | null;
   sourceStore?: string;
   deliveryMethod?: string;
   payOnDelivery?: boolean;

@@ -6,7 +6,8 @@ import { BACKEND_ACCESS_COOKIE, SESSION_COOKIE } from "@/lib/session";
 import { XSRF_COOKIE, XSRF_HEADER } from "@/lib/csrf";
 import { forwardNamedSetCookies } from "@/lib/proxy-cookies";
 import { getBackendUrl } from "@/lib/server/backend-url";
-import { isAllowedXdigitalProxyPath } from "@/lib/server/xdigital-proxy-allowlist";
+import { isAllowedXdigitalProxyPath, isWeightIdempotentWrite, isWeightScalePhoto } from "@/lib/server/xdigital-proxy-allowlist";
+import { MAX_PROXY_IMAGE_BYTES, allowedProxyImageType, proxyImageHeaders } from "@/lib/server/proxy-image";
 import { mediaType, requestSizeBytes, summarizeMultipartParts } from "@/lib/server/proxy-log";
 
 const BACKEND_URL = getBackendUrl();
@@ -67,6 +68,13 @@ async function forward(request: NextRequest, path: string[]) {
     headers.set("Idempotency-Key", idempotencyKey);
   }
 
+  // Fase 3.9: pedidos do cliente na cobranca por peso. O backend exige e valida a chave; o proxy so a passa.
+  const isWeightWrite = isWeightIdempotentWrite(path, request.method);
+  if (isWeightWrite && idempotencyKey) {
+    headers.set("Idempotency-Key", idempotencyKey);
+  }
+  const isScalePhoto = isWeightScalePhoto(path, request.method);
+
   const cookieToken = request.cookies.get(SESSION_COOKIE)?.value || request.cookies.get(BACKEND_ACCESS_COOKIE)?.value;
   if (cookieToken) {
     headers.set("Authorization", `Bearer ${cookieToken}`);
@@ -125,6 +133,10 @@ async function forward(request: NextRequest, path: string[]) {
       if (forwardedCookie) {
         multipartHeaders.set("Cookie", forwardedCookie);
       }
+      const forwardedIdempotencyKey = headers.get("Idempotency-Key");
+      if (isWeightWrite && forwardedIdempotencyKey) {
+        multipartHeaders.set("Idempotency-Key", forwardedIdempotencyKey);
+      }
 
       init.headers = multipartHeaders;
       init.body = outgoingFormData;
@@ -152,6 +164,10 @@ async function forward(request: NextRequest, path: string[]) {
       { message: "Não conseguimos contactar o servidor. Tenta atualizar a página." },
       { status: 502 }
     );
+  }
+
+  if (isScalePhoto && backendResponse.ok) {
+    return scalePhotoResponse(backendResponse, endpoint);
   }
 
   let text: string;
@@ -213,6 +229,27 @@ async function forward(request: NextRequest, path: string[]) {
   forwardNamedSetCookies(nextResponse, backendResponse.headers, [XSRF_COOKIE]);
 
   return nextResponse;
+}
+
+/** Fotografia da balanca: so PNG/JPEG/WebP ate 10 MB, sem cache e sem nome de ficheiro. */
+async function scalePhotoResponse(backendResponse: Response, endpoint: string) {
+  const type = allowedProxyImageType(backendResponse.headers.get("Content-Type"));
+  const declaredLength = Number(backendResponse.headers.get("Content-Length") || 0);
+  if (!type || declaredLength > MAX_PROXY_IMAGE_BYTES) {
+    console.warn("[proxy:xdigital:image-refused]", { endpoint, reason: type ? "too-large" : "type" });
+    return NextResponse.json({ message: "Não foi possível mostrar a fotografia." }, { status: 502 });
+  }
+  let bytes: ArrayBuffer;
+  try {
+    bytes = await backendResponse.arrayBuffer();
+  } catch {
+    return NextResponse.json({ message: "Não foi possível mostrar a fotografia." }, { status: 502 });
+  }
+  if (bytes.byteLength === 0 || bytes.byteLength > MAX_PROXY_IMAGE_BYTES) {
+    console.warn("[proxy:xdigital:image-refused]", { endpoint, reason: "size" });
+    return NextResponse.json({ message: "Não foi possível mostrar a fotografia." }, { status: 502 });
+  }
+  return new NextResponse(bytes, { status: 200, headers: proxyImageHeaders(type) });
 }
 
 type RouteContext = {
