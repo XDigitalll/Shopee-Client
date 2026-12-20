@@ -1270,14 +1270,20 @@ export default function Home() {
   // Load and auto-refresh latest order for the tracker
   useEffect(() => {
     if (!token) { setLatestOrder(null); return; }
+    let inFlight = false;
     const load = async () => {
+      if (inFlight) return;
+      inFlight = true;
       const page = await apiFetch<{ content: Order[] }>("orders/me?page=0&size=1", { token }).catch(() => null);
+      inFlight = false;
       if (page?.content?.[0]) setLatestOrder(page.content[0]);
     };
+    const poll = () => { if (document.visibilityState === "visible") void load(); };
     void load();
-    const id = window.setInterval(() => void load(), 15_000);
+    const id = window.setInterval(poll, 15_000);
+    document.addEventListener("visibilitychange", poll);
     window.addEventListener(CLIENT_DATA_CHANGED_EVENT, load);
-    return () => { window.clearInterval(id); window.removeEventListener(CLIENT_DATA_CHANGED_EVENT, load); };
+    return () => { window.clearInterval(id); document.removeEventListener("visibilitychange", poll); window.removeEventListener(CLIENT_DATA_CHANGED_EVENT, load); };
   }, [token]);
 
   const handleLoginSuccess = () => { login(); setLoginModalOpen(false); };

@@ -523,25 +523,46 @@ export default function OrdersPage() {
       return;
     }
 
-    const refresh = () => {
-      void loadOrders({ silent: true });
+    // Um pedido de cada vez e só com a página à vista: com o servidor lento, os pedidos acumulavam-se.
+    let inFlight = false;
+    let changedMeanwhile = false;
+    const refresh = async () => {
+      if (inFlight) return;
+      inFlight = true;
+      try {
+        await loadOrders({ silent: true });
+      } finally {
+        inFlight = false;
+        if (changedMeanwhile) {
+          changedMeanwhile = false;
+          void refresh();
+        }
+      }
+    };
+    const poll = () => {
+      if (document.visibilityState === "visible") void refresh();
+    };
+    const handleDataChanged = () => {
+      if (inFlight) changedMeanwhile = true;
+      else void refresh();
     };
 
     const handleVisibility = () => {
       if (document.visibilityState === "visible") {
-        void loadOrders({ silent: true });
+        void refresh();
       }
     };
 
-    const intervalId = window.setInterval(refresh, 8000);
+    const intervalId = window.setInterval(poll, 8000);
     window.addEventListener("focus", refresh);
-    window.addEventListener(CLIENT_DATA_CHANGED_EVENT, refresh);
+    window.addEventListener(CLIENT_DATA_CHANGED_EVENT, handleDataChanged);
     document.addEventListener("visibilitychange", handleVisibility);
 
     return () => {
       window.clearInterval(intervalId);
+      changedMeanwhile = false;
       window.removeEventListener("focus", refresh);
-      window.removeEventListener(CLIENT_DATA_CHANGED_EVENT, refresh);
+      window.removeEventListener(CLIENT_DATA_CHANGED_EVENT, handleDataChanged);
       document.removeEventListener("visibilitychange", handleVisibility);
     };
   }, [loadOrders, token]);

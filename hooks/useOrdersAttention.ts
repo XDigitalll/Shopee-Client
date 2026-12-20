@@ -43,18 +43,38 @@ export function useOrdersAttention() {
 
   useEffect(() => {
     if (!token || isPaymentPage) return;
-    const run = () => void refresh().catch(() => null);
-    const onVisibility = () => {
-      if (document.visibilityState === "visible") run();
+    // Um pedido de cada vez e só com a página à vista: com o servidor lento, os pedidos acumulavam-se.
+    let inFlight = false;
+    let changedMeanwhile = false;
+    const run = async () => {
+      if (inFlight) return;
+      inFlight = true;
+      try {
+        await refresh().catch(() => null);
+      } finally {
+        inFlight = false;
+        if (changedMeanwhile) {
+          changedMeanwhile = false;
+          void run();
+        }
+      }
     };
-    const intervalId = window.setInterval(run, 10_000);
+    const onDataChanged = () => {
+      if (inFlight) changedMeanwhile = true;
+      else void run();
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") void run();
+    };
+    const intervalId = window.setInterval(onVisibility, 10_000);
     window.addEventListener("focus", run);
-    window.addEventListener(CLIENT_DATA_CHANGED_EVENT, run);
+    window.addEventListener(CLIENT_DATA_CHANGED_EVENT, onDataChanged);
     document.addEventListener("visibilitychange", onVisibility);
     return () => {
+      changedMeanwhile = false;
       window.clearInterval(intervalId);
       window.removeEventListener("focus", run);
-      window.removeEventListener(CLIENT_DATA_CHANGED_EVENT, run);
+      window.removeEventListener(CLIENT_DATA_CHANGED_EVENT, onDataChanged);
       document.removeEventListener("visibilitychange", onVisibility);
     };
   }, [refresh, token, isPaymentPage]);
