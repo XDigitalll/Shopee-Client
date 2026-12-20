@@ -76,7 +76,7 @@ export function QuoteRouteGroups({
             </ol>
 
             <dl className="mx-3 mb-3 mt-2 space-y-1 border-t pt-2 text-sm" style={{ borderColor: "#F9EBE6" }}>
-              {groupCostRows(group, quoteShippingLabel({ weightBilled }, "Transporte")).map((row) => (
+              {groupCostRows(group, quoteShippingLabel({ weightBilled }, "Frete")).map((row) => (
                 <div key={row.label} className="flex items-baseline justify-between gap-3">
                   <dt style={{ color: MUTED }}>{row.label}</dt>
                   <dd className="whitespace-nowrap font-bold" style={{ color: TEXT }}>{formatMoney(row.amount)}</dd>

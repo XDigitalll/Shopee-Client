@@ -117,10 +117,10 @@ export default function OrderReceiptPage() {
 
     return [
       { label: "Valor da compra no site", value: productAmount },
-      { label: quoteShippingLabel(order, "Envio África do Sul → Maputo"), value: shippingAmount },
+      ...(shippingAmount > 0 ? [{ label: quoteShippingLabel(order, "Frete"), value: shippingAmount }] : []),
       { label: "Reserva de risco", value: riskReserveAmount },
       { label: "Taxa das alfândegas sul-africana", value: operationalCostAmount },
-      ...(order?.weightBilled ? [] : [{ label: "Comissão ShopeeMz", value: siteFeeAmount }]),
+      ...(order?.weightBilled || siteFeeAmount <= 0 ? [] : [{ label: "Comissão ShopeeMz", value: siteFeeAmount }]),
       { label: "Subtotal da cotação", value: subtotalAmount, highlight: true },
       { label: "Entrega local", value: localDelivery },
       { label: "Total final", value: finalAmount, accent: true },

@@ -67,7 +67,7 @@ function originMoney(value: unknown, currency?: string | null) {
 }
 
 /** Cada produto do pedido com o seu preco (so quando a equipa cotou por produto). */
-function QuoteProducts({ lines, weightBilled }: { lines: BillingLine[]; weightBilled: boolean }) {
+function QuoteProducts({ lines }: { lines: BillingLine[] }) {
   const products = quotedProductLines(lines);
   if (!products.length) return null;
   return (
@@ -127,7 +127,7 @@ function QuoteProducts({ lines, weightBilled }: { lines: BillingLine[]; weightBi
         </div>
       ) : null}
       <p className="mt-2 text-xs" style={{ color: "#9CA3AF" }}>
-        {weightBilled ? "Entrega da loja oficial e alfândega são calculadas uma vez para o pedido todo, no detalhe abaixo." : "Transporte, alfândega e serviço são calculados uma vez para o pedido todo, no detalhe abaixo."}
+        Os outros custos são calculados uma vez para o pedido todo, no detalhe abaixo.
       </p>
     </section>
   );
@@ -233,7 +233,6 @@ export default function OrderQuotePage() {
   // Produtos de paises diferentes: um grupo por origem, cada um com o seu transporte, taxas e prazo.
   const routeGroups = sortedRouteGroups(q?.routeGroups);
   const multiRoute = routeGroups.length > 0;
-  const routeName = q?.routeName || "Africa do Sul -> Maputo";
   const productOriginLabel = q?.productAmountOrigin != null && q?.currency
     ? `${Number(q.productAmountOrigin).toLocaleString("pt-MZ", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${q.currency}`
     : null;
@@ -338,7 +337,7 @@ export default function OrderQuotePage() {
             {multiRoute ? (
               <QuoteRouteGroups groups={routeGroups} products={routeGroupProducts(productLines)} weightBilled={Boolean(q.weightBilled)} />
             ) : (
-              <QuoteProducts lines={productLines} weightBilled={Boolean(q.weightBilled)} />
+              <QuoteProducts lines={productLines} />
             )}
             <div className="min-w-0 rounded-[24px] p-5" style={{ background: "#FFF8F5" }}>
               <div className="mb-4 flex items-center justify-between">
@@ -368,11 +367,11 @@ export default function OrderQuotePage() {
                   }
                   value={q.productAmountMzn}
                 />
-                <QuoteRow label={multiRoute ? `${quoteShippingLabel(q, "Transporte")} (todas as origens)` : `${quoteShippingLabel(q, `Transporte ${routeName}`)}${shippingOriginLabel ? ` (${shippingOriginLabel})` : ""}`} value={q.shippingAmountMzn} />
+                {(q.shippingAmountMzn ?? 0) > 0 ? <QuoteRow label={`${quoteShippingLabel(q, "Frete")}${multiRoute ? " (todas as origens)" : shippingOriginLabel ? ` (${shippingOriginLabel})` : ""}`} value={q.shippingAmountMzn} /> : null}
                 <QuoteRow label="Subtotal base" value={q.subtotalMzn} muted />
                 {(q.riskReserveAmountMzn ?? 0) > 0 ? <QuoteRow label="Reserva de risco" value={q.riskReserveAmountMzn} /> : null}
                 {(q.customsAmountMzn ?? q.operationalCostAmountMzn ?? 0) > 0 ? <QuoteRow label={multiRoute ? "Alfandega (todas as origens)" : customsLabel(q)} value={q.customsAmountMzn ?? q.operationalCostAmountMzn} /> : null}
-                {q.weightBilled ? null : <QuoteRow label={multiRoute ? "Serviço ShopeeMz (todas as origens)" : `Serviço ShopeeMz${q.sitePercent != null ? ` (${q.sitePercent}%)` : ""}`} value={q.siteFeeAmountMzn} />}
+                {q.weightBilled || !(Number(q.siteFeeAmountMzn ?? 0) > 0) ? null : <QuoteRow label={multiRoute ? "Serviço ShopeeMz (todas as origens)" : `Serviço ShopeeMz${q.sitePercent != null ? ` (${q.sitePercent}%)` : ""}`} value={q.siteFeeAmountMzn} />}
                 {(q.localDeliveryAmountMzn ?? 0) > 0 ? <QuoteRow label="Entrega local" value={q.localDeliveryAmountMzn} /> : null}
                 <QuoteRow label="Total final" value={q.finalAmountWithDeliveryMzn || q.finalAmountMzn} highlight />
               </div>
