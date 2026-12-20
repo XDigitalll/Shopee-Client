@@ -41,6 +41,7 @@ type CustomerQuote = {
   /** Encomenda cobrada por peso: o peso paga-se à parte, à chegada a Maputo. */
   weightBilled?: boolean | null;
   weightRatePerKgMzn?: number | null;
+  weightRateTiers?: Array<{ upToKg?: number | null; ratePerKg?: number | null }> | null;
 };
 
 function customsLabel(quote: CustomerQuote | undefined | null) {
