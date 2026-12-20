@@ -127,6 +127,12 @@ describe("cobranca por peso — regras de apresentacao", () => {
     assert.equal(weightChargeStatus("PAYMENT_SUBMITTED").label, "Comprovativo em análise");
     assert.equal(weightPackageStatus(pkg(1, { pickupStatus: "PICKED_UP", billingStatus: "PAID" })).label, "Entregue");
     assert.equal(weightPackageStatus(pkg(1, { billingStatus: "PAID" })).label, "Pago — pronto a levantar");
+    // Encomenda cancelada com devolução: não se diz que está pronto a levantar; o que já saiu continua «Entregue».
+    assert.equal(weightPackageStatus(pkg(1, { billingStatus: "PAID" }), true).label, "Pago — entrega suspensa (devolução do peso)");
+    assert.equal(weightPackageStatus(pkg(1, { billingStatus: "PAYMENT_WAIVED" }), true).label, "Pagamento dispensado — entrega suspensa (devolução do peso)");
+    assert.equal(weightPackageStatus(pkg(1, { billingStatus: "UNBILLED" }), true).label, "Por cobrar");
+    assert.equal(weightPackageStatus(pkg(1, { pickupStatus: "PICKED_UP", billingStatus: "PAID" }), true).label, "Entregue");
+    assert.match(read("components/order-weight-section.tsx"), /weightPackageStatus\(pkg, Boolean\(view\.pickupBlockedByRefund\)\)/);
     assert.equal(weightPackageStatus(pkg(1, { physicalStatus: "VOIDED" })).label, "Anulado");
     assert.equal(weightRequestTitle({ id: 1, kind: "CREATE_CHARGE", packageNos: [1, 3] }), "Pedido de cobrança · pacote(s) 1, 3");
     assert.equal(weightRequestTitle({ id: 1, kind: "CREATE_CHARGE", packageNos: [] }), "Pedido de cobrança · acerto da taxa mínima");

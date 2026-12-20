@@ -93,6 +93,8 @@ export type WeightView = {
   pickups?: WeightPickup[] | null;
   pickupCode?: string | null;
   requests?: WeightRequest[] | null;
+  /** Encomenda cancelada com devolução do peso pedida ou paga: nenhum pacote é entregue. */
+  pickupBlockedByRefund?: boolean | null;
 };
 
 export type WeightTone = "neutral" | "info" | "success" | "warning" | "danger";
@@ -161,10 +163,14 @@ export function weightItemLabel(item: WeightChargeItem) {
 }
 
 /** Estado do pacote em palavras do cliente (o mais importante primeiro). */
-export function weightPackageStatus(pkg: WeightPackage): Meta {
+export function weightPackageStatus(pkg: WeightPackage, pickupBlocked = false): Meta {
   if (pkg.physicalStatus === "VOIDED") return { label: "Anulado", tone: "neutral" };
   if (pkg.pickupStatus === "PICKED_UP") return { label: "Entregue", tone: "success" };
   if (pkg.correctionPending) return { label: "Peso em revisão", tone: "info" };
+  if (pickupBlocked && (pkg.billingStatus === "PAID" || pkg.billingStatus === "PAYMENT_WAIVED")) {
+    const label = pkg.billingStatus === "PAID" ? "Pago" : "Pagamento dispensado";
+    return { label: `${label} — entrega suspensa (devolução do peso)`, tone: "warning" };
+  }
   if (pkg.billingStatus === "PAID") return { label: "Pago — pronto a levantar", tone: "success" };
   if (pkg.billingStatus === "PAYMENT_WAIVED") return { label: "Pagamento dispensado", tone: "success" };
   if (pkg.billingStatus === "IN_CHARGE") return { label: "Numa cobrança", tone: "warning" };

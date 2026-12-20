@@ -403,7 +403,7 @@ export function OrderWeightSection({ orderId, payTo }: { orderId: number; payTo?
                     <li key={pkg.id} className="rounded-2xl border p-4" style={{ borderColor: BORDER, opacity: pkg.physicalStatus === "VOIDED" ? 0.7 : 1 }}>
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <p className="text-sm font-black" style={{ color: INK }}>Pacote {pkg.packageNo}</p>
-                        <Pill {...weightPackageStatus(pkg)} />
+                        <Pill {...weightPackageStatus(pkg, Boolean(view.pickupBlockedByRefund))} />
                       </div>
                       <dl className="mt-3 grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
                         <div><dt style={{ color: MUTED }}>Peso</dt><dd className="font-bold">{formatKg(pkg.weightKg)}</dd></div>
