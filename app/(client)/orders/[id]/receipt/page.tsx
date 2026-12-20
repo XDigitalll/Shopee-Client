@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useParams } from "next/navigation";
 import { formatDate, formatMoney } from "@/lib/format";
 import { orderVisibleTotal } from "@/lib/order-money";
+import { quoteShippingLabel } from "@/lib/quote-weight";
 import type { Order } from "@/lib/types";
 import { useAuth } from "@/components/auth-provider";
 import { RelatedPurchasePanel } from "@/components/orders/related-purchase-panel";
@@ -116,10 +117,10 @@ export default function OrderReceiptPage() {
 
     return [
       { label: "Valor da compra no site", value: productAmount },
-      { label: "Envio África do Sul → Maputo", value: shippingAmount },
+      { label: quoteShippingLabel(order, "Envio África do Sul → Maputo"), value: shippingAmount },
       { label: "Reserva de risco", value: riskReserveAmount },
       { label: "Taxa das alfândegas sul-africana", value: operationalCostAmount },
-      { label: "Comissão ShopeeMz", value: siteFeeAmount },
+      ...(order?.weightBilled ? [] : [{ label: "Comissão ShopeeMz", value: siteFeeAmount }]),
       { label: "Subtotal da cotação", value: subtotalAmount, highlight: true },
       { label: "Entrega local", value: localDelivery },
       { label: "Total final", value: finalAmount, accent: true },

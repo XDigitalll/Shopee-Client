@@ -6,6 +6,7 @@ import { useParams } from "next/navigation";
 
 import { useAuth } from "@/components/auth-provider";
 import { ClientConfirmDialog, ClientFeedbackBanner, ClientStateCard } from "@/components/client-feedback-state";
+import { OrderWeightSection } from "@/components/order-weight-section";
 import { OrderDetailSkeleton } from "@/components/skeletons";
 import { apiFetch } from "@/lib/api-client";
 import { formatDate, formatMoney } from "@/lib/format";
@@ -451,6 +452,17 @@ export default function OrderBillingPage() {
         <ClientFeedbackBanner tone="info" message={actions === 1 ? "Há 1 assunto nesta encomenda à espera de uma acção sua." : `Há ${actions} assuntos nesta encomenda à espera de uma acção sua.`} />
       ) : null}
 
+      {order?.weightBilled ? (
+        <OrderWeightSection
+          orderId={orderId}
+          payTo={payToAccounts.length ? (
+            <div className="grid gap-2 sm:grid-cols-2">
+              {payToAccounts.map((account) => <PayToAccountCard key={`${account.method}-${account.accountNumber}`} account={account} />)}
+            </div>
+          ) : null}
+        />
+      ) : null}
+
       <Card title="Produtos da encomenda" description="Preço e quantidade de cada produto na cotação actual.">
         {lines.length === 0 ? <Empty>Esta encomenda não tem produtos individuais para mostrar.</Empty> : (
           <ul className="space-y-3">
@@ -473,7 +485,7 @@ export default function OrderBillingPage() {
                   </dl>
                   {line.price ? (
                     <p className="mt-2 text-xs" style={{ color: MUTED }}>
-                      Inclui envio {money(line.price.shippingMzn)}, alfândega {money(line.price.customsMzn)}, comissão {money(line.price.commissionMzn)}
+                      Inclui {order?.weightBilled ? "entrega da loja oficial" : "envio"} {money(line.price.shippingMzn)}, alfândega {money(line.price.customsMzn)}{order?.weightBilled ? "" : `, comissão ${money(line.price.commissionMzn)}`}
                       {toAmount(line.price.riskMzn) ? `, seguro ${money(line.price.riskMzn)}` : ""}{toAmount(line.price.urgentMzn) ? `, urgência ${money(line.price.urgentMzn)}` : ""}.
                     </p>
                   ) : null}

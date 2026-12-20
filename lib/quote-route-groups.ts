@@ -74,9 +74,9 @@ function percent(value: unknown) {
 }
 
 /** Custos do grupo (so os que existem), pela ordem em que o cliente os le. */
-export function groupCostRows(group: QuoteRouteGroup) {
+export function groupCostRows(group: QuoteRouteGroup, shippingLabel = "Transporte") {
   const rows = [
-    { label: "Transporte", amount: toNumber(group.shippingFeeMzn) },
+    { label: shippingLabel, amount: toNumber(group.shippingFeeMzn) },
     { label: group.customsType === "FIXED" ? "Alfândega" : `Alfândega${percent(group.customsValue)}`, amount: toNumber(group.customsAmountMzn) },
     { label: `Reserva de risco${percent(group.riskPercent)}`, amount: toNumber(group.riskAmountMzn) },
     { label: `Serviço ShopeeMz${percent(group.sitePercent)}`, amount: toNumber(group.siteCommissionMzn) },

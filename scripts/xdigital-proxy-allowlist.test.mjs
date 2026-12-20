@@ -177,3 +177,10 @@ test("E7.1: historico financeiro da propria encomenda e so leitura", () => {
     assert.equal(isAllowedXdigitalProxyPath(path, method), false, `${method} ${path.join("/")}`);
   }
 });
+
+test("escolher uma morada guardada para o pedido passa (POST, como o backend)", () => {
+  assert.equal(isAllowedXdigitalProxyPath(["orders", "123", "delivery-address", "select"], "POST"), true);
+  assert.equal(isAllowedXdigitalProxyPath(["orders", "123", "delivery-address", "create"], "POST"), true);
+  assert.equal(isAllowedXdigitalProxyPath(["orders", "abc", "delivery-address", "select"], "POST"), false);
+  assert.equal(isAllowedXdigitalProxyPath(["orders", "123", "delivery-address", "select", "x"], "POST"), false);
+});

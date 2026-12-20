@@ -172,6 +172,9 @@ export type Quote = {
   quotedAt?: string;
   /** Cotacao com varias rotas (produtos de paises diferentes): um grupo por rota; vazio nas outras. */
   routeGroups?: import("@/lib/quote-route-groups").QuoteRouteGroup[];
+  /** Fase 3.12: encomenda por peso (o peso paga-se à parte, à chegada) e tarifa actual por kg. */
+  weightBilled?: boolean | null;
+  weightRatePerKgMzn?: number | null;
 };
 
 export type Payment = {
@@ -250,6 +253,8 @@ export type Order = {
   version?: number;
   code?: string;
   type: string;
+  /** Fase 3.9: encomenda cobrada por peso (pacote a pacote); mostra a secção de pacotes no Extrato. */
+  weightBilled?: boolean | null;
   sourceStore?: string;
   deliveryMethod?: string;
   payOnDelivery?: boolean;
