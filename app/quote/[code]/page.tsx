@@ -321,10 +321,10 @@ export default function PublicQuotePage() {
                     ) : (
                       row(q?.productAmountOrigin && q?.currency ? `Produto (${q.productAmountOrigin} ${q.currency})` : "Produto convertido", q?.productAmountMzn)
                     )}
-                    {row(`${quoteShippingLabel(q, `Transporte ${q?.routeName || "Africa do Sul -> Maputo"}`)}${q?.shippingAmountOrigin && q?.currency ? ` (${q.shippingAmountOrigin} ${q.currency})` : ""}`, q?.shippingAmountMzn)}
+                    {!(Number(q?.shippingAmountMzn ?? 0) > 0) ? null : row(`${quoteShippingLabel(q, "Frete")}${q?.shippingAmountOrigin && q?.currency ? ` (${q.shippingAmountOrigin} ${q.currency})` : ""}`, q?.shippingAmountMzn)}
                     {row(q?.riskPercent != null ? `Reserva de risco (${q.riskPercent}%)` : "Reserva de risco", q?.riskReserveAmountMzn)}
                     {row(customsLabel(q), q?.customsAmountMzn ?? q?.operationalCostAmountMzn)}
-                    {q?.weightBilled ? null : row(q?.sitePercent != null ? `Serviço ShopeeMz (${q.sitePercent}%)` : "Taxa do site", q?.siteFeeAmountMzn)}
+                    {q?.weightBilled || !(Number(q?.siteFeeAmountMzn ?? 0) > 0) ? null : row(q?.sitePercent != null ? `Serviço ShopeeMz (${q.sitePercent}%)` : "Taxa do site", q?.siteFeeAmountMzn)}
                     {row("Entrega local", q?.localDeliveryAmountMzn)}
                   </div>
                   )}
