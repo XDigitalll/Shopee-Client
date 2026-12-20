@@ -175,6 +175,7 @@ export type Quote = {
   /** Fase 3.12: encomenda por peso (o peso paga-se à parte, à chegada) e tarifa actual por kg. */
   weightBilled?: boolean | null;
   weightRatePerKgMzn?: number | null;
+  weightRateTiers?: Array<{ upToKg?: number | null; ratePerKg?: number | null }> | null;
 };
 
 export type Payment = {

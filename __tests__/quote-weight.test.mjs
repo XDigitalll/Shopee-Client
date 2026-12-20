@@ -16,6 +16,17 @@ describe("cotacao de encomenda por peso (cliente)", () => {
     assert.match(notice.text, /tarifa do dia em que chega/);
   });
 
+  it("com escaloes mostra a tabela; com preco unico ou dados invalidos, nao", () => {
+    const tiers = [{ upToKg: 5, ratePerKg: 300 }, { upToKg: 10.5, ratePerKg: 250 }, { upToKg: null, ratePerKg: 200 }];
+    const of = (weightRateTiers) => weightQuoteNotice({ weightBilled: true, weightRatePerKgMzn: 300, weightRateTiers }).tiers;
+    assert.deepEqual(of(tiers), [
+      { label: "Até 5 kg", rate: 300 }, { label: "Mais de 5 até 10,5 kg", rate: 250 }, { label: "Acima de 10,5 kg", rate: 200 },
+    ]);
+    for (const other of [null, undefined, [tiers[2]], [{ upToKg: null, ratePerKg: 300 }, tiers[2]], [tiers[0], { ratePerKg: 0 }]]) {
+      assert.deepEqual(of(other), []);
+    }
+  });
+
   it("sem tarifa continua a avisar, sem inventar um valor", () => {
     for (const rate of [null, undefined, 0, "", "abc"]) {
       assert.equal(weightQuoteNotice({ weightBilled: true, weightRatePerKgMzn: rate }).rate, null);
