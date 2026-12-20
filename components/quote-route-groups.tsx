@@ -4,6 +4,7 @@
 
 import { getStoreLabel } from "@/components/store-logo-picker";
 import { formatMoney } from "@/lib/format";
+import { quoteShippingLabel } from "@/lib/quote-weight";
 import {
   arrivalLabel,
   groupCostRows,
@@ -19,12 +20,21 @@ const RED = "#E8431A";
 const TEXT = "#1A1410";
 const MUTED = "#6B7280";
 
-export function QuoteRouteGroups({ groups, products }: { groups: QuoteRouteGroup[]; products: RouteGroupProduct[] }) {
+export function QuoteRouteGroups({
+  groups,
+  products,
+  weightBilled = false,
+}: {
+  groups: QuoteRouteGroup[];
+  products: RouteGroupProduct[];
+  /** Encomenda cobrada por peso: o envio chama-se «Entrega da loja oficial». */
+  weightBilled?: boolean;
+}) {
   if (!groups.length) return null;
   return (
     <section className="grid min-w-0 grid-cols-1 gap-3" aria-label="Produtos por origem">
       <p className="text-sm leading-6" style={{ color: MUTED }}>
-        Os teus produtos vêm de {groups.length} origens diferentes. Cada origem tem o seu transporte, taxas e prazo; pagas tudo de uma vez, em meticais.
+        Os teus produtos vêm de {groups.length} origens diferentes. Cada origem tem {weightBilled ? "a sua entrega da loja oficial" : "o seu transporte"}, taxas e prazo; pagas tudo de uma vez, em meticais.
       </p>
       {groups.map((group, index) => {
         const items = productsOfGroup(products, group.groupNo);
@@ -66,7 +76,7 @@ export function QuoteRouteGroups({ groups, products }: { groups: QuoteRouteGroup
             </ol>
 
             <dl className="mx-3 mb-3 mt-2 space-y-1 border-t pt-2 text-sm" style={{ borderColor: "#F9EBE6" }}>
-              {groupCostRows(group).map((row) => (
+              {groupCostRows(group, quoteShippingLabel({ weightBilled }, "Transporte")).map((row) => (
                 <div key={row.label} className="flex items-baseline justify-between gap-3">
                   <dt style={{ color: MUTED }}>{row.label}</dt>
                   <dd className="whitespace-nowrap font-bold" style={{ color: TEXT }}>{formatMoney(row.amount)}</dd>

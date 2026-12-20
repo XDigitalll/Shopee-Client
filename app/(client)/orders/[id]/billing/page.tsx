@@ -485,7 +485,7 @@ export default function OrderBillingPage() {
                   </dl>
                   {line.price ? (
                     <p className="mt-2 text-xs" style={{ color: MUTED }}>
-                      Inclui envio {money(line.price.shippingMzn)}, alfândega {money(line.price.customsMzn)}, comissão {money(line.price.commissionMzn)}
+                      Inclui {order?.weightBilled ? "entrega da loja oficial" : "envio"} {money(line.price.shippingMzn)}, alfândega {money(line.price.customsMzn)}{order?.weightBilled ? "" : `, comissão ${money(line.price.commissionMzn)}`}
                       {toAmount(line.price.riskMzn) ? `, seguro ${money(line.price.riskMzn)}` : ""}{toAmount(line.price.urgentMzn) ? `, urgência ${money(line.price.urgentMzn)}` : ""}.
                     </p>
                   ) : null}

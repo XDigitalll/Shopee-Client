@@ -6,6 +6,8 @@ import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { ApiRequestError, apiFetch } from "@/lib/api-client";
 import { formatDate, formatMoney } from "@/lib/format";
 import { getStoreLabel } from "@/components/store-logo-picker";
+import { WeightQuoteNotice } from "@/components/weight-quote-notice";
+import { quoteShippingLabel } from "@/lib/quote-weight";
 import { QuoteRouteGroups } from "@/components/quote-route-groups";
 import { sortedRouteGroups, toNumber, type QuoteRouteGroup, type RouteGroupProduct } from "@/lib/quote-route-groups";
 
@@ -36,6 +38,9 @@ type CustomerQuote = {
   sitePercent?: number | null;
   /** Produtos de paises diferentes: um grupo por origem (vazio nas cotacoes de uma so rota). */
   routeGroups?: QuoteRouteGroup[] | null;
+  /** Encomenda cobrada por peso: o peso paga-se à parte, à chegada a Maputo. */
+  weightBilled?: boolean | null;
+  weightRatePerKgMzn?: number | null;
 };
 
 function customsLabel(quote: CustomerQuote | undefined | null) {
@@ -300,7 +305,7 @@ export default function PublicQuotePage() {
                   <h2 className="text-lg font-black text-slate-950">Breakdown</h2>
                   {multiRoute ? (
                     <div className="mt-3">
-                      <QuoteRouteGroups groups={routeGroups} products={groupProducts} />
+                      <QuoteRouteGroups groups={routeGroups} products={groupProducts} weightBilled={Boolean(q?.weightBilled)} />
                       <div className="mt-3">{row("Entrega local", q?.localDeliveryAmountMzn)}</div>
                     </div>
                   ) : (
@@ -315,10 +320,10 @@ export default function PublicQuotePage() {
                     ) : (
                       row(q?.productAmountOrigin && q?.currency ? `Produto (${q.productAmountOrigin} ${q.currency})` : "Produto convertido", q?.productAmountMzn)
                     )}
-                    {row(q?.shippingAmountOrigin && q?.currency ? `Transporte ${q?.routeName || "Africa do Sul -> Maputo"} (${q.shippingAmountOrigin} ${q.currency})` : `Transporte ${q?.routeName || "Africa do Sul -> Maputo"}`, q?.shippingAmountMzn)}
+                    {row(`${quoteShippingLabel(q, `Transporte ${q?.routeName || "Africa do Sul -> Maputo"}`)}${q?.shippingAmountOrigin && q?.currency ? ` (${q.shippingAmountOrigin} ${q.currency})` : ""}`, q?.shippingAmountMzn)}
                     {row(q?.riskPercent != null ? `Reserva de risco (${q.riskPercent}%)` : "Reserva de risco", q?.riskReserveAmountMzn)}
                     {row(customsLabel(q), q?.customsAmountMzn ?? q?.operationalCostAmountMzn)}
-                    {row(q?.sitePercent != null ? `Serviço ShopeeMz (${q.sitePercent}%)` : "Taxa do site", q?.siteFeeAmountMzn)}
+                    {q?.weightBilled ? null : row(q?.sitePercent != null ? `Serviço ShopeeMz (${q.sitePercent}%)` : "Taxa do site", q?.siteFeeAmountMzn)}
                     {row("Entrega local", q?.localDeliveryAmountMzn)}
                   </div>
                   )}
@@ -346,6 +351,7 @@ export default function PublicQuotePage() {
                   <div className="grid gap-3">
                     {canDecide ? (
                       <>
+                        <WeightQuoteNotice quote={q} />
                         <button onClick={acceptQuote} aria-busy={working === "accept"} disabled={working !== null} className="rounded-md px-4 py-3 text-sm font-black text-white disabled:opacity-60" style={{ background: RED }}>
                           {working === "accept" ? "A aceitar..." : "Aceitar cotação"}
                         </button>

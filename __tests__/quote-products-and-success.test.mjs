@@ -33,7 +33,7 @@ describe("proposta: produto e preco de cada um", () => {
   it("a pagina da proposta carrega os produtos e mostra cada um", () => {
     const page = read("app/(client)/orders/[id]/quote/page.tsx");
     assert.match(page, /orders\/\$\{orderId\}\/lines/);
-    assert.match(page, /<QuoteProducts lines=\{productLines\} \/>/);
+    assert.match(page, /<QuoteProducts lines=\{productLines\} /);
     assert.match(page, /Total dos produtos/);
     assert.match(page, /calculados uma vez para o pedido todo/);
   });
