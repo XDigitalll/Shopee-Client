@@ -100,6 +100,11 @@ export type ProductImage = {
   primaryImage?: boolean;
   altText?: string;
   legacy?: boolean;
+  /** Fase B: variante de 160 px (só fotografias novas; nas antigas usar thumbnailUrl / originalUrl). */
+  smallUrl?: string | null;
+  /** Fase B: dimensões do original (só fotografias novas). */
+  width?: number | null;
+  height?: number | null;
 };
 
 export type CartItem = {
