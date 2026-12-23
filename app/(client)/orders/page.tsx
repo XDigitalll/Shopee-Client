@@ -8,7 +8,7 @@ import { ApiRequestError, CLIENT_DATA_CHANGED_EVENT, apiFetch } from "@/lib/api-
 import { AuthExpiredError, isManualLogoutInProgress, trackAuthenticatedRequest } from "@/lib/auth";
 import { formatDate, formatMoney } from "@/lib/format";
 import { orderDisplayCode } from "@/lib/order-label";
-import { orderVisibleTotal } from "@/lib/order-money";
+import { computeOrderStats, orderVisibleTotal } from "@/lib/order-money";
 import { cleanDisplayText } from "@/lib/text";
 import { parseExternalOrderSummary, unitsLabel } from "@/lib/external-order-items";
 import type { ClarificationField, ClientTrackingStep, Order, OrderItem, OrderStats, UserAddress } from "@/lib/types";
@@ -487,8 +487,27 @@ export default function OrdersPage() {
   } | null>(null);
   const [clarificationDrafts, setClarificationDrafts] = useState<Record<number, ClarificationDraftState>>({});
   const [timelineOrderId, setTimelineOrderId] = useState<number | null>(null);
+  // A lista vem sem a linha do tempo detalhada (fica muito mais leve): carrega-se ao abrir o histórico.
+  const [timelineSteps, setTimelineSteps] = useState<Record<number, ClientTrackingStep[]>>({});
+  const [timelineErrorOrderId, setTimelineErrorOrderId] = useState<number | null>(null);
+  const timelineOrderIdRef = useRef<number | null>(null);
   const [openedOrderId, setOpenedOrderId] = useState<number | null>(null);
   const highlightedOrderRef = useRef<HTMLElement | null>(null);
+
+  const loadTimeline = useCallback(async (orderId: number) => {
+    if (!token) return;
+    try {
+      const group = await fetchWithToken<Order[]>(`/api/orders/my-orders/${orderId}`, token);
+      const opened = group.find((item) => item.id === orderId);
+      setTimelineSteps((current) => ({ ...current, [orderId]: opened?.trackingDetailSteps ?? [] }));
+      setTimelineErrorOrderId((current) => (current === orderId ? null : current));
+    } catch (error) {
+      if (error instanceof AuthExpiredError || isManualLogoutInProgress()) {
+        return;
+      }
+      setTimelineErrorOrderId(orderId);
+    }
+  }, [token]);
 
   const loadOrders = useCallback(async ({ silent = false }: { silent?: boolean } = {}) => {
     if (!token) return;
@@ -496,12 +515,14 @@ export default function OrdersPage() {
       setIsLoading(true);
     }
     try {
-      const [ordersData, statsData] = await Promise.all([
-        fetchWithToken<Order[]>("/api/orders/my-orders", token),
-        fetchWithToken<OrderStats>("/api/orders/my-stats", token),
-      ]);
+      // Um só pedido: os números do topo contam-se a partir da mesma lista (antes pedia-se a lista duas vezes).
+      const ordersData = await fetchWithToken<Order[]>("/api/orders/my-orders?view=summary", token);
       setOrders(ordersData);
-      setStats(statsData);
+      setStats(computeOrderStats(ordersData as unknown as Record<string, unknown>[]));
+      const openTimeline = timelineOrderIdRef.current;
+      if (openTimeline != null) {
+        void loadTimeline(openTimeline);
+      }
     } catch (error) {
       if (error instanceof AuthExpiredError || isManualLogoutInProgress()) {
         return;
@@ -512,11 +533,18 @@ export default function OrdersPage() {
         setIsLoading(false);
       }
     }
-  }, [token]);
+  }, [token, loadTimeline]);
 
   useEffect(() => {
     void loadOrders();
   }, [loadOrders]);
+
+  useEffect(() => {
+    timelineOrderIdRef.current = timelineOrderId;
+    if (timelineOrderId != null) {
+      void loadTimeline(timelineOrderId);
+    }
+  }, [timelineOrderId, loadTimeline]);
 
   useEffect(() => {
     if (!token) {
@@ -956,7 +984,7 @@ export default function OrdersPage() {
   ];
 
   function buildVerticalTimeline(order: Order): { key: string; label: string; desc: string; done: boolean; current: boolean; failed: boolean; ts: string | null }[] {
-    const backendSteps = order.trackingDetailSteps;
+    const backendSteps = order.trackingDetailSteps ?? timelineSteps[order.id];
     const status = String(order.status ?? "").toUpperCase();
     const paymentReceived = status === "AWAITING_DELIVERY_PAYMENT" && hasDeliveryPaymentSucceeded(order);
     if (backendSteps && backendSteps.length > 0) {
@@ -1946,6 +1974,14 @@ export default function OrdersPage() {
             </svg>
             {showTimeline ? "Ocultar histórico" : "Ver histórico do pedido"}
           </button>
+
+          {showTimeline && order.trackingDetailSteps == null && timelineSteps[order.id] === undefined && (
+            <p className="mt-4 text-xs font-semibold" style={{ color: "#6B7280" }} role="status">
+              {timelineErrorOrderId === order.id
+                ? "Não foi possível carregar o histórico. Fecha e abre de novo para tentar outra vez."
+                : "A carregar o histórico…"}
+            </p>
+          )}
 
           {showTimeline && (
             <ol className="mt-4 space-y-0" aria-label="Histórico do pedido">

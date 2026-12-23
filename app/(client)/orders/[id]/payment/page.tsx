@@ -613,7 +613,7 @@ export default function OrderPaymentPage() {
     loadOrderInFlightRef.current = true;
     if (silent) lastSilentLoadAtRef.current = now;
     try {
-      const orders = await fetchWithToken<Order[]>("/api/orders/my-orders", token);
+      const orders = await fetchWithToken<Order[]>(`/api/orders/my-orders/${orderId}`, token);
       setAllOrders(orders);
       const currentOrder = orders.find((item) => item.id === orderId) || null;
       setOrder(currentOrder);

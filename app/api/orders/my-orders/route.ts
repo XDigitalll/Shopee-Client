@@ -12,6 +12,10 @@ async function loadOrders(request: NextRequest) {
   const backendUrl = new URL(`${BACKEND_URL}/orders/me`);
   backendUrl.searchParams.set("page", "0");
   backendUrl.searchParams.set("size", "100");
+  // ?view=summary: a lista sem a linha do tempo detalhada (carrega-se ao abrir o histórico). Sem isto: completa.
+  if (url.searchParams.get("view") === "summary") {
+    backendUrl.searchParams.set("view", "summary");
+  }
 
   const response = await fetch(backendUrl, {
     headers: token ? { Authorization: `Bearer ${token}` } : undefined,

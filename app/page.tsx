@@ -1274,7 +1274,7 @@ export default function Home() {
     const load = async () => {
       if (inFlight) return;
       inFlight = true;
-      const page = await apiFetch<{ content: Order[] }>("orders/me?page=0&size=1", { token }).catch(() => null);
+      const page = await apiFetch<{ content: Order[] }>("orders/me?page=0&size=1&view=summary", { token }).catch(() => null);
       inFlight = false;
       if (page?.content?.[0]) setLatestOrder(page.content[0]);
     };
