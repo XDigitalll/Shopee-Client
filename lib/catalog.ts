@@ -19,6 +19,11 @@ export type CatalogImage = {
   displayOrder: number;
   primaryImage: boolean;
   altText?: string | null;
+  /** Fase B: variante de 160 px (só fotografias novas; nas antigas usar thumbnailUrl / originalUrl). */
+  smallUrl?: string | null;
+  /** Fase B: dimensões do original (só fotografias novas). */
+  width?: number | null;
+  height?: number | null;
 };
 
 export type CatalogProduct = {

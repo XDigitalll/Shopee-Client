@@ -6,6 +6,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { apiFetch } from "@/lib/api-client";
 import { CatalogProduct, fetchCatalogProducts, fetchPerfumePromotion } from "@/lib/catalog";
+import { cardImageUrl } from "@/lib/product-image";
 
 const variantOption = (product: CatalogProduct, volume: string) => product.variants
   ?.flatMap((variant) => variant.options || []).find((option) => option.value.toLowerCase() === volume.toLowerCase());
@@ -89,7 +90,7 @@ export default function PerfumePromotionPage() {
       {eligible.map((product) => {
         const option = variantOption(product, promotion.fixedVolume)!; const count = selected[product.id] || 0;
         return <article key={product.id} className={`overflow-hidden rounded-2xl border bg-white shadow-sm transition ${count ? "border-[#ee3f18] ring-2 ring-[#ee3f18]/20" : "border-slate-200"}`}>
-          <div className="relative aspect-square bg-slate-50"><Image src={option.imageUrl || product.images[0]?.originalUrl || "/placeholder.png"} alt={product.name} fill className="object-cover" /></div>
+          <div className="relative aspect-square bg-slate-50"><Image unoptimized src={option.imageUrl || cardImageUrl(product.images[0]) || "/placeholder.png"} alt={product.name} fill sizes="(max-width: 640px) 100vw, 25vw" className="object-cover" /></div>
           <div className="p-4"><h2 className="font-extrabold text-slate-950">{product.name}</h2><p className="text-sm text-slate-500">{product.brand?.name} · {promotion.fixedVolume}</p>
             {count > 0 && <p className="mt-2 font-black text-[#ee3f18]">Selecionado × {count}</p>}
             <div className="mt-4 flex gap-2"><button type="button" onClick={() => choose(product.id)} className="flex-1 rounded-xl bg-[#ee3f18] px-4 py-3 font-bold text-white hover:bg-[#d93614]">{count && !promotion.allowRepeats ? "Remover" : "Selecionar"}</button>

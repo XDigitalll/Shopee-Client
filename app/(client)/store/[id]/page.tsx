@@ -7,6 +7,7 @@ import { useParams, useRouter } from "next/navigation";
 import { apiFetch } from "@/lib/api-client";
 import { catalogEstimatedDeliveryTime, fetchCatalogProduct, fetchRelatedCatalogProducts, type CatalogProduct } from "@/lib/catalog";
 import { formatMoney } from "@/lib/format";
+import { detailImageUrl, miniatureFor } from "@/lib/product-image";
 import type { Product, ProductReview, ProductReviewSummary, SpringPage } from "@/lib/types";
 import { useAuth } from "@/components/auth-provider";
 import { LoginToAddDialog } from "@/components/cart/login-to-add-dialog";
@@ -53,7 +54,7 @@ function XIcon() {
 /* ─── Helpers ────────────────────────────────────────────── */
 function resolveImages(product?: Product): string[] {
   if (!product) return [];
-  const gallery = (product.gallery || []).map((img) => img.originalUrl || img.thumbnailUrl).filter(Boolean) as string[];
+  const gallery = (product.gallery || []).map((img) => detailImageUrl(img)).filter(Boolean) as string[];
   const fallback = [product.primaryImageUrl, product.primaryThumbnailUrl, ...(product.images || [])].filter(Boolean) as string[];
   return Array.from(new Set([...gallery, ...fallback]));
 }
@@ -348,7 +349,7 @@ function catalogToStoreProduct(item: CatalogProduct): Product {
     madeToOrder: true, source: "EXTERNAL", availabilityNote: `Prazo estimado: ${catalogEstimatedDeliveryTime(item)}`,
     category: item.category ? { id: item.category.parentId || item.category.id, name: item.category.parentName || item.category.name, slug: item.category.parentSlug || item.category.slug } : undefined,
     subCategory: item.category?.parentId ? item.category.name : undefined,
-    gallery: (item.images || []).map((image) => ({ id: image.id, originalUrl: image.originalUrl, thumbnailUrl: image.thumbnailUrl, displayOrder: image.displayOrder, primaryImage: image.primaryImage, altText: image.altText || undefined })),
+    gallery: (item.images || []).map((image) => ({ id: image.id, originalUrl: image.originalUrl, thumbnailUrl: image.thumbnailUrl, smallUrl: image.smallUrl, width: image.width, height: image.height, displayOrder: image.displayOrder, primaryImage: image.primaryImage, altText: image.altText || undefined })),
     primaryImageUrl: item.images?.find((image) => image.primaryImage)?.originalUrl || item.images?.[0]?.originalUrl,
     specifications: item.specifications, hasVariants: definitions.length > 0,
     variantAttributeKeys: definitions.map((definition) => definition.key),
@@ -856,11 +857,16 @@ export default function ProductDetailPage({ source = "store" }: { source?: "stor
                       <Image
                         loader={passthroughImageLoader}
                         unoptimized
-                        src={img}
+                        src={miniatureFor(product.gallery, img)}
                         alt={`${product.name} ${idx + 1}`}
                         width={64}
                         height={64}
+                        loading="lazy"
                         className="h-14 w-14 object-cover sm:h-16 sm:w-16"
+                        onError={(event) => {
+                          // Miniatura em falta: mostra a fotografia grande (nunca uma imagem partida).
+                          if (event.currentTarget.getAttribute("src") !== img) event.currentTarget.src = img;
+                        }}
                       />
                     </button>
                   );
