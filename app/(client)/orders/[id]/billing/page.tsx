@@ -107,8 +107,9 @@ const primaryButton = "rounded-2xl px-4 py-2.5 text-sm font-black text-white dis
 const ghostButton = "rounded-2xl border px-4 py-2.5 text-sm font-bold disabled:opacity-60";
 const inputClass = "w-full rounded-2xl border px-4 py-3 text-sm outline-none";
 
-async function fetchOrders(): Promise<Order[]> {
-  const response = await fetch("/api/orders/my-orders", { cache: "no-store", credentials: "same-origin" });
+/** Esta encomenda e as outras da mesma compra (antes: as 100 encomendas mais recentes do cliente). */
+async function fetchOrders(orderId: number): Promise<Order[]> {
+  const response = await fetch(`/api/orders/my-orders/${orderId}`, { cache: "no-store", credentials: "same-origin" });
   const payload = await response.json().catch(() => null);
   if (!response.ok) throw new Error(payload?.message || "Não foi possível carregar a encomenda.");
   return Array.isArray(payload) ? (payload as Order[]) : [];
@@ -153,7 +154,7 @@ function PayToAccountCard({ account }: { account: PayToAccount }) {
 
 async function fetchAll(orderId: number): Promise<Loaded> {
   const results = await Promise.allSettled([
-    fetchOrders(),
+    fetchOrders(orderId),
     apiFetch<BillingLine[]>(`orders/${orderId}/lines`),
     apiFetch<BillingAdjustment[]>(`orders/${orderId}/price-adjustments`),
     apiFetch<BillingCharge[]>(`orders/${orderId}/supplementary-charges`),
