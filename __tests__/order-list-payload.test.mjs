@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { describe, test } from "node:test";
 
 import { computeOrderStats, rawOrderVisibleTotal } from "../lib/order-money.ts";
-import { purchaseGroupFromList } from "../lib/order-purchase-group.ts";
+import { purchaseGroupErrorAction, purchaseGroupFromList } from "../lib/order-purchase-group.ts";
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8").replace(/\r\n/g, "\n");
 
@@ -76,10 +76,38 @@ describe("Fase D — lista de encomendas leve no site", () => {
     }
   });
 
-  test("a rota do grupo recua para a lista completa quando o servidor não a tem", () => {
+  test("encomenda de outro cliente: lista vazia, sem descarregar a lista completa", () => {
+    const notFound = "Pedido não encontrado (id=42)";
+    assert.equal(purchaseGroupErrorAction(404, notFound, false), "empty");
+    assert.equal(purchaseGroupErrorAction(404, notFound, true), "empty");
+    assert.equal(purchaseGroupErrorAction(404, null, false), "empty");
+  });
+
+  test("servidor antigo sem o endereço novo: procura na lista completa, como antes", () => {
+    assert.equal(purchaseGroupErrorAction(404, "Endpoint nao encontrado.", false), "fallback");
+    assert.equal(purchaseGroupErrorAction(404, "Endpoint nao encontrado.", true), "fallback");
+    assert.equal(purchaseGroupErrorAction(405, null, true), "fallback");
+    assert.equal(purchaseGroupErrorAction(501, null, true), "fallback");
+    assert.equal(purchaseGroupErrorAction(500, "Erro interno no servidor", false), "fallback");
+    assert.equal(purchaseGroupErrorAction(400, null, false), "fallback");
+  });
+
+  test("depois de o endereço novo responder bem, um 500 é erro verdadeiro (sem o pedido pesado)", () => {
+    assert.equal(purchaseGroupErrorAction(500, "Erro interno no servidor", true), "relay");
+    assert.equal(purchaseGroupErrorAction(400, null, true), "relay");
+    for (const status of [401, 403, 409, 429, 503]) {
+      assert.equal(purchaseGroupErrorAction(status, null, false), "relay", String(status));
+      assert.equal(purchaseGroupErrorAction(status, null, true), "relay", String(status));
+    }
+  });
+
+  test("a rota do grupo usa estas decisões e deixa de insistir num servidor antigo durante 10 minutos", () => {
     const route = read("app/api/orders/my-orders/[id]/route.ts");
     assert.match(route, /\/orders\/\$\{id\}\/purchase-group/);
-    assert.match(route, /new Set\(\[400, 404, 405, 500, 501\]\)/);
+    assert.match(route, /purchaseGroupErrorAction\(response\.status, messageOf\(text\), endpointKnownToWork\)/);
+    assert.match(route, /const MISSING_RETRY_MS = 10 \* 60_000;/);
+    assert.match(route, /if \(Date\.now\(\) < endpointMissingUntil\)/);
+    assert.match(route, /endpointKnownToWork = true;/);
     assert.match(route, /purchaseGroupFromList\(page\.content \|\| \[\], id\)/);
     assert.match(route, /if \(!\/\^\\d\+\$\/\.test\(id\)\)/);
   });

@@ -3,7 +3,7 @@ import { BACKEND_ACCESS_COOKIE, SESSION_COOKIE } from "@/lib/session";
 import { XSRF_COOKIE } from "@/lib/csrf";
 import { forwardNamedSetCookies } from "@/lib/proxy-cookies";
 import { getBackendUrl } from "@/lib/server/backend-url";
-import { purchaseGroupFromList } from "@/lib/order-purchase-group";
+import { purchaseGroupErrorAction, purchaseGroupFromList } from "@/lib/order-purchase-group";
 
 const BACKEND_URL = getBackendUrl();
 
@@ -11,14 +11,18 @@ type Context = { params: Promise<{ id: string }> };
 
 type BackendOrder = Record<string, unknown>;
 
-const FALLBACK_STATUSES = new Set([400, 404, 405, 500, 501]);
+// Estado desta instância do servidor do site. Quando o servidor (backend) ainda não tem o endereço novo,
+// deixa-se de o pedir durante 10 minutos (evita um pedido inútil e um erro no registo do servidor a cada vez).
+const MISSING_RETRY_MS = 10 * 60_000;
+let endpointKnownToWork = false;
+let endpointMissingUntil = 0;
 
 /**
  * Uma encomenda do cliente e as outras da mesma compra, completas, no mesmo formato de /api/orders/my-orders
  * (uma lista). As páginas de pagamento, cotação, recibo e extracto só precisam disto: antes pediam as 100
  * encomendas mais recentes e procuravam lá esta.
  *
- * Encomenda que não é do cliente (ou não existe) dá lista vazia, como antes ("não está na lista").
+ * Encomenda que não é do cliente (ou não existe, ou foi apagada) dá lista vazia, como antes ("não está na lista").
  */
 export async function GET(request: NextRequest, context: Context) {
   const { id } = await context.params;
@@ -30,29 +34,45 @@ export async function GET(request: NextRequest, context: Context) {
   }
 
   try {
+    if (Date.now() < endpointMissingUntil) {
+      return await fromFullList(id, headers);
+    }
+
     const response = await fetch(`${BACKEND_URL}/orders/${id}/purchase-group`, { headers, cache: "no-store" });
 
     if (response.ok) {
+      endpointKnownToWork = true;
       const orders = (await response.json()) as BackendOrder[];
       const nextResponse = NextResponse.json(Array.isArray(orders) ? orders : []);
       forwardNamedSetCookies(nextResponse, response.headers, [XSRF_COOKIE]);
       return nextResponse;
     }
 
-    // 404: encomenda de outro cliente / inexistente. 400/405/500/501: servidor ainda sem este endereço (um
-    // servidor antigo responde 500 a endereços que não conhece) ou falha só deste endereço. Em todos estes casos
-    // fazemos o que se fazia antes (procurar na lista completa): o resultado é exactamente o de sempre.
-    // Sessão (401/403) e base de dados indisponível (503) seguem tal como vieram.
-    if (FALLBACK_STATUSES.has(response.status)) {
+    const text = await response.text();
+    const action = purchaseGroupErrorAction(response.status, messageOf(text), endpointKnownToWork);
+    if (action === "empty") {
+      return NextResponse.json([]);
+    }
+    if (action === "fallback") {
+      // Servidor ainda sem este endereço: fazemos o que se fazia antes (procurar na lista completa).
+      endpointMissingUntil = Date.now() + MISSING_RETRY_MS;
       return await fromFullList(id, headers);
     }
-
-    return relay(response);
+    return relayText(response, text);
   } catch {
     return NextResponse.json(
       { message: "Não conseguimos carregar os teus pedidos. Tenta atualizar a página." },
       { status: 502 }
     );
+  }
+}
+
+function messageOf(text: string) {
+  try {
+    const payload = JSON.parse(text) as { message?: unknown };
+    return typeof payload?.message === "string" ? payload.message : null;
+  } catch {
+    return null;
   }
 }
 
@@ -62,7 +82,7 @@ async function fromFullList(id: string, headers: Record<string, string> | undefi
   backendUrl.searchParams.set("size", "100");
   const response = await fetch(backendUrl, { headers, cache: "no-store" });
   if (!response.ok) {
-    return relay(response);
+    return relayText(response, await response.text());
   }
 
   const page = (await response.json()) as { content?: BackendOrder[] };
@@ -71,8 +91,7 @@ async function fromFullList(id: string, headers: Record<string, string> | undefi
   return nextResponse;
 }
 
-async function relay(response: Response) {
-  const text = await response.text();
+function relayText(response: Response, text: string) {
   return new NextResponse(text, {
     status: response.status,
     headers: { "Content-Type": response.headers.get("Content-Type") || "application/json" },
