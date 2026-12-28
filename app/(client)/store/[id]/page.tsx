@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import Image, { type ImageLoaderProps } from "next/image";
+import { ProductPhoto } from "@/components/products/product-photo";
 import { memo, type PointerEvent as ReactPointerEvent, useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { apiFetch } from "@/lib/api-client";
@@ -754,6 +755,7 @@ export default function ProductDetailPage({ source = "store" }: { source?: "stor
             }}
             onPointerCancel={() => { imageSwipeRef.current = null; }}
             onClick={(e) => e.stopPropagation()}
+            onError={() => setLightbox(false)}
           />
           {images.length > 1 && <p className="absolute bottom-6 text-sm font-medium text-white/70">{activeImageIndex + 1} / {images.length}</p>}
         </div>
@@ -827,9 +829,7 @@ export default function ProductDetailPage({ source = "store" }: { source?: "stor
               {/* Phone: shorter image (max 28vh) so the name and price stay on the first screen. */}
               <div data-product-main-image className="relative flex aspect-[4/3] max-h-[28vh] w-full items-center justify-center bg-[#FAFAFA] p-6 sm:max-h-[55vh] lg:aspect-square lg:max-h-none">
                 {activeImage
-                  ? <Image
-                      loader={passthroughImageLoader}
-                      unoptimized
+                  ? <ProductPhoto
                       src={activeImage}
                       alt={product.name}
                       fill
@@ -1410,9 +1410,7 @@ export default function ProductDetailPage({ source = "store" }: { source?: "stor
                       {itemDiscount > 0 && <span className="absolute left-2 top-2 z-10 rounded-full px-2 py-0.5 text-[10px] font-black text-white" style={{ background: RED }}>-{itemDiscount}%</span>}
                       <div className="relative flex h-36 items-center justify-center p-3">
                         {img
-                          ? <Image
-                              loader={passthroughImageLoader}
-                              unoptimized
+                          ? <ProductPhoto
                               src={img}
                               alt={item.name}
                               fill

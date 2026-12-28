@@ -1,8 +1,8 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { ProductPhoto } from "@/components/products/product-photo";
 import { formatMoney } from "@/lib/format";
 import { SHOPPING_PATH_BADGE_COLORS } from "@/lib/shopping-paths";
 
@@ -73,11 +73,10 @@ function CardGallery({ href, name, images, badges }: { href: string; name: strin
               draggable={false}
               className="relative block h-full w-full shrink-0 snap-center snap-always"
             >
-              <Image
+              <ProductPhoto
                 src={src}
                 alt={i === 0 ? name : `${name} — foto ${i + 1}`}
                 fill
-                unoptimized
                 draggable={false}
                 loading={i === 0 ? undefined : "lazy"}
                 sizes={IMAGE_SIZES}

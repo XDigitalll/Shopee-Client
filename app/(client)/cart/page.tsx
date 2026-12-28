@@ -1,11 +1,11 @@
 "use client";
 
-import Image, { type ImageLoaderProps } from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { ClientActionFeedback, ClientConfirmDialog, ClientFeedbackDock, ClientSectionSkeleton } from "@/components/client-feedback-state";
+import { ProductPhoto } from "@/components/products/product-photo";
 import { formatMoney } from "@/lib/format";
 import type { Cart, CartItem } from "@/lib/types";
 import { useAuth } from "@/components/auth-provider";
@@ -16,7 +16,6 @@ const RED = "#E8431A";
 const RED_PALE = "#FCEBEB";
 const CHECKOUT_SELECTION_KEY = "shopeex-checkout-selection";
 
-const passthroughImageLoader = ({ src }: ImageLoaderProps) => src;
 
 
 function MinusIcon() {
@@ -248,17 +247,14 @@ export default function CartPage() {
                       <div className="flex items-start gap-4">
                         <input type="checkbox" checked={isSelected} onChange={() => setSelectedIds((current) => current.includes(item.itemId) ? current.filter((id) => id !== item.itemId) : [...current, item.itemId])} style={{ accentColor: RED, marginTop: 12 }} />
                         <div className="relative h-24 w-24 overflow-hidden rounded-2xl" style={{ background: "#FFF4EF" }}>
-                          {item.imageUrl ? (
-                            <Image
-                              loader={passthroughImageLoader}
-                              unoptimized
-                              src={item.imageUrl}
-                              alt={item.productName}
-                              fill
-                              sizes="96px"
-                              className="object-cover"
-                            />
-                          ) : <div className="flex h-full w-full items-center justify-center text-sm font-black" style={{ color: RED, fontFamily: "'Sora', sans-serif" }}>{item.productName.slice(0, 2).toUpperCase()}</div>}
+                          <ProductPhoto
+                            src={item.imageUrl}
+                            alt={item.productName}
+                            fill
+                            sizes="96px"
+                            className="object-cover"
+                            fallback={<span className="text-sm font-black" style={{ color: RED, fontFamily: "'Sora', sans-serif" }}>{item.productName.slice(0, 2).toUpperCase()}</span>}
+                          />
                         </div>
                       </div>
 

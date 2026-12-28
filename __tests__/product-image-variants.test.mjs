@@ -48,7 +48,18 @@ describe("Fase B — variantes das fotografias no site", () => {
 
   test("o cartão da promoção não usa o optimizador do Next sem remotePatterns", () => {
     const page = read("app/(client)/catalogo/promocoes/[slug]/page.tsx");
-    assert.match(page, /<Image unoptimized src=\{option\.imageUrl \|\| cardImageUrl\(product\.images\[0\]\)/);
+    assert.match(page, /<ProductPhoto src=\{option\.imageUrl \|\| cardImageUrl\(product\.images\[0\]\)\}/);
+    assert.match(read("components/products/product-photo.tsx"), /<Image \{\.\.\.props\} loader=\{passthroughImageLoader\} unoptimized/);
     assert.doesNotMatch(page, /product\.images\[0\]\?\.originalUrl/);
+  });
+
+  test("se a fotografia falhar aparece a imagem alternativa em todos os ecrãs de produto", () => {
+    const photo = read("components/products/product-photo.tsx");
+    assert.match(photo, /if \(!src \|\| failedSrc === src\)/);
+    assert.match(photo, /setFailedSrc\(src\)/);
+    for (const path of ["components/products/shared-product-card.tsx", "app/(client)/store/[id]/page.tsx", "app/(client)/cart/page.tsx", "app/(client)/catalogo/promocoes/[slug]/page.tsx"]) {
+      assert.match(read(path), /<ProductPhoto\s/, path);
+      assert.doesNotMatch(read(path), /placeholder\.png/, path);
+    }
   });
 });
