@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import { LegalPage } from "@/components/legal-page";
+import { COMPANY, LEGAL_VERSION_DATE } from "@/lib/company-info";
 
 export const metadata: Metadata = {
   title: "Reembolsos e Cancelamentos",
-  description: "Regras simples de cancelamento e reembolso para pedidos ShopeeMz.",
+  description: "Quando podes cancelar, desistir ou devolver um produto na ShopeeMz, e como recebes o reembolso.",
 };
 
 export default function RefundsPage() {
@@ -11,41 +12,54 @@ export default function RefundsPage() {
     <LegalPage
       eyebrow="Reembolsos"
       title="Política de Reembolso e Cancelamento"
-      description="Queremos que saibas em que momentos podes cancelar, quando o reembolso e possível e o que acontece quando o produto já foi comprado ao fornecedor."
-      updatedAt="23 de maio de 2026"
+      description="Quando podes cancelar, desistir da compra ou devolver um produto, quanto recebes de volta e em que prazo. Esta política completa os Termos de Uso."
+      updatedAt={LEGAL_VERSION_DATE}
       sections={[
         {
-          title: "Antes da cotação",
-          body: "Podes cancelar um pedido antes de receber ou aceitar a cotação. Se ainda não houve pagamento, não existe valor a reembolsar.",
-        },
-        {
-          title: "Depois da cotação e antes do pagamento",
-          body: "Se não concordares com a cotação, podes simplesmente não avançar. O pedido pode ser arquivado sem custo.",
-        },
-        {
-          title: "Depois do pagamento",
+          title: "1. Cancelar antes de receber",
           items: [
-            "Se ainda não compramos o produto ao fornecedor, podemos cancelar e reembolsar o valor pago, descontando custos bancarios ou operacionais quando existirem.",
-            "Se o produto já foi comprado, o cancelamento depende das regras da loja fornecedora e do estado do envio.",
-            "Se houver diferenca de cambio, taxa ou custo logistico já confirmado, o reembolso pode ser parcial.",
+            "Antes de pagares: cancelas sem custo. Uma cotação não aceite não te obriga a nada.",
+            "Depois de pagares e antes da compra ao fornecedor: devolvemos tudo o que pagaste.",
+            "Depois da compra ao fornecedor: pedimos o cancelamento à loja. Se já não for possível, podes desistir quando receberes o produto (secção 2).",
           ],
         },
         {
-          title: "Produto já comprado ao fornecedor",
-          body: "Quando a compra internacional já foi feita, a ShopeeMz fica sujeita as políticas do fornecedor, transportadora e plataforma de origem. Se o fornecedor aceitar devolução ou cancelamento, ajudamos a conduzir o processo.",
+          title: "2. Desistir depois de receber",
+          body: "Tens 7 dias úteis, a contar da recepção, para desistir da compra sem dar motivo. Devolves o produto completo e sem uso além do necessário para o experimentar. Só pagas o custo directo de o devolver à nossa sede.",
+          highlight:
+            "Ficam de fora os produtos personalizados ou feitos por medida, os que pela sua natureza não podem ser devolvidos ou se estragam depressa, e os serviços já iniciados com o teu consentimento. Se houver defeito, aplica-se sempre a secção 3.",
         },
         {
-          title: "Casos elegiveis para reembolso",
+          title: "3. Produto com defeito, errado ou diferente",
           items: [
-            "Produto indisponível depois do pagamento e antes da compra.",
-            "Pagamento confirmado em duplicado.",
-            "Pedido cancelado pela ShopeeMz por impossibilidade operacional antes da compra.",
-            "Falha de entrega causada por erro comprovado da nossa operação, quando não for possível nova entrega.",
+            "Avisa-nos até 30 dias depois de descobrires o problema, dentro do prazo de garantia.",
+            "Podes pedir reparação, substituição, redução do preço ou devolução do dinheiro.",
+            "O transporte de devolução é por nossa conta.",
           ],
         },
         {
-          title: "Falha na entrega",
-          body: "Se a entrega falhar por endereço errado, telefone indisponível ou ausência do cliente, podem existir custos adicionais para nova tentativa. Se a falha for nossa, avaliamos nova entrega ou reembolso conforme o caso.",
+          title: "4. Outros casos em que devolvemos o dinheiro",
+          items: [
+            "Produto indisponível depois do pagamento.",
+            "Pagamento em duplicado ou cobrado por engano.",
+            "Produto retirado por mudança de preço do fornecedor, ou descida de preço antes da compra.",
+            "Encomenda não entregue dentro do prazo, nos termos da secção 12 dos Termos de Uso.",
+            "Diferença a teu favor na pesagem.",
+            "Pedido cancelado pela ShopeeMz sem culpa tua.",
+          ],
+        },
+        {
+          title: "5. Como e quando recebes",
+          items: [
+            "Pedimos-te que confirmes o número ou a conta onde queres receber.",
+            "Os reembolsos aprovados são normalmente pagos em 5 a 10 dias úteis.",
+            "Nos casos de desistência, falta de entrega ou produto indisponível, o prazo máximo é de 30 dias, como prevê a Lei n.º 3/2017.",
+            "As taxas da transferência do reembolso são por nossa conta. Podes acompanhar o estado no extrato da encomenda.",
+          ],
+        },
+        {
+          title: "6. Como pedir",
+          body: `Escreve para ${COMPANY.email} ou para o WhatsApp ${COMPANY.whatsapp}, com o código do pedido, o que aconteceu e, se houver defeito, fotografias. Se recusarmos o pedido, explicamos porquê e podes reclamar nos termos da secção 22 dos Termos de Uso.`,
         },
       ]}
       cta={{ label: "Ver política de entrega", href: "/delivery-policy" }}

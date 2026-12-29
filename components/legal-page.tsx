@@ -7,6 +7,8 @@ type LegalSection = {
   body?: string;
   bodyLines?: string[];
   items?: string[];
+  /** Regra que limita um direito ou exige atenção: a lei do consumidor obriga a destacá-la. */
+  highlight?: string;
 };
 
 type LegalPageProps = {
@@ -26,6 +28,11 @@ const TEXT = "#1A1410";
 const MUTED = "#6B7280";
 const BORDER = "#F2D4CC";
 const SOFT = "#FFF8F5";
+
+/** "12. Os teus direitos" → "s12": o endereço da secção não muda se o título for reescrito. */
+function sectionId(title: string) {
+  return `s${title.match(/^\d+/)?.[0] ?? title.length}`;
+}
 
 export function LegalPage({ eyebrow, title, description, updatedAt, sections, cta }: LegalPageProps) {
   return (
@@ -60,16 +67,29 @@ export function LegalPage({ eyebrow, title, description, updatedAt, sections, ct
               </div>
               {updatedAt ? (
                 <div className="rounded-2xl border px-4 py-3 text-xs font-bold leading-5" style={{ borderColor: BORDER, background: SOFT, color: MUTED }}>
-                  Ultima actualizacao<br />
+                  Última actualização<br />
                   <span style={{ color: TEXT }}>{updatedAt}</span>
                 </div>
               ) : null}
             </div>
           </section>
 
+          {sections.length > 6 ? (
+            <nav aria-label="Índice" className="mt-5 rounded-[24px] border bg-white p-5 shadow-sm sm:p-6" style={{ borderColor: BORDER }}>
+              <p className="text-sm font-black" style={{ color: TEXT }}>Índice</p>
+              <ul className="mt-3 grid gap-x-6 gap-y-1.5 text-sm sm:grid-cols-2">
+                {sections.map((section) => (
+                  <li key={section.title}>
+                    <a href={`#${sectionId(section.title)}`} className="font-semibold hover:underline" style={{ color: RED }}>{section.title}</a>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          ) : null}
+
           <div className="mt-5 grid gap-4">
             {sections.map((section) => (
-              <section key={section.title} className="rounded-[24px] border bg-white p-5 shadow-sm sm:p-6" style={{ borderColor: BORDER }}>
+              <section key={section.title} id={sectionId(section.title)} className="scroll-mt-6 rounded-[24px] border bg-white p-5 shadow-sm sm:p-6" style={{ borderColor: BORDER }}>
                 <h2 className="text-lg font-black sm:text-xl" style={{ color: TEXT }}>
                   {section.title}
                 </h2>
@@ -77,13 +97,6 @@ export function LegalPage({ eyebrow, title, description, updatedAt, sections, ct
                   <p className="mt-3 text-sm leading-7" style={{ color: MUTED }}>
                     {section.body}
                   </p>
-                ) : null}
-                {section.bodyLines && section.bodyLines.length > 0 ? (
-                  <div className="mt-3 space-y-3">
-                    {section.bodyLines.map((line, i) => (
-                      <p key={i} className="text-sm leading-7" style={{ color: MUTED }}>{line}</p>
-                    ))}
-                  </div>
                 ) : null}
                 {section.items ? (
                   <ul className="mt-4 grid gap-2 text-sm leading-6" style={{ color: MUTED }}>
@@ -94,6 +107,18 @@ export function LegalPage({ eyebrow, title, description, updatedAt, sections, ct
                       </li>
                     ))}
                   </ul>
+                ) : null}
+                {section.bodyLines && section.bodyLines.length > 0 ? (
+                  <div className="mt-3 space-y-3">
+                    {section.bodyLines.map((line, i) => (
+                      <p key={i} className="text-sm leading-7" style={{ color: MUTED }}>{line}</p>
+                    ))}
+                  </div>
+                ) : null}
+                {section.highlight ? (
+                  <p className="mt-4 rounded-2xl border px-4 py-3 text-sm font-bold leading-6" style={{ borderColor: "#F8C7B8", background: "#FFF0EC", color: TEXT }}>
+                    {section.highlight}
+                  </p>
                 ) : null}
               </section>
             ))}

@@ -1192,8 +1192,8 @@ export default function ProductDetailPage({ source = "store" }: { source?: "stor
                   ? { icon: "🚚", title: "Entrega em casa", sub: "Após chegada a Moçambique" }
                   : { icon: "🚚", title: "Entrega rápida", sub: "Maputo e arredores" },
                 { icon: "🔒", title: "Pagamento seguro", sub: "M-Pesa · e-Mola" },
-                // Return policy (store and made-to-order): only when the product arrives defective.
-                { icon: "↩️", title: "Devolução", sub: "Só se chegar com defeito" },
+                // Lei 22/2009, art. 21 e Lei 3/2017, art. 46: desistência até 7 dias úteis; defeitos em /refunds.
+                { icon: "↩️", title: "Devolução", sub: "Até 7 dias úteis" },
               ].map((badge) => (
                 <div key={badge.title} className="flex flex-col items-center gap-1 text-center">
                   <span className="text-xl">{badge.icon}</span>
