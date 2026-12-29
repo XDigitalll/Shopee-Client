@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import { LegalPage } from "@/components/legal-page";
+import { COMPANY, LEGAL_VERSION_DATE, companyIdentification } from "@/lib/company-info";
+
+const description =
+  "Condições para comprar na ShopeeMz: produtos de pronta entrega, por encomenda e por link, preços, peso, pagamentos, entrega, desistência, garantia e reclamações.";
 
 export const metadata: Metadata = {
   title: "Termos de Uso",
-  description: "Condições gerais para usar os serviços de compra assistida internacional da ShopeeMz em Moçambique. Direitos e responsabilidades do cliente e da plataforma.",
-  openGraph: {
-    title: "Termos de Uso",
-    description: "Tudo o que precisas de saber antes de usar os serviços de compra assistida internacional da ShopeeMz em Moçambique.",
-  },
+  description,
+  openGraph: { title: "Termos de Uso", description },
 };
 
 export default function TermsPage() {
@@ -15,178 +16,202 @@ export default function TermsPage() {
     <LegalPage
       eyebrow="Termos"
       title="Termos de Uso"
-      description="Estes termos regulam a relação entre ti e a ShopeeMz no âmbito dos serviços de compra assistida internacional. Ao usar a plataforma, confirmas que leste, compreendeste e aceitaste todas as condições aqui descritas."
-      updatedAt="23 de maio de 2026"
+      description="Estes termos são o contrato entre ti e a ShopeeMz quando usas o site ou fazes um pedido. Lê-os antes de encomendar. Podes guardá-los ou imprimi-los a partir do navegador."
+      updatedAt={LEGAL_VERSION_DATE}
       sections={[
         {
-          title: "1. Quem somos e o que fazemos",
-          bodyLines: [
-            "A ShopeeMz é uma plataforma moçambicana de compra assistida internacional. Actuamos como intermediários: recebemos os teus pedidos, pesquisamos produtos, preparamos cotações, processamos pagamentos e coordenamos a importação e entrega em Moçambique.",
-            "Não somos uma loja. Não mantemos stock próprio dos produtos que compramos em teu nome. Somos um serviço de intermediação — o fornecedor final é sempre a loja ou marketplace internacional de onde o produto é adquirido.",
-          ],
+          title: "1. Quem somos",
+          items: companyIdentification(),
         },
         {
-          title: "2. Registo e conta",
+          title: "2. O que é regulado por estes termos",
+          body: "Estes termos aplicam-se a três formas de compra:",
           items: [
-            "Podes criar um pedido sem conta prévia. Nesse caso, podemos criar uma conta temporária associada ao teu telefone para acompanhamento.",
-            "Para aceder ao histórico completo, submeter pagamentos e gerir pedidos activos, é necessário activar a conta definindo uma senha.",
-            "Ao registares-te com Google, autorizas a ShopeeMz a receber o teu email, nome e foto de perfil do Google.",
-            "És responsável por manter as tuas credenciais em segurança. Não partilhes a tua senha com terceiros.",
-            "Só é permitida uma conta por utilizador. Contas múltiplas criadas para contornar restrições podem ser suspensas.",
+            "Pronta entrega: produtos que já estão em Moçambique e são vendidos pela ShopeeMz.",
+            "Por encomenda: produtos do nosso catálogo que mandamos vir do estrangeiro depois da tua compra.",
+            "Compra por link: compramos por ti, numa loja estrangeira, o produto que nos indicas, depois de aceitares uma cotação.",
+          ],
+          bodyLines: [
+            "Fazem parte do contrato a cotação ou a página do produto que aceitaste, a Política de Reembolso e Cancelamento e a Política de Entrega. Se houver contradição, vale o que for mais favorável ao consumidor.",
+            "As marcas SHEIN, TEMU, Amazon, AliExpress e outras pertencem aos seus titulares. A ShopeeMz é um serviço independente e, salvo indicação expressa, não representa essas lojas.",
           ],
         },
         {
-          title: "3. O processo de pedido",
+          title: "3. Quem pode comprar e a tua conta",
           items: [
-            "Submetes um pedido com link, foto, captura de ecrã ou descrição detalhada do produto pretendido.",
-            "A ShopeeMz analisa o pedido, verifica disponibilidade, calcula custos e emite uma cotação.",
-            "Após aceitares a cotação e confirmares o pagamento, avançamos para a compra ao fornecedor.",
-            "A confirmação de pagamento é sempre verificada manualmente ou por sistema antes de prosseguir com a encomenda.",
+            "Deves ter 18 anos ou mais. Um menor só pode comprar através dos pais ou do representante legal.",
+            "Os dados que nos dás devem ser verdadeiros e estar actualizados, sobretudo o telefone e a morada.",
+            "Se pedires sem conta, podemos criar uma ligada ao teu telefone, com senha temporária, para acompanhares o pedido.",
+            "Guarda a tua palavra-passe e os códigos de verificação. Se suspeitares de uso indevido, avisa-nos logo.",
+            "Podes encerrar a conta quando quiseres, contactando o apoio. Os pedidos em curso são concluídos ou cancelados conforme estes termos.",
           ],
         },
         {
-          title: "4. Cotação — o que é e o que não é",
-          bodyLines: [
-            "A cotação é uma estimativa de custo com base na informação disponível no momento da sua emissão. Inclui o preço do produto, taxas de serviço, custos de importação estimados e prazo de entrega indicativo.",
-            "A cotação não constitui uma compra concluída nem uma reserva de stock. Preços de fornecedor, câmbio (USD/MZN), taxas alfandegárias e disponibilidade de stock podem mudar entre a emissão da cotação e a confirmação de pagamento.",
-            "Quando uma cotação expira ou os valores mudam de forma significativa, emitimos uma nova cotação antes de prosseguir. Sempre notificaremos antes de cobrar um valor diferente do cotado.",
-          ],
-        },
-        {
-          title: "5. Pagamentos",
+          title: "4. Como se forma o contrato",
           items: [
-            "Aceitamos M-Pesa, e-Mola, transferência bancária e outros meios indicados na plataforma no momento do pedido.",
-            "Após submissão do comprovativo, o pagamento é verificado manualmente pela equipa da ShopeeMz.",
-            "Não processamos pedidos sem confirmação de pagamento válido. A ShopeeMz não assume responsabilidade por valores enviados para contas ou números não indicados oficialmente pela plataforma.",
-            "Em caso de falha de pagamento por parte do fornecedor ou cancelamento após pagamento confirmado, a ShopeeMz devolve o valor pago conforme a política de reembolsos.",
+            "Pronta entrega e por encomenda: escolhes o produto, revês o carrinho, corriges o que for preciso e confirmas a compra. O contrato forma-se quando confirmamos o pedido.",
+            "Compra por link: enviar um pedido é grátis e não te obriga a comprar. Analisamos o produto e enviamos uma cotação. O contrato forma-se quando a aceitas.",
+            "Recebes um código de pedido e podes consultar o pedido, os preços e os pagamentos na tua conta.",
+            "Se detectares um erro num pedido enviado, avisa-nos o mais depressa possível, de preferência em 24 horas.",
           ],
-        },
-        {
-          title: "6. Variação de preço e câmbio",
           bodyLines: [
-            "Os produtos são adquiridos em moedas estrangeiras (USD, CNY, EUR, entre outras). O valor em meticais calculado na cotação é baseado no câmbio vigente na data de emissão.",
-            "Se ocorrer variação cambial significativa (superior a 3%) entre a cotação e o momento da compra, a ShopeeMz notificar-te-á e poderá emitir nova cotação. Tens o direito de cancelar sem penalização neste caso.",
+            "Podemos recusar um pedido por motivo justificado, como produto proibido, indisponível, dados falsos ou suspeita fundada de fraude. Dizemos-te o motivo, salvo se a lei o impedir, e devolvemos o que tiveres pago.",
           ],
         },
         {
-          title: "7. Responsabilidades do cliente",
+          title: "5. Preços e cotações",
           items: [
-            "Fornecer links correctos e confirmar tamanho, cor, modelo, quantidade e todas as variantes antes da compra.",
-            "Garantir que o produto solicitado é legal em Moçambique, não viola direitos de propriedade intelectual e não está sujeito a restrições de importação.",
-            "Manter telefone, email e morada actualizados para receber cotações, OTPs, confirmações de entrega e comunicações de suporte.",
-            "Responder a pedidos de informação adicional (como declarações alfandegárias ou documentos de identificação) dentro dos prazos indicados.",
-            "Não usar a plataforma para fins ilícitos, incluindo lavagem de dinheiro, contrafacção ou importação de produtos proibidos.",
+            "Os preços são apresentados em meticais. A cotação discrimina o produto, o transporte, os impostos e taxas aplicáveis e o prazo previsto.",
+            "A cotação é válida até à data nela indicada. Se não tiver data, vale 10 dias a contar da recepção.",
+            "Se um preço publicado tiver um erro evidente, avisamos-te antes de avançar e podes aceitar o preço correcto ou cancelar sem custo.",
+            "Não cobramos nada que não tenha sido informado e aceite por ti.",
           ],
         },
         {
-          title: "8. Produtos proibidos e restritos",
+          title: "6. Se o preço do fornecedor mudar depois de pagares",
           items: [
-            "São proibidos: armas, munições, substâncias controladas, produtos falsificados, pornografia, produtos com origem sancionada e qualquer produto cuja importação seja proibida por lei moçambicana.",
-            "São condicionados e requerem declaração prévia: medicamentos, suplementos, produtos electrónicos com potência acima dos limites legais e produtos alimentares perecíveis.",
-            "A ShopeeMz reserva-se o direito de recusar qualquer pedido sem necessidade de justificação detalhada quando houver suspeita de ilegalidade ou risco para a operação.",
+            "Subida até 3% no preço do produto: a ShopeeMz paga a diferença.",
+            "Subida acima de 3%: escolhes entre pagar a diferença desse produto ou retirá-lo. Tens 72 horas para decidir.",
+            "Se aceitares pagar a diferença, tens 48 horas para o fazer.",
+            "Descida de preço antes da compra: devolvemos-te a diferença.",
+            "Depois de comprarmos ao fornecedor, o preço do produto fica fechado.",
           ],
+          highlight:
+            "Se não responderes ou não pagares a diferença dentro destes prazos, esse produto é retirado da encomenda e o valor pago por ele é devolvido. Enviamos avisos antes.",
         },
         {
-          title: "9. Importação e alfândega",
-          bodyLines: [
-            "A ShopeeMz actua como importador por conta do cliente. Os produtos são sujeitos às leis alfandegárias moçambicanas, incluindo o Código Aduaneiro (Decreto n.º 46/2002 e legislação subsequente). Taxas alfandegárias, IVA na importação e outros direitos aduaneiros são estimados na cotação mas podem variar conforme a classificação definitiva da mercadoria pelas autoridades.",
-            "Em caso de retenção alfandegária por documentação incompleta ou classificação contestada, a ShopeeMz envidará esforços para resolver a situação, mas não pode garantir a libertação da mercadoria nem se responsabiliza por taxas adicionais impostas pelas autoridades alfandegárias.",
-            "Produtos retidos definitivamente pela alfândega por serem proibidos ou por incumprimento do cliente em fornecer documentação exigida não darão direito a reembolso do valor do produto.",
-          ],
-        },
-        {
-          title: "10. Prazos de entrega",
-          bodyLines: [
-            "Os prazos indicados nas cotações são estimativas baseadas nos prazos habituais do fornecedor, transportadora internacional, processo alfandegário e logística local. Não constituem garantias.",
-            "A ShopeeMz informa actualizações relevantes (chegada ao país, retenção alfandegária, saída para entrega) através das notificações da plataforma e/ou WhatsApp.",
-            "Atrasos causados por eventos fora do controlo da ShopeeMz (ver cláusula de força maior) não conferem direito a compensação, mas a ShopeeMz compromete-se a manter o cliente informado e a explorar alternativas.",
-          ],
-        },
-        {
-          title: "11. Entrega local",
+          title: "7. Peso da encomenda",
           items: [
-            "A entrega é feita pelo estafeta designado pela ShopeeMz na morada confirmada pelo cliente.",
-            "O cliente deve confirmar a morada de entrega quando o pedido atingir o estado 'Chegou' ou 'Pronto para entrega'.",
-            "Em caso de ausência na morada no momento da entrega, o estafeta tentará contactar o cliente. Se não for possível concluir a entrega, o pedido volta para a sede da ShopeeMz e é agendada nova tentativa.",
-            "Após duas tentativas falhadas por motivo imputável ao cliente (ausência, morada incorrecta, recusa de recepção), a ShopeeMz pode cobrar taxa adicional de reentrega.",
+            "Nalguns produtos o custo do peso já está incluído no preço. Noutros, é calculado quando a encomenda chega a Moçambique. A página do produto ou a cotação diz qual é o teu caso.",
+            "Quando o peso é pago à chegada, pesamos os pacotes e mostramos-te o peso, o preço por quilo e o total antes de pagares.",
+            "Podes pedir a revisão da pesagem se achares que há erro. Uma diferença a teu favor é devolvida.",
           ],
+          highlight: "Quando o peso é pago à chegada, a encomenda só é entregue ou levantada depois de esse valor estar pago.",
         },
         {
-          title: "12. Cancelamentos",
-          bodyLines: [
-            "Podes cancelar um pedido sem custo antes de confirmarmos o pagamento. Após confirmação de pagamento, o cancelamento está sujeito ao estado do pedido.",
-            "A ShopeeMz pode cancelar pedidos com dados falsos, produtos proibidos, comportamento abusivo, pagamento não confirmado dentro do prazo ou tentativa de fraude.",
-          ],
+          title: "8. Pagamentos",
           items: [
-            "Cancelamento antes de pagamento confirmado: sem custo.",
-            "Cancelamento após pagamento mas antes da compra ao fornecedor: reembolso total, deduzida taxa de processamento de 2,5% (mínimo 50 MZN).",
-            "Cancelamento após compra ao fornecedor mas antes do envio: reembolso sujeito à política de devolução do fornecedor, deduzidas as taxas de serviço da ShopeeMz.",
-            "Cancelamento após envio internacional: não é possível cancelar. Aplicam-se as regras de devolução internacional.",
+            "Aceitamos os meios mostrados no momento do pagamento, como M-Pesa, e-Mola e transferência bancária.",
+            "Paga apenas para os números e contas indicados no site. Confirma sempre o nome do destinatário.",
+            "Quando o pagamento é manual, envias o comprovativo e a nossa equipa valida-o antes de avançar com o pedido.",
+            "Se o valor saiu da tua conta e o pagamento não aparece, não pagues outra vez: contacta-nos com o comprovativo.",
+            "Um valor cobrado por engano ou em duplicado é devolvido por inteiro.",
           ],
         },
         {
-          title: "13. Reembolsos",
-          bodyLines: [
-            "Reembolsos aprovados são processados no prazo de 5 a 10 dias úteis após confirmação. O valor é devolvido pelo mesmo meio de pagamento usado na transacção original, salvo impossibilidade técnica.",
-            "Não são reembolsáveis: taxas alfandegárias pagas, custos de envio internacional já incorridos, e valores de produtos retidos por alfândega devido a informação incorrecta fornecida pelo cliente.",
-          ],
-        },
-        {
-          title: "14. Produtos com defeito ou divergência",
+          title: "9. O que te cabe a ti",
           items: [
-            "Se o produto recebido for diferente do descrito pelo fornecedor, deves reportar à ShopeeMz no prazo de 48 horas após a recepção, com fotos detalhadas do produto e da embalagem.",
-            "A ShopeeMz analisará o caso e, conforme aplicável, abrirá disputa com o fornecedor, procederá à reentrega de produto correcto ou emitirá reembolso parcial ou total.",
-            "Diferenças menores de cor devidas a calibrações de ecrã não constituem defeito ou divergência. Tamanhos devem ser sempre verificados na tabela do fornecedor antes do pedido.",
+            "Confirmar o link, a cor, o tamanho, o modelo e a quantidade antes de aceitares a cotação.",
+            "Indicar uma morada completa e um telefone onde possas ser contactado.",
+            "Dar as informações ou documentos que a alfândega pedir, dentro do prazo indicado.",
+            "Usar o site de boa-fé: sem comprovativos falsos, dados de outra pessoa sem autorização, ataques ao sistema ou compras para fins ilícitos.",
           ],
         },
         {
-          title: "15. Limite de responsabilidade",
-          bodyLines: [
-            "A ShopeeMz responde pelos seus actos enquanto intermediária: negligência no processo de cotação, falha em notificar alterações materiais de preço, ou erro nos dados de entrega imputável à plataforma.",
-            "A ShopeeMz não é responsável por: variações de preço ou câmbio após cotação aceite, atrasos de fornecedores ou transportadoras internacionais, retenções ou taxas alfandegárias, indisponibilidade de stock após compra, danos de produto causados no transporte internacional, ou informação incorrecta fornecida pelo cliente.",
-            "Em qualquer caso, a responsabilidade máxima da ShopeeMz perante um cliente por pedido não excederá o valor total pago por esse pedido.",
-          ],
-        },
-        {
-          title: "16. Força maior",
-          body: "A ShopeeMz não será responsabilizada por atrasos ou incumprimento causados por eventos fora do seu controlo razoável, incluindo: pandemias, catástrofes naturais, greves, suspensão de voos, bloqueios alfandegários por política governamental, guerras, sanções internacionais ou falha de infraestrutura crítica de telecomunicações ou energia. Em caso de força maior, a ShopeeMz notificará os clientes afectados o mais rapidamente possível e explorará alternativas dentro do possível.",
-        },
-        {
-          title: "17. Prevenção de fraude",
-          bodyLines: [
-            "A ShopeeMz monitoriza activamente tentativas de fraude, incluindo comprovativos de pagamento falsificados, uso de múltiplas contas para contornar limites, e pedidos com dados de entrega inconsistentes.",
-            "Contas com comportamento fraudulento são suspensas permanentemente e os casos podem ser reportados às autoridades competentes. Valores obtidos por fraude serão reclamados por vias legais.",
-          ],
-        },
-        {
-          title: "18. Propriedade intelectual",
-          body: "Todo o conteúdo da plataforma ShopeeMz — incluindo marca, logótipo, design, textos, imagens e código — é propriedade da ShopeeMz ou de seus licenciantes. Não podes reproduzir, distribuir ou criar obras derivadas sem autorização escrita prévia.",
-        },
-        {
-          title: "19. Modificações ao serviço e aos termos",
-          bodyLines: [
-            "A ShopeeMz pode modificar funcionalidades, preços de serviço, prazos operacionais ou processos com notificação prévia de 15 dias para alterações materiais.",
-            "A continuação do uso da plataforma após o período de notificação constitui aceitação das alterações. Para alterações de preço de serviço que afectem pedidos em curso, a ShopeeMz aplicará o preço anterior até à conclusão desses pedidos.",
-          ],
-        },
-        {
-          title: "20. Suspensão e encerramento de conta",
+          title: "10. Produtos que não compramos",
           items: [
-            "A ShopeeMz pode suspender ou encerrar contas por: violação destes termos, comportamento abusivo para com a equipa, fornecimento de informação falsa, tentativa de fraude ou inactividade prolongada.",
-            "Podes encerrar a tua conta a qualquer momento contactando o suporte. Pedidos em curso serão concluídos conforme o estado em que se encontram.",
-            "Após encerramento, os teus dados são retidos pelo período mínimo exigido por lei, conforme descrito na Política de Privacidade.",
+            "Armas, munições, explosivos, drogas, produtos falsificados, pornografia ilegal e qualquer produto cuja compra, transporte ou importação seja proibida.",
+            "Medicamentos, suplementos, alimentos, plantas, animais, baterias, equipamentos de telecomunicações e outros produtos regulados podem exigir autorização ou ser recusados pelo transportador ou pelas autoridades.",
           ],
         },
         {
-          title: "21. Lei aplicável e resolução de litígios",
+          title: "11. Importação e alfândega",
           bodyLines: [
-            "Estes termos são regidos pelas leis da República de Moçambique, nomeadamente a Lei n.º 22/2009 de Defesa do Consumidor, o Código Civil e demais legislação aplicável.",
-            "Em caso de litígio, as partes comprometem-se a tentar resolução amigável no prazo de 30 dias. Não sendo possível, são competentes os tribunais da cidade de Maputo, Moçambique, com renúncia a qualquer outro foro.",
+            "Tratamos da importação dos produtos por encomenda e das compras por link, segundo a legislação aduaneira e fiscal em vigor. As autoridades podem inspeccionar, reter ou reclassificar a mercadoria.",
+            "Se uma retenção resultar de informação falsa que deste ou de um documento que te pedimos e não entregaste, podemos descontar no reembolso os custos comprovados que isso causou. Se a retenção não for da tua responsabilidade, a encomenda não cumprida é reembolsada.",
           ],
         },
         {
-          title: "22. Contacto",
-          body: "Para questões sobre estes termos, disputas de pedidos ou qualquer outra questão relacionada com o serviço: suporte@xdigital.co.mz ou contacta-nos via WhatsApp através do número indicado na plataforma.",
+          title: "12. Prazos e entrega",
+          items: [
+            "O prazo é o indicado na página do produto ou na cotação. Se nada for indicado, é de 30 dias a contar da encomenda.",
+            "Se o prazo passar sem entrega, podes pôr fim ao contrato por escrito, com um aviso de 7 dias. Devolvemos o que pagaste até 30 dias depois desse aviso.",
+            "Se o produto ficar indisponível, informamos-te e devolvemos o valor pago no máximo em 30 dias a contar do dia em que o soubermos.",
+            "Podes receber na morada confirmada ou, quando disponível, levantar na nossa sede com o código de levantamento.",
+            "O risco de perda ou dano é nosso até a encomenda te ser entregue, a ti ou a quem indicares.",
+          ],
+          bodyLines: [
+            "Na entrega, verifica a embalagem e o conteúdo. Se houver dano visível, regista-o com o estafeta e tira fotografias. Não o fazeres não te tira direitos, mas ajuda a resolver mais depressa.",
+          ],
+        },
+        {
+          title: "13. Direito de desistir da compra",
+          bodyLines: [
+            "Nas compras à distância, podes desistir sem dar motivo até 7 dias úteis depois de receberes o produto. Este prazo respeita o artigo 21.º da Lei n.º 22/2009 e o artigo 46.º da Lei n.º 3/2017. Se não te tivermos dado as informações que a lei exige, o prazo é de 14 dias úteis (artigo 45.º da Lei n.º 3/2017).",
+            `Para desistir, escreve para ${COMPANY.email} ou para o WhatsApp ${COMPANY.whatsapp}, com o código do pedido. Combinamos contigo a devolução à nossa sede. O produto deve vir completo e sem uso além do necessário para o experimentar.`,
+            "Devolvemos os valores pagos o mais depressa possível e nunca depois de 30 dias a contar da desistência. Só suportas o custo directo de nos devolver o produto.",
+          ],
+          highlight:
+            "Este direito não se aplica a produtos feitos por medida ou personalizados para ti, a produtos que pela sua natureza não podem ser devolvidos ou se estragam depressa, nem a serviços já iniciados com o teu consentimento antes do fim do prazo. Estas excepções não afectam os teus direitos quando o produto tem defeito.",
+        },
+        {
+          title: "14. Cancelamento e reembolso",
+          items: [
+            "Antes de pagares: cancelas sem custo.",
+            "Depois de pagares e antes de comprarmos ao fornecedor: devolvemos tudo o que pagaste.",
+            "Depois da compra ao fornecedor: pedimos o cancelamento à loja. Se já não for possível, manténs o direito de desistir quando receberes o produto, nos termos da secção 13.",
+            "Se formos nós a cancelar sem culpa tua, devolvemos tudo o que pagaste.",
+          ],
+          bodyLines: ["Os prazos e a forma de pagamento dos reembolsos estão na Política de Reembolso e Cancelamento."],
+        },
+        {
+          title: "15. Garantia e produtos com defeito",
+          items: [
+            "Os bens duradouros têm garantia de bom estado e bom funcionamento de pelo menos 1 ano, salvo mau uso.",
+            "Se o produto tiver defeito, vier errado ou não corresponder ao descrito, avisa-nos até 30 dias depois de o descobrires. Fotografias, vídeo e a embalagem ajudam-nos a avaliar.",
+            "Podes pedir a reparação, a substituição, a redução do preço ou o fim do contrato com devolução do dinheiro.",
+            "Se o defeito não for corrigido em 30 dias, a escolha entre substituição, devolução do dinheiro e redução do preço é tua.",
+            "O tempo em que estiveres sem o produto por causa da reparação não conta para a garantia.",
+            "Não pagas o transporte de devolução de um produto com defeito ou enviado por engano nosso.",
+          ],
+        },
+        {
+          title: "16. A nossa responsabilidade",
+          bodyLines: [
+            "Respondemos pelo serviço que prestamos e pelos produtos que vendemos ou importamos, nos termos da lei. Ajudamos-te também a fazer valer a garantia do fabricante, quando exista.",
+            "Não respondemos por danos causados só por mau uso do produto, por informação errada que nos deste, por terceiros sem ligação connosco ou por casos de força maior.",
+          ],
+          highlight:
+            "Nada nestes termos exclui ou limita direitos que a lei te dá como consumidor, incluindo o direito a indemnização por defeitos, por dolo ou por negligência.",
+        },
+        {
+          title: "17. Força maior",
+          body: "Nem tu nem nós respondemos por atrasos causados por factos imprevisíveis e inevitáveis, como catástrofes, guerra, epidemias, encerramento de fronteiras ou falhas gerais de energia ou comunicações. Avisamos-te logo que possível e indicamos um novo prazo. Se não quiseres esperar, podes cancelar e receber o valor correspondente ao que não foi cumprido.",
+        },
+        {
+          title: "18. Suspensão da conta",
+          body: "Podemos suspender uma conta por fraude, uso ilícito, risco de segurança ou violação grave destes termos. A medida é proporcional ao caso e comunicada com o motivo, com antecedência sempre que isso não agrave o risco. Podes contestar junto do apoio. A suspensão não te retira os pedidos já pagos nem os reembolsos a que tens direito.",
+        },
+        {
+          title: "19. Conteúdos e propriedade intelectual",
+          items: [
+            "A marca, os textos, as imagens e o software do site pertencem à ShopeeMz ou a quem nos autorizou a usá-los. Não os podes copiar para fins comerciais sem autorização escrita.",
+            "As fotografias, avaliações e textos que envias continuam a ser teus. Autorizas-nos a usá-los apenas para tratar o teu pedido e, no caso das avaliações, para as publicar no site.",
+            "As avaliações devem ser verdadeiras e respeitosas. Podemos retirar conteúdos ilícitos, ofensivos ou falsos.",
+          ],
+        },
+        {
+          title: "20. Dados pessoais e comunicações",
+          body: "Tratamos os teus dados segundo a Política de Privacidade. As mensagens electrónicas trocadas entre nós, incluindo por WhatsApp e email, servem de registo do que foi combinado.",
+        },
+        {
+          title: "21. Alterações a estes termos",
+          body: "Cada pedido segue os termos em vigor no dia em que o fizeste. Se mudarmos os termos de forma importante, avisamos os clientes com conta pelo menos 15 dias antes. As alterações não se aplicam a pedidos já feitos, salvo se te beneficiarem ou se a lei o impuser.",
+        },
+        {
+          title: "22. Reclamações, lei aplicável e tribunais",
+          items: [
+            `Fala primeiro connosco: ${COMPANY.email} ou WhatsApp ${COMPANY.whatsapp}. Respondemos até 30 dias.`,
+            "Tens direito a usar o livro de reclamações, previsto no Decreto n.º 27/2016.",
+            "Podes recorrer às associações de defesa do consumidor, à Inspecção Nacional das Actividades Económicas (INAE), ao Ministério Público ou ao tribunal competente. Falar connosco primeiro não é obrigatório.",
+          ],
+          bodyLines: [
+            "Aplica-se a lei moçambicana, em especial a Lei n.º 22/2009 (Defesa do Consumidor), o Decreto n.º 27/2016, a Lei n.º 3/2017 (Transacções Electrónicas) e o Código Civil. São competentes os tribunais que a lei determinar. Se viveres noutro país, manténs a protecção obrigatória que a lei desse país te garanta.",
+          ],
+        },
+        {
+          title: "23. Disposições finais",
+          body: "Se uma parte destes termos for inválida, o resto continua a valer. Em caso de dúvida, vale a interpretação mais favorável ao consumidor. Se não exercermos um direito numa ocasião, isso não significa que renunciamos a ele.",
         },
       ]}
       cta={{ label: "Ver política de privacidade", href: "/privacy" }}

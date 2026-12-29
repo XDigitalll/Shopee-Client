@@ -746,9 +746,9 @@ function LoginPageContent() {
 
                 <p className="mt-5 text-xs leading-6 text-[#8D817A]">
                   Ao criar a conta, concordas com os nossos{" "}
-                  <Link href="/terms" className="font-semibold text-[#E8431A] hover:text-[#C93812]">Termos</Link>{" "}
+                  <Link href="/terms" target="_blank" className="font-semibold text-[#E8431A] hover:text-[#C93812]">Termos</Link>{" "}
                   e a nossa{" "}
-                  <Link href="/privacy" className="font-semibold text-[#E8431A] hover:text-[#C93812]">Política de Privacidade</Link>.
+                  <Link href="/privacy" target="_blank" className="font-semibold text-[#E8431A] hover:text-[#C93812]">Política de Privacidade</Link>.
                 </p>
               </div>
             )}
