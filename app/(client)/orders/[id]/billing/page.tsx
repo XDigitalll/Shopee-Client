@@ -456,6 +456,8 @@ export default function OrderBillingPage() {
       {order?.weightBilled ? (
         <OrderWeightSection
           orderId={orderId}
+          order={order}
+          onOrderChanged={() => void reload()}
           payTo={payToAccounts.length ? (
             <div className="grid gap-2 sm:grid-cols-2">
               {payToAccounts.map((account) => <PayToAccountCard key={`${account.method}-${account.accountNumber}`} account={account} />)}

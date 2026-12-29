@@ -9,11 +9,14 @@ import {
   canRequestCharge,
   canSendTransferProof,
   formatKg,
+  handoverNextStep,
+  handoverStage,
   keyForPayload,
   minimumTopUpDue,
   normalizeWeightMoney,
   requestablePackages,
   showPickupCode,
+  usableOrderAddress,
   validateCancelReason,
   validateTransferProof,
   weightChargeStatus,
@@ -193,5 +196,51 @@ describe("cobranca por peso — Extrato da encomenda", () => {
     assert.match(section, /O código actual deixa de servir de imediato/);
     assert.match(section, /body\.set\("declaredAmountMzn", declared\)/);
     assert.doesNotMatch(section, /storage\.googleapis|objectKey|signedUrl/i);
+  });
+});
+
+describe("entrega ou levantamento depois da pesagem (fase 3.14)", () => {
+  test("proxy: so o POST da escolha, com a chave anti-duplicacao", () => {
+    assert.equal(isAllowedXdigitalProxyPath("orders/7/weight/handover-choice", "POST"), true);
+    assert.equal(isAllowedXdigitalProxyPath("orders/7/weight/handover-choice", "GET"), false);
+    assert.equal(isAllowedXdigitalProxyPath("orders/x/weight/handover-choice", "POST"), false);
+    assert.equal(isAllowedXdigitalProxyPath("orders/7/weight/handover-choice/1", "POST"), false);
+    assert.equal(isAllowedXdigitalProxyPath("admin/weight/orders/7/arrival-notice", "POST"), false);
+    assert.equal(isWeightIdempotentWrite("orders/7/weight/handover-choice", "POST"), true);
+  });
+
+  test("so se escolhe com o peso e o valor fechados; depois de avancar fica so a consulta", () => {
+    const here = { orderId: 1, packageCount: 1, packagesAwaitingPickup: 1 };
+    assert.equal(handoverStage({ orderId: 1 }), "hidden");
+    assert.equal(handoverStage({ orderId: 1, packageCount: 0, handover: { choiceProblem: "x" } }), "hidden");
+    assert.equal(handoverStage({ ...here, handover: { choiceProblem: "x" } }), "waiting");
+    assert.equal(handoverStage({ ...here, handover: { choiceProblem: null } }), "open");
+    assert.equal(handoverStage({ ...here, handover: { choiceProblem: null, choice: "DELIVERY" } }), "open");
+    assert.equal(handoverStage({ ...here, handover: { choiceProblem: "x", choice: "DELIVERY" } }), "locked");
+  });
+
+  test("escolher nunca aparece como pagamento", () => {
+    for (const choice of ["DELIVERY", "STORE_PICKUP"]) {
+      assert.match(handoverNextStep({ choice, paymentSettled: false }), /^Falta pagar o peso\./);
+      assert.match(handoverNextStep({ choice, paymentSettled: true }), /^O peso está pago\./);
+    }
+  });
+
+  test("morada: completa e real, nunca «A confirmar»", () => {
+    const address = { deliveryCity: "Maputo", deliveryNeighborhood: "Polana", deliveryStreet: "Av. Teste", houseNumber: "12", deliveryReference: "Mercado" };
+    assert.equal(usableOrderAddress(address), "Av. Teste, 12, Polana, Maputo (Mercado)");
+    assert.equal(usableOrderAddress({ ...address, deliveryStreet: "A confirmar" }), "");
+    assert.equal(usableOrderAddress({ ...address, deliveryReference: " " }), "");
+    assert.equal(usableOrderAddress(null), "");
+  });
+
+  test("o pedido leva so a escolha; na lista, a encomenda por peso na sede aponta para o extrato", () => {
+    const component = read("components/order-handover-choice.tsx");
+    assert.match(component, /body: JSON\.stringify\(\{ choice: next \}\)/);
+    assert.match(component, /Solicitar delivery/);
+    assert.match(component, /Vou levantar na sede/);
+    const orders = read("app/(client)/orders/page.tsx");
+    assert.match(orders, /status === "ARRIVED" && order\.weightBilled \? \(/);
+    assert.match(orders, /!\(status === "ARRIVED" && order\.weightBilled\) && order\.deliveryMethod !== "STORE_PICKUP"/);
   });
 });

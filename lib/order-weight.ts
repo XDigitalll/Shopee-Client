@@ -95,6 +95,20 @@ export type WeightView = {
   requests?: WeightRequest[] | null;
   /** Encomenda cancelada com devolução do peso pedida ou paga: nenhum pacote é entregue. */
   pickupBlockedByRefund?: boolean | null;
+  /** Fase 3.14: escolha entre entrega e levantamento, depois de pesada a encomenda. */
+  handover?: WeightHandover | null;
+};
+
+export type HandoverChoice = "DELIVERY" | "STORE_PICKUP";
+
+export type WeightHandover = {
+  weighingComplete?: boolean | null;
+  /** Peso pago ou dispensado. Escolher a modalidade nunca conta como pagamento. */
+  paymentSettled?: boolean | null;
+  choice?: HandoverChoice | null;
+  chosenAt?: string | null;
+  /** null = pode escolher agora (o texto e para a equipa; ao cliente mostra-se a explicacao deste ficheiro). */
+  choiceProblem?: string | null;
 };
 
 export type WeightTone = "neutral" | "info" | "success" | "warning" | "danger";
@@ -229,6 +243,58 @@ export function hasScalePhoto(pkg: WeightPackage) {
 /** O codigo so interessa enquanto houver pacotes por levantar. */
 export function showPickupCode(view: WeightView | null | undefined) {
   return Boolean(view?.pickupCode) && Number(view?.packagesAwaitingPickup ?? 0) > 0;
+}
+
+/**
+ * Escolha entre entrega e levantamento:
+ * - "hidden": ainda nao ha nada a dizer (nao chegou nenhum pacote);
+ * - "waiting": chegou, mas o peso ou o valor ainda nao estao fechados;
+ * - "open": pode escolher (ou mudar a escolha);
+ * - "locked": ja escolheu e a encomenda avancou, ou o valor esta a ser revisto.
+ */
+export type HandoverStage = "hidden" | "waiting" | "open" | "locked";
+
+export function handoverStage(view: WeightView | null | undefined): HandoverStage {
+  const handover = view?.handover;
+  if (!handover) return "hidden";
+  if (!handover.choiceProblem) return "open";
+  if (handover.choice) return "locked";
+  const waitingHere = Number(view?.packageCount ?? 0) > 0 && Number(view?.packagesAwaitingPickup ?? 0) > 0;
+  return waitingHere ? "waiting" : "hidden";
+}
+
+export function handoverChoiceTitle(choice: HandoverChoice) {
+  return choice === "DELIVERY" ? "Entrega na sua morada" : "Levantamento na nossa sede";
+}
+
+/** O que acontece a seguir, conforme a escolha e o pagamento. */
+export function handoverNextStep(handover: WeightHandover) {
+  if (handover.choice === "DELIVERY") {
+    return handover.paymentSettled
+      ? "O peso está pago. A equipa vai preparar a entrega e combinar consigo."
+      : "Falta pagar o peso. A entrega só avança depois de confirmarmos o pagamento.";
+  }
+  return handover.paymentSettled
+    ? "O peso está pago. Avisamos quando a encomenda estiver pronta. Traga o código de levantamento."
+    : "Falta pagar o peso. Só entregamos no balcão os pacotes pagos. Traga o código de levantamento.";
+}
+
+type OrderAddress = {
+  deliveryCity?: string | null;
+  deliveryNeighborhood?: string | null;
+  deliveryStreet?: string | null;
+  houseNumber?: string | null;
+  deliveryReference?: string | null;
+};
+
+/** Morada completa e real da encomenda, em texto; "" se faltar algum campo ou ainda estiver «A confirmar». */
+export function usableOrderAddress(order: OrderAddress | null | undefined) {
+  const required = [order?.deliveryCity, order?.deliveryNeighborhood, order?.deliveryStreet, order?.deliveryReference]
+    .map((value) => String(value ?? "").trim());
+  const placeholder = (value: string) => !value || value.toLowerCase().startsWith("a confirmar") || value.toLowerCase() === "n/a";
+  if (required.some(placeholder)) return "";
+  const [city, neighborhood, street, reference] = required;
+  return `${[street, String(order?.houseNumber ?? "").trim(), neighborhood, city].filter(Boolean).join(", ")} (${reference})`;
 }
 
 export const CANCEL_REASON_MIN = 5;
