@@ -136,13 +136,16 @@ function LoginModal({ isOpen, onClose, onSuccess }: LoginModalProps) {
       onClick={onClose}
     >
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="home-login-title"
         className="w-full max-w-sm rounded-3xl p-7 shadow-2xl"
         style={{ background: "white" }}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-6 flex items-start justify-between">
           <div>
-            <h2 className="text-2xl font-black" style={{ fontFamily: "'Sora',sans-serif", color: DARK }}>
+            <h2 id="home-login-title" className="text-2xl font-black" style={{ fontFamily: "'Sora',sans-serif", color: DARK }}>
               Entrar
             </h2>
             <p className="mt-0.5 text-sm" style={{ color: "#6B7280" }}>
@@ -152,6 +155,8 @@ function LoginModal({ isOpen, onClose, onSuccess }: LoginModalProps) {
           <button
             type="button"
             onClick={onClose}
+            aria-label="Fechar"
+            data-dialog-close
             className="mt-1 rounded-full p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-600 transition-colors"
           >
             <XIconSvg />
@@ -198,7 +203,7 @@ function LoginModal({ isOpen, onClose, onSuccess }: LoginModalProps) {
           </div>
 
           {error && (
-            <p className="rounded-xl px-3 py-2 text-xs font-medium" style={{ background: "#FFF0F0", color: "#C0392B" }}>
+            <p role="alert" className="rounded-xl px-3 py-2 text-sm font-medium" style={{ background: "#FFF0F0", color: "#C0392B" }}>
               {error}
             </p>
           )}
@@ -745,7 +750,7 @@ function ExternalOrderBanner() {
   };
 
   return (
-    <section id="pedido-externo" className="bg-white px-4 py-12 sm:px-6 sm:py-14">
+    <section id="pedido-externo" className="bg-white px-4 py-8 sm:px-6 sm:py-10">
       <div className="mx-auto max-w-4xl">
         <p className="mb-1.5 text-[11px] font-bold uppercase tracking-[0.18em]" style={{ color: RED }}>
           Compra internacional
@@ -912,7 +917,7 @@ function ProductsSection({
   }, [feedback]);
 
   return (
-    <section id="produtos" className="py-12 px-4 sm:px-6" style={{ background: "#F8F9FA" }}>
+    <section id="produtos" className="py-8 px-4 sm:px-6 sm:py-10" style={{ background: "#F8F9FA" }}>
       <div className="mx-auto max-w-7xl">
         {/* Header (search is global now: header magnifier → /pesquisa) */}
         <div className="mb-4 flex items-end justify-between gap-4">
@@ -942,6 +947,7 @@ function ProductsSection({
         {/* Feedback toast */}
         {feedback && (
           <div
+            role={feedback.type === "success" ? "status" : "alert"}
             className="mb-5 rounded-2xl px-4 py-3 text-sm font-medium border"
             style={{
               background: feedback.type === "success" ? "#F0FFF4" : "#FFF0F0",
@@ -962,7 +968,7 @@ function ProductsSection({
           </div>
         ) : hasError ? (
           <div
-            className="flex flex-col items-center justify-center rounded-3xl border-2 border-dashed py-20 text-center"
+            className="flex flex-col items-center justify-center rounded-3xl border-2 border-dashed py-12 text-center"
             style={{ borderColor: "#E9ECEF" }}
           >
             <PackageIcon size={48} />
@@ -975,7 +981,7 @@ function ProductsSection({
           </div>
         ) : products.length === 0 ? (
           <div
-            className="flex flex-col items-center justify-center rounded-3xl border-2 border-dashed py-20 text-center"
+            className="flex flex-col items-center justify-center rounded-3xl border-2 border-dashed py-12 text-center"
             style={{ borderColor: "#E9ECEF" }}
           >
             <PackageIcon size={48} />
@@ -1000,7 +1006,7 @@ function ProductsSection({
                 </span>
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
               {displayProducts.map((p) => (
                 <ProductCard
                   key={p.id}
@@ -1063,7 +1069,7 @@ function ShopeeChoicesSection({
   }
 
   return (
-    <section className="bg-[#FFFDFC] px-4 py-12 sm:px-6">
+    <section className="bg-[#FFFDFC] px-4 py-8 sm:px-6 sm:py-10">
       <div className="mx-auto max-w-7xl">
         <div className="mb-5">
           <div>
@@ -1111,7 +1117,7 @@ function OrderTracker({ order }: { order: Order }) {
   const currentStep = STATUS_STEP[order.status] ?? 0;
 
   return (
-    <section className="bg-white py-12 px-4 sm:px-6">
+    <section className="bg-white py-8 px-4 sm:px-6 sm:py-10">
       <div className="mx-auto max-w-7xl">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
           <div>

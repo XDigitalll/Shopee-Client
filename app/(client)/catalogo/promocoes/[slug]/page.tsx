@@ -71,8 +71,8 @@ export default function PerfumePromotionPage() {
     } finally { setBusy(false); }
   }
 
-  if (!promotion && !error) return <main className="mx-auto min-h-[60vh] max-w-7xl px-4 py-16">A carregar promoção...</main>;
-  if (!promotion) return <main className="mx-auto min-h-[60vh] max-w-7xl px-4 py-16 text-red-600">{error}</main>;
+  if (!promotion && !error) return <main className="mx-auto min-h-[60vh] max-w-7xl px-4 py-10">A carregar promoção...</main>;
+  if (!promotion) return <main className="mx-auto min-h-[60vh] max-w-7xl px-4 py-10 text-red-600"><p role="alert">{error}</p></main>;
 
   return <main className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
     <nav className="mb-6 text-sm text-slate-500"><Link href="/">Início</Link> / <Link href="/catalogo">Por encomenda</Link> / {promotion.name}</nav>
@@ -99,7 +99,7 @@ export default function PerfumePromotionPage() {
         </article>;
       })}
     </section>
-    {error && <p className="mt-6 rounded-xl bg-red-50 p-4 text-sm font-semibold text-red-700">{error}</p>}
+    {error && <p role="alert" className="mt-6 rounded-xl bg-red-50 p-4 text-sm font-semibold text-red-700">{error}</p>}
     <div className="sticky bottom-4 mt-8 rounded-2xl border border-slate-200 bg-white/95 p-4 shadow-xl backdrop-blur"><button type="button" aria-busy={busy} disabled={busy || total !== promotion.choiceQuantity} onClick={order} className="w-full rounded-xl bg-[#ee3f18] px-6 py-4 font-black text-white disabled:cursor-not-allowed disabled:opacity-45">{busy ? "A preparar encomenda..." : total === promotion.choiceQuantity ? "Encomendar agora" : `Seleciona ${promotion.choiceQuantity - total} perfume(s)`}</button></div>
   </main>;
 }

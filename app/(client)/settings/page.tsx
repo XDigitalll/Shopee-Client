@@ -261,7 +261,7 @@ export default function SettingsPage() {
           </div>
 
           {feedback ? (
-            <div className="mb-5 rounded-2xl border px-4 py-3 text-sm font-medium" style={{ background: feedback.type === "success" ? "#ECFDF5" : "#FFF5F5", color: feedback.type === "success" ? "#166534" : "#B42318", borderColor: feedback.type === "success" ? "#BBF7D0" : "#FECACA" }}>
+            <div role={feedback.type === "success" ? "status" : "alert"} className="mb-5 rounded-2xl border px-4 py-3 text-sm font-medium" style={{ background: feedback.type === "success" ? "#ECFDF5" : "#FFF5F5", color: feedback.type === "success" ? "#166534" : "#B42318", borderColor: feedback.type === "success" ? "#BBF7D0" : "#FECACA" }}>
               {feedback.msg}
             </div>
           ) : null}

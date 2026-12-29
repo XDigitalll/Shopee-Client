@@ -116,7 +116,7 @@ export default function CompleteAccountProfilePage() {
           </p>
 
           {danger ? (
-            <div className="mt-5 rounded-2xl border px-4 py-3 text-sm font-medium" style={{ background: "#FCEBEB", color: "#B42318", borderColor: "#FECACA" }}>
+            <div role="alert" className="mt-5 rounded-2xl border px-4 py-3 text-sm font-medium" style={{ background: "#FCEBEB", color: "#B42318", borderColor: "#FECACA" }}>
               {danger}
             </div>
           ) : null}

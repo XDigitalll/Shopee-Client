@@ -32,7 +32,7 @@ export default function ContactPage() {
 
           <section className="rounded-[28px] border border-[#F2D4CC] bg-white p-6 shadow-[0_24px_80px_rgba(80,34,14,0.08)] sm:p-8 lg:p-10">
             <p className="text-xs font-black uppercase tracking-[0.22em] text-[#E8431A]">Contacto</p>
-            <h1 className="mt-3 text-3xl font-black leading-tight sm:text-4xl lg:text-5xl">Fala com a ShopeeMz</h1>
+            <h1 className="mt-3 text-2xl font-black leading-tight sm:text-3xl lg:text-4xl">Fala com a ShopeeMz</h1>
             <p className="mt-4 max-w-3xl text-sm leading-7 text-[#6B7280] sm:text-base">
               Estamos aqui para ajudar com cotacoes, pagamentos, entregas, acesso a conta e pedidos de privacidade.
             </p>

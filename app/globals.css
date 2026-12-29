@@ -23,12 +23,56 @@
   --font-mono: var(--app-font-mono);
 }
 
+/* Tamanho geral do site: tudo o que está em rem encolhe com o tamanho de letra do <html> (mais abaixo).
+   - as letras pequenas têm um mínimo, para continuarem legíveis;
+   - as larguras máximas ficam em px, para o espaço ganho mostrar mais conteúdo em vez de margens. */
+@theme {
+  --text-xs: max(0.75rem, 11.5px);
+  --text-sm: max(0.875rem, 13px);
+  --container-5xl: 1024px;
+  --container-6xl: 1152px;
+  --container-7xl: 1280px;
+}
+
 * {
   box-sizing: border-box;
 }
 
 html {
   scroll-behavior: smooth;
+  font-size: 93.75%;
+}
+
+@media (min-width: 1024px) {
+  html {
+    font-size: 87.5%;
+  }
+}
+
+/* O menu fixo do telemóvel nunca tapa o campo ou o erro para onde o ecrã se desloca. */
+@media (max-width: 1023.98px) {
+  html {
+    scroll-padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 90px);
+  }
+}
+
+/* Telemóvel e tablet: o iPhone aproxima a página ao tocar num campo com letra abaixo de 16px, e os botões
+   principais mantêm 44px de altura para o dedo. */
+@media (max-width: 767.98px), (pointer: coarse) {
+  input:not([type="checkbox"], [type="radio"], [type="file"], [class*="text-xl"], [class*="text-2xl"]),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+
+  .min-h-11 {
+    min-height: 44px;
+  }
+}
+
+/* Foco posto pelo site (título da página, janela aberta): orienta leitores de ecrã, sem moldura à vista. */
+[tabindex="-1"]:focus {
+  outline: none;
 }
 
 body {

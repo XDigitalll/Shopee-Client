@@ -25,7 +25,7 @@ const supportLinks = [
 export function SiteFooter() {
   return (
     <footer style={{ background: DARK, color: "rgba(255,255,255,0.65)", fontFamily: "'DM Sans', sans-serif" }}>
-      <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
+      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
         <div className="mb-10 grid grid-cols-2 gap-8 sm:grid-cols-4">
           <div>
             <Link href="/" className="mb-3 inline-block text-lg font-black text-white" style={{ fontFamily: "'Sora', sans-serif" }}>

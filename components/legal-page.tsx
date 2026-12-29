@@ -51,7 +51,7 @@ export function LegalPage({ eyebrow, title, description, updatedAt, sections, ct
             </p>
             <div className="mt-3 grid gap-5 lg:grid-cols-[1fr_220px] lg:items-end">
               <div>
-                <h1 className="text-3xl font-black leading-tight sm:text-4xl lg:text-5xl" style={{ color: TEXT }}>
+                <h1 className="text-2xl font-black leading-tight sm:text-3xl lg:text-4xl" style={{ color: TEXT }}>
                   {title}
                 </h1>
                 <p className="mt-4 max-w-3xl text-sm leading-7 sm:text-base" style={{ color: MUTED }}>

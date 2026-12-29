@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { AuthProvider } from "@/components/auth-provider";
+import { AttentionGuide } from "@/components/attention-guide";
 import { PendingCartResolver } from "@/components/cart/pending-cart-resolver";
 import { WhatsappFloatingButton } from "@/components/support/whatsapp-floating-button";
 import { TouchFeedbackEnabler } from "@/components/touch-feedback-enabler";
@@ -41,7 +42,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="pt" className="h-full antialiased">
+    <html lang="pt" data-scroll-behavior="smooth" className="h-full antialiased">
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
@@ -52,6 +53,7 @@ export default function RootLayout({
       </head>
       <body className="min-h-full flex flex-col">
         <TouchFeedbackEnabler />
+        <AttentionGuide />
         <AuthProvider>
           {children}
           <PendingCartResolver />

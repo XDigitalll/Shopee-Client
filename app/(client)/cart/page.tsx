@@ -214,7 +214,7 @@ export default function CartPage() {
               rows={3}
             />
           ) : !token ? (
-            <div className="rounded-[28px] border bg-white px-6 py-14 text-center shadow-sm" style={{ borderColor: "#F2D4CC" }}>
+            <div className="rounded-[28px] border bg-white px-6 py-10 text-center shadow-sm" style={{ borderColor: "#F2D4CC" }}>
               <h2 className="text-xl font-black" style={{ color: "#1A1410", fontFamily: "'Sora', sans-serif" }}>
                 Entrar ou criar conta para continuar
               </h2>
@@ -231,7 +231,7 @@ export default function CartPage() {
               </div>
             </div>
           ) : !cart?.items?.length ? (
-            <div className="rounded-[28px] border border-dashed bg-white px-6 py-20 text-center" style={{ borderColor: "#F2D4CC" }}>
+            <div className="rounded-[28px] border border-dashed bg-white px-6 py-12 text-center" style={{ borderColor: "#F2D4CC" }}>
               <h2 className="text-xl font-black" style={{ color: "#1A1410", fontFamily: "'Sora', sans-serif" }}>O teu carrinho está vazio</h2>
               <p className="mt-2 text-sm" style={{ color: "#6B7280" }}>Adiciona produtos ao carrinho para concluíres a compra.</p>
               <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row"><Link href="/store" className="inline-flex justify-center rounded-full px-5 py-3 text-sm font-bold text-white" style={{ background: RED }}>Ver produtos da loja</Link><Link href="/orders/external/new" className="inline-flex justify-center rounded-full border px-5 py-3 text-sm font-bold" style={{ borderColor: "#F2D4CC", color: RED, background: "white" }}>Comprar do estrangeiro</Link></div>

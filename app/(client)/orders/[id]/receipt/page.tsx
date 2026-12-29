@@ -147,7 +147,7 @@ export default function OrderReceiptPage() {
       </div>
 
       {error && (
-        <div className="rounded-2xl border px-4 py-3 text-sm" style={{ background: "#FFF5F5", borderColor: "#FECACA", color: "#B42318" }}>
+        <div role="alert" className="rounded-2xl border px-4 py-3 text-sm" style={{ background: "#FFF5F5", borderColor: "#FECACA", color: "#B42318" }}>
           {error}
         </div>
       )}

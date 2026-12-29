@@ -5,6 +5,8 @@ import { Logo } from "@/components/logo";
 export function GlobalAppLoader() {
   return (
     <div
+      role="status"
+      aria-busy="true"
       className="fixed inset-0 z-[9999] flex flex-col items-center justify-center gap-7"
       style={{ background: "#FFF8F5" }}
     >

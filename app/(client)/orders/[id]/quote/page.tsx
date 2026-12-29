@@ -409,7 +409,7 @@ export default function OrderQuotePage() {
         )}
 
         {feedback ? (
-          <div className="mt-4 rounded-2xl border px-4 py-3 text-sm" style={feedback.type === "success" ? { background: "#F0FFF4", borderColor: "#BBF7D0", color: "#166534" } : { background: "#FFF5F5", borderColor: "#FECACA", color: "#B42318" }}>
+          <div role={feedback.type === "success" ? "status" : "alert"} className="mt-4 rounded-2xl border px-4 py-3 text-sm" style={feedback.type === "success" ? { background: "#F0FFF4", borderColor: "#BBF7D0", color: "#166534" } : { background: "#FFF5F5", borderColor: "#FECACA", color: "#B42318" }}>
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <span>{feedback.msg}</span>
               {needsAccountVerification ? (

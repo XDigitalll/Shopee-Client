@@ -45,7 +45,7 @@ export default function HowItWorksPage() {
             <div className="grid gap-0 lg:grid-cols-[1.1fr_0.9fr]">
               <div className="p-6 sm:p-8 lg:p-10">
                 <p className="text-xs font-black uppercase tracking-[0.22em] text-[#E8431A]">Como funciona</p>
-                <h1 className="mt-3 text-3xl font-black leading-tight sm:text-4xl lg:text-5xl">
+                <h1 className="mt-3 text-2xl font-black leading-tight sm:text-3xl lg:text-4xl">
                   Compra internacional com acompanhamento local
                 </h1>
                 <p className="mt-4 max-w-2xl text-sm leading-7 text-[#6B7280] sm:text-base">

@@ -231,7 +231,7 @@ export default function PublicQuotePage() {
         ) : error && !quote ? (
           <div className="rounded-lg bg-white p-8 shadow-sm">
             <h1 className="text-2xl font-black text-slate-950">Cotação indisponível</h1>
-            <p className="mt-3 text-sm font-semibold text-slate-600">{error}</p>
+            <p role="alert" className="mt-3 text-sm font-semibold text-slate-600">{error}</p>
             <a href={whatsappHref} target="_blank" rel="noreferrer" className="mt-5 inline-flex rounded-md px-4 py-3 text-sm font-black text-white" style={{ background: RED }}>
               Falar com a equipa no WhatsApp
             </a>
@@ -256,7 +256,7 @@ export default function PublicQuotePage() {
               {accepted ? <p className="mt-5 rounded-md bg-emerald-50 px-4 py-3 text-sm font-bold text-emerald-700">Cotação aceite. Podes continuar para pagamento.</p> : null}
               {paymentBlocked ? <p className="mt-5 rounded-md bg-rose-50 px-4 py-3 text-sm font-bold text-rose-700">Pedido cancelado. Este pedido foi cancelado e já não permite pagamento.</p> : null}
               {rejected ? <p className="mt-5 rounded-md bg-rose-50 px-4 py-3 text-sm font-bold text-rose-700">Cotacao recusada{quote.quoteRejectedReason ? `: ${quote.quoteRejectedReason}` : "."}</p> : null}
-              {error ? <p className="mt-5 rounded-md bg-rose-50 px-4 py-3 text-sm font-bold text-rose-700">{error}</p> : null}
+              {error && !rejectOpen ? <p role="alert" className="mt-5 rounded-md bg-rose-50 px-4 py-3 text-sm font-bold text-rose-700">{error}</p> : null}
             </div>
 
             <div className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
@@ -356,7 +356,7 @@ export default function PublicQuotePage() {
                         <button onClick={acceptQuote} aria-busy={working === "accept"} disabled={working !== null} className="rounded-md px-4 py-3 text-sm font-black text-white disabled:opacity-60" style={{ background: RED }}>
                           {working === "accept" ? "A aceitar..." : "Aceitar cotação"}
                         </button>
-                        <button onClick={() => setRejectOpen(true)} disabled={working !== null} className="rounded-md border border-slate-200 px-4 py-3 text-sm font-black text-slate-800 disabled:opacity-60">
+                        <button onClick={() => { setError(""); setRejectOpen(true); }} disabled={working !== null} className="rounded-md border border-slate-200 px-4 py-3 text-sm font-black text-slate-800 disabled:opacity-60">
                           Recusar cotacao
                         </button>
                       </>
@@ -375,12 +375,13 @@ export default function PublicQuotePage() {
 
             {rejectOpen ? (
               <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">
-                <div className="w-full max-w-md rounded-lg bg-white p-5 shadow-xl">
-                  <h2 className="text-lg font-black text-slate-950">Recusar cotação</h2>
+                <div role="dialog" aria-modal="true" aria-labelledby="reject-quote-title" className="w-full max-w-md rounded-lg bg-white p-5 shadow-xl">
+                  <h2 id="reject-quote-title" className="text-lg font-black text-slate-950">Recusar cotação</h2>
                   <p className="mt-2 text-sm font-semibold text-slate-600">Podes deixar um motivo para a equipa ajustar a proposta.</p>
-                  <textarea value={rejectReason} onChange={(event) => setRejectReason(event.target.value)} rows={4} className="mt-4 w-full rounded-md border border-slate-200 p-3 text-sm outline-none focus:border-orange-400" placeholder="Motivo opcional" />
+                  <textarea aria-label="Motivo da recusa" value={rejectReason} onChange={(event) => setRejectReason(event.target.value)} rows={4} className="mt-4 w-full rounded-md border border-slate-200 p-3 text-sm outline-none focus:border-orange-400" placeholder="Motivo opcional" />
+                  {error ? <p role="alert" className="mt-3 rounded-md bg-rose-50 px-3 py-2 text-sm font-bold text-rose-700">{error}</p> : null}
                   <div className="mt-4 flex justify-end gap-3">
-                    <button onClick={() => setRejectOpen(false)} className="rounded-md border border-slate-200 px-4 py-2 text-sm font-black text-slate-700">Voltar</button>
+                    <button data-dialog-close onClick={() => { setError(""); setRejectOpen(false); }} className="rounded-md border border-slate-200 px-4 py-2 text-sm font-black text-slate-700">Voltar</button>
                     <button onClick={rejectQuote} aria-busy={working === "reject"} disabled={working !== null} className="rounded-md px-4 py-2 text-sm font-black text-white disabled:opacity-60" style={{ background: RED }}>
                       {working === "reject" ? "A recusar..." : "Confirmar recusa"}
                     </button>

@@ -259,7 +259,7 @@ export function ClientSectionSkeleton({
 
 export function ClientProductGridSkeleton({ items = 8 }: { items?: number }) {
   return (
-    <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
+    <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
       {Array.from({ length: items }).map((_, index) => (
         <div key={index} className="overflow-hidden rounded-[22px] border bg-white shadow-sm" style={{ borderColor: "#F2D4CC" }}>
           <div className="h-[190px] animate-pulse" style={{ background: "#FFF1EC" }} />
@@ -324,11 +324,13 @@ export function ClientFeedbackDock({
 
   if (placement === "center") {
     return (
-      <div className="fixed inset-0 z-[70] flex items-center justify-center bg-[rgba(15,23,42,0.44)] px-4 py-6">
+      <div className="fixed inset-0 z-[130] flex items-center justify-center bg-[rgba(15,23,42,0.44)] px-4 py-6">
         <div
           className="w-full max-w-lg rounded-[32px] border bg-white p-5 shadow-[0_24px_80px_rgba(15,23,42,0.22)]"
           style={{ borderColor: isLoading ? "#F7D2C8" : palette.borderColor }}
-          role={feedback.type === "error" ? "alertdialog" : "status"}
+          role={feedback.type === "error" ? "alertdialog" : isLoading ? "status" : "dialog"}
+          aria-modal={isLoading ? undefined : true}
+          aria-label={isLoading ? undefined : "Aviso"}
           aria-live={feedback.type === "error" ? "assertive" : "polite"}
           aria-busy={isLoading}
         >
@@ -373,6 +375,7 @@ export function ClientFeedbackDock({
                 <button
                   type="button"
                   onClick={onClose}
+                  data-dialog-close
                   className="mt-5 rounded-2xl px-4 py-2 text-sm font-black text-white"
                   style={{ background: "#E8431A", fontFamily: "'Sora', sans-serif" }}
                 >
@@ -387,7 +390,8 @@ export function ClientFeedbackDock({
   }
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 top-4 z-50 flex justify-center px-4">
+    // Por baixo do cabeçalho e acima de qualquer janela aberta (a mais alta é z-120).
+    <div className="pointer-events-none fixed inset-x-0 top-[4.25rem] z-[140] flex justify-center px-4 sm:top-[4.75rem]">
       <div
         className="pointer-events-auto w-full max-w-2xl rounded-[24px] border bg-white/96 p-3 shadow-[0_18px_50px_rgba(15,23,42,0.16)] backdrop-blur"
         style={{ borderColor: isLoading ? "#F7D2C8" : palette.borderColor }}
@@ -470,6 +474,9 @@ export function ClientConfirmDialog({
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center bg-[rgba(15,23,42,0.52)] px-4 py-6" onClick={onCancel}>
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
         className="w-full max-w-md rounded-[30px] border bg-white p-6 shadow-[0_24px_80px_rgba(15,23,42,0.22)]"
         style={{ borderColor: "#F2D4CC" }}
         onClick={(event) => event.stopPropagation()}
@@ -487,6 +494,7 @@ export function ClientConfirmDialog({
           <button
             type="button"
             onClick={onConfirm}
+            data-autofocus={danger ? undefined : true}
             aria-busy={pending}
             disabled={pending}
             className="rounded-2xl px-5 py-3 text-sm font-black text-white transition disabled:opacity-60"
@@ -497,6 +505,8 @@ export function ClientConfirmDialog({
           <button
             type="button"
             onClick={onCancel}
+            data-dialog-close
+            data-autofocus={danger ? true : undefined}
             disabled={pending}
             className="rounded-2xl border px-5 py-3 text-sm font-bold transition disabled:opacity-60"
             style={{ borderColor: "#F2D4CC", color: "#6B7280", background: "#FFFFFF" }}

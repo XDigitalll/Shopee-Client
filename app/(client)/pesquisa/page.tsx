@@ -169,12 +169,12 @@ function GlobalSearch() {
             {Array.from({ length: 8 }).map((_, i) => <div key={i} className="h-72 animate-pulse rounded-2xl" style={{ background: "#E9ECEF" }} />)}
           </div>
         ) : bothFailed ? (
-          <div className="mt-8 rounded-3xl border-2 border-dashed px-4 py-14 text-center" style={{ borderColor: "#E9ECEF" }}>
+          <div className="mt-8 rounded-3xl border-2 border-dashed px-4 py-10 text-center" style={{ borderColor: "#E9ECEF" }}>
             <p className="text-sm font-semibold" style={{ color: "#6B7280" }}>Não foi possível pesquisar agora.</p>
             <p className="mt-1 text-xs" style={{ color: "#9CA3AF" }}>Estamos com dificuldade em ligar ao serviço. Tenta novamente dentro de instantes.</p>
           </div>
         ) : noResults ? (
-          <div className="mt-8 flex flex-col items-center rounded-3xl border-2 border-dashed px-4 py-14 text-center" style={{ borderColor: "#E9ECEF" }}>
+          <div className="mt-8 flex flex-col items-center rounded-3xl border-2 border-dashed px-4 py-10 text-center" style={{ borderColor: "#E9ECEF" }}>
             <p className="text-sm font-semibold" style={{ color: "#6B7280" }}>Nenhum produto encontrado para &apos;{urlTerm}&apos;</p>
             <p className="mt-1 text-xs" style={{ color: "#9CA3AF" }}>Experimenta outra palavra, uma marca ou uma categoria.</p>
             <button type="button" onClick={clear} className="mt-5 rounded-2xl px-5 py-2.5 text-sm font-bold text-white hover:opacity-90" style={{ background: RED }}>
