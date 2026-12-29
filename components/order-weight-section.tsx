@@ -20,6 +20,7 @@ import {
   minimumTopUpDue,
   normalizeWeightMoney,
   requestablePackages,
+  pickupCodeAfterPayment,
   showPickupCode,
   toWeightAmount,
   validateCancelReason,
@@ -557,9 +558,11 @@ export function OrderWeightSection({ orderId, order, payTo, onOrderChanged }: { 
               <div className="rounded-2xl border p-4" style={{ borderColor: BORDER, background: "#FFF8F5" }}>
                 <p className="text-xs font-black uppercase tracking-[0.14em]" style={{ color: MUTED }}>Código de levantamento</p>
                 <p className="mt-1 text-2xl font-black tracking-[0.2em]" style={{ color: INK, fontFamily: "'Sora', sans-serif" }}>{view.pickupCode}</p>
-                <p className="mt-1 text-xs" style={{ color: MUTED }}>Mostre este código no balcão ou ao estafeta. Não o partilhe com mais ninguém.</p>
+                <p className="mt-1 text-xs" style={{ color: MUTED }}>Mostre este código na sede para levantar a sua encomenda. Se for outra pessoa, dê-lhe o código e peça-lhe que leve o BI.</p>
                 <button type="button" disabled={codeBusy} className={`${ghostButton} mt-3`} style={{ borderColor: BORDER, color: INK }} onClick={() => setConfirmCode(true)}>Pedir código novo</button>
               </div>
+            ) : pickupCodeAfterPayment(view) ? (
+              <p className="rounded-2xl border p-4 text-sm" style={{ borderColor: BORDER, color: MUTED }}>O código para levantar na sede aparece aqui assim que confirmarmos o pagamento do peso.</p>
             ) : null}
 
             <div>
