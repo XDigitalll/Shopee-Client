@@ -5,6 +5,7 @@ import { describe, test } from "node:test";
 import allowlist from "../lib/server/xdigital-proxy-allowlist.js";
 import proxyImage from "../lib/server/proxy-image.js";
 import {
+  arrivalCard,
   canRequestCancel,
   canRequestCharge,
   canSendTransferProof,
@@ -240,7 +241,23 @@ describe("entrega ou levantamento depois da pesagem (fase 3.14)", () => {
     assert.match(component, /Solicitar delivery/);
     assert.match(component, /Vou levantar na sede/);
     const orders = read("app/(client)/orders/page.tsx");
-    assert.match(orders, /status === "ARRIVED" && order\.weightBilled \? \(/);
+    assert.match(orders, /status === "ARRIVED" && order\.weightBilled \? <OrderWeightArrival/);
+    assert.match(orders, /status === "ARRIVED" && order\.weightBilled \? ""/);
     assert.match(orders, /!\(status === "ARRIVED" && order\.weightBilled\) && order\.deliveryMethod !== "STORE_PICKUP"/);
   });
+});
+
+test("cartao da encomenda na sede: nunca promete peso nem escolha antes da pesagem", () => {
+  const view = (handover, extra = {}) => ({ orderId: 67, packageCount: 1, packagesAwaitingPickup: 1, handover, ...extra });
+  const before = arrivalCard({ orderId: 67, packageCount: 0, packagesAwaitingPickup: 0, handover: { choiceProblem: "falta" } });
+  assert.equal(before.action, null);
+  assert.match(before.text, /Ainda vamos pesá-la/);
+  assert.equal(arrivalCard(view({ choiceProblem: "falta" })).action, "Ver pacotes");
+  assert.equal(arrivalCard(view({ choiceProblem: null, choice: null })).action, "Ver peso e escolher");
+  const chosen = { choiceProblem: null, choice: "DELIVERY", paymentSettled: false };
+  assert.equal(arrivalCard(view(chosen)).action, "Ver e pagar");
+  assert.equal(arrivalCard(view(chosen, { charges: [{ status: "PAYMENT_SUBMITTED" }] })).title, "Comprovativo em análise");
+  assert.equal(arrivalCard(view({ ...chosen, paymentSettled: true })).title, "O peso está pago");
+  assert.equal(arrivalCard({ orderId: 67, packageCount: 1, packagesAwaitingPickup: 0, handover: { choiceProblem: "x" } }), null);
+  assert.equal(arrivalCard(null).action, "Ver extrato");
 });

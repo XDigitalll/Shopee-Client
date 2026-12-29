@@ -370,7 +370,7 @@ export function OrderWeightSection({ orderId, order, payTo, onOrderChanged }: { 
   return (
     <section className="rounded-[28px] border bg-white p-5 shadow-sm sm:p-6" style={{ borderColor: BORDER }} aria-labelledby="weight-section-title">
       <h2 id="weight-section-title" className="text-lg font-black" style={{ color: INK, fontFamily: "'Sora', sans-serif" }}>Pacotes e cobrança por peso</h2>
-      <p className="mt-1 text-sm" style={{ color: MUTED }}>Nesta encomenda paga cada pacote pelo peso, quando chega ao nosso armazém. Escolha os pacotes, pague e envie o comprovativo.</p>
+      <p className="mt-1 text-sm" style={{ color: MUTED }}>Nesta encomenda paga cada pacote pelo peso, quando chega ao nosso armazém. {packages.length > 0 ? "Pague e envie o comprovativo." : "O peso e o valor aparecem aqui depois da pesagem."}</p>
 
       <div className="mt-4 space-y-4">
         {feedback ? <ClientFeedbackBanner tone={feedback.tone} message={feedback.message} /> : null}
@@ -400,7 +400,7 @@ export function OrderWeightSection({ orderId, order, payTo, onOrderChanged }: { 
                 {view.totalWeightKg != null ? <span className="text-sm" style={{ color: MUTED }}>Peso total: <strong>{formatKg(view.totalWeightKg)}</strong></span> : null}
               </div>
               {packages.length === 0 ? (
-                <p className="mt-2 rounded-2xl border border-dashed px-4 py-5 text-center text-sm" style={{ borderColor: BORDER, color: MUTED }}>Ainda não chegou nenhum pacote desta encomenda.</p>
+                <p className="mt-2 rounded-2xl border border-dashed px-4 py-5 text-center text-sm" style={{ borderColor: BORDER, color: MUTED }}>{order.status === "ARRIVED" ? "A encomenda está na nossa sede e ainda não foi pesada. Por agora não tem de fazer nada." : "Ainda não chegou nenhum pacote desta encomenda."}</p>
               ) : (
                 <ul className="mt-2 space-y-3">
                   {packages.map((pkg) => (

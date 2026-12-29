@@ -263,6 +263,35 @@ export function handoverStage(view: WeightView | null | undefined): HandoverStag
   return waitingHere ? "waiting" : "hidden";
 }
 
+export type ArrivalCard = { title: string; text: string; action: string | null };
+
+/**
+ * Cartao da encomenda por peso que esta na sede, na lista de pedidos: diz so o que ja e verdade. Antes da pesagem nao
+ * promete peso nem pede escolhas. null = nada a dizer (ex.: todos os pacotes ja levantados).
+ */
+export function arrivalCard(view: WeightView | null | undefined): ArrivalCard | null {
+  const arrived = "A tua encomenda chegou à nossa sede";
+  if (!view) return { title: arrived, text: "Vê no extrato em que ponto está a pesagem.", action: "Ver extrato" };
+  if (Number(view.packageCount ?? 0) === 0) {
+    return { title: arrived, text: "Ainda vamos pesá-la. Não tens de fazer nada por agora: o peso e o valor aparecem aqui quando estiverem prontos.", action: null };
+  }
+  const stage = handoverStage(view);
+  if (stage === "hidden") return null;
+  if (stage === "waiting") {
+    return { title: "Estamos a tratar do peso da tua encomenda", text: "Já há pacotes pesados, mas o valor ainda não está fechado. Depois disso escolhes entre entrega e levantamento.", action: "Ver pacotes" };
+  }
+  const handover = view.handover!;
+  if (!handover.choice) {
+    return { title: "A tua encomenda já foi pesada", text: "Vê o peso, a fotografia da balança e o valor. Escolhe entre entrega e levantamento na sede.", action: "Ver peso e escolher" };
+  }
+  const chosen = `${handoverChoiceTitle(handover.choice)}.`;
+  if (handover.paymentSettled) return { title: "O peso está pago", text: `${chosen} A equipa está a preparar a tua encomenda.`, action: "Ver extrato" };
+  if ((view.charges ?? []).some((charge) => charge.status === "PAYMENT_SUBMITTED")) {
+    return { title: "Comprovativo em análise", text: `${chosen} Estamos a confirmar o pagamento do peso.`, action: "Ver extrato" };
+  }
+  return { title: "Falta pagar o peso", text: `${chosen} A encomenda só sai depois de confirmarmos o pagamento.`, action: "Ver e pagar" };
+}
+
 export function handoverChoiceTitle(choice: HandoverChoice) {
   return choice === "DELIVERY" ? "Entrega na sua morada" : "Levantamento na nossa sede";
 }
