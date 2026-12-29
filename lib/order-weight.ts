@@ -263,7 +263,34 @@ export function handoverStage(view: WeightView | null | undefined): HandoverStag
   return waitingHere ? "waiting" : "hidden";
 }
 
-export type ArrivalCard = { title: string; text: string; action: string | null };
+/**
+ * O que o cliente deve pelo peso neste momento, somando valores do backend: pacotes ainda sem cobranca, acerto da taxa
+ * minima e cobrancas por pagar. known = false enquanto algum valor nao for certo (nunca se mostra um total incompleto).
+ */
+export function weightDue(view: WeightView | null | undefined) {
+  const packages = (view?.packages ?? []).filter((pkg) => pkg.physicalStatus !== "VOIDED");
+  const cents = (value: WeightAmount) => Math.round((toWeightAmount(value) ?? 0) * 100);
+  const unbilled = requestablePackages(view);
+  const open = (view?.charges ?? []).filter((charge) => charge.status === "AWAITING_PAYMENT");
+  const sum = unbilled.reduce((total, pkg) => total + cents(pkg.amountMzn), 0) + Math.round(minimumTopUpDue(view) * 100)
+    + open.reduce((total, charge) => total + cents(charge.totalAmountMzn), 0);
+  const known = !packages.some((pkg) => pkg.correctionPending)
+    && unbilled.every((pkg) => toWeightAmount(pkg.amountMzn) !== null)
+    && open.every((charge) => toWeightAmount(charge.totalAmountMzn) !== null);
+  return {
+    weighed: packages.length > 0,
+    known,
+    dueMzn: sum / 100,
+    inReview: (view?.charges ?? []).some((charge) => charge.status === "PAYMENT_SUBMITTED"),
+    openCharge: open[0] ?? null,
+    unbilled,
+    /** Ainda pode chegar mais algum pacote desta encomenda. */
+    mayGrow: packages.length > 0 && !view?.allPackagesReceivedAt,
+  };
+}
+
+/** weightKg e amountMzn: para mostrar em grande; null = ainda nao se mostram. */
+export type ArrivalCard = { title: string; text: string; action: string | null; weightKg?: WeightAmount; amountMzn?: number | null };
 
 /**
  * Cartao da encomenda por peso que esta na sede, na lista de pedidos: diz so o que ja e verdade. Antes da pesagem nao
@@ -277,19 +304,31 @@ export function arrivalCard(view: WeightView | null | undefined): ArrivalCard | 
   }
   const stage = handoverStage(view);
   if (stage === "hidden") return null;
+  const due = weightDue(view);
+  const values = { weightKg: view.totalWeightKg ?? null, amountMzn: due.known && due.dueMzn > 0 ? due.dueMzn : null };
   if (stage === "waiting") {
-    return { title: "Estamos a tratar do peso da tua encomenda", text: "Já há pacotes pesados, mas o valor ainda não está fechado. Depois disso escolhes entre entrega e levantamento.", action: "Ver pacotes" };
+    if (due.inReview) return { title: "Comprovativo em análise", text: "Estamos a confirmar o pagamento do peso.", action: "Ver peso e valor", ...values };
+    return {
+      title: "Já pesámos a tua encomenda",
+      text: due.mayGrow
+        ? "Estamos a confirmar se chegaram todos os pacotes. Se chegar mais algum, o valor dele soma-se a este."
+        : "Paga o peso e depois escolhes entre entrega e levantamento na sede.",
+      action: "Ver peso e valor",
+      ...values,
+    };
   }
   const handover = view.handover!;
   if (!handover.choice) {
-    return { title: "A tua encomenda já foi pesada", text: "Vê o peso, a fotografia da balança e o valor. Escolhe entre entrega e levantamento na sede.", action: "Ver peso e escolher" };
+    return handover.paymentSettled
+      ? { title: "O peso está pago", text: "Falta só escolheres entre entrega e levantamento na sede.", action: "Escolher como receber", weightKg: values.weightKg }
+      : { title: "Já pesámos a tua encomenda", text: "Paga o peso e escolhe entre entrega e levantamento na sede.", action: "Pagar e escolher", ...values };
   }
   const chosen = `${handoverChoiceTitle(handover.choice)}.`;
   if (handover.paymentSettled) return { title: "O peso está pago", text: `${chosen} A equipa está a preparar a tua encomenda.`, action: "Ver extrato" };
-  if ((view.charges ?? []).some((charge) => charge.status === "PAYMENT_SUBMITTED")) {
+  if (due.inReview) {
     return { title: "Comprovativo em análise", text: `${chosen} Estamos a confirmar o pagamento do peso.`, action: "Ver extrato" };
   }
-  return { title: "Falta pagar o peso", text: `${chosen} A encomenda só sai depois de confirmarmos o pagamento.`, action: "Ver e pagar" };
+  return { title: "Falta pagar o peso", text: `${chosen} A encomenda só sai depois de confirmarmos o pagamento.`, action: "Pagar o peso", ...values };
 }
 
 export function handoverChoiceTitle(choice: HandoverChoice) {

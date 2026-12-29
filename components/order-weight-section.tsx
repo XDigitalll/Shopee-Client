@@ -26,6 +26,7 @@ import {
   validateTransferProof,
   weightBase,
   weightChargeStatus,
+  weightDue,
   weightItemLabel,
   weightPackageStatus,
   weightPaymentMethod,
@@ -138,7 +139,7 @@ function ChargeRequestForm({ orderId, view, onDone, onCancel }: { orderId: numbe
         onDone("");
         return;
       }
-      onDone("Pedido registado. A cobrança aparece mais abaixo; pague e envie o comprovativo.");
+      onDone("Pedido registado. O valor a pagar está em «Pagamentos»: pague e envie o comprovativo.");
     } catch (failure) {
       setError(messageOf(failure, "Não foi possível registar o pedido."));
     } finally {
@@ -171,10 +172,87 @@ function ChargeRequestForm({ orderId, view, onDone, onCancel }: { orderId: numbe
       ) : null}
       {error ? <ClientFeedbackBanner tone="error" message={error} /> : null}
       <div className="flex flex-wrap gap-3">
-        <button type="submit" disabled={busy} aria-busy={busy} className={primaryButton} style={{ background: RED }}>{busy ? "A registar…" : "Pedir cobrança"}</button>
+        <button type="submit" disabled={busy} aria-busy={busy} className={primaryButton} style={{ background: RED }}>{busy ? "A registar…" : "Continuar"}</button>
         <button type="button" disabled={busy} className={ghostButton} style={{ borderColor: BORDER, color: INK }} onClick={onCancel}>Fechar</button>
       </div>
     </form>
+  );
+}
+
+/**
+ * O valor do peso e um so botao para o pagar. Se ainda nao houver cobranca, cria-a com todos os pacotes por cobrar (o
+ * mesmo pedido de sempre) e abre logo o envio do comprovativo.
+ */
+function WeightDueCard({ orderId, view, onPay, onRequested }: { orderId: number; view: WeightView; onPay: (chargeId: number) => void; onRequested: () => Promise<void> }) {
+  const due = weightDue(view);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const keyRef = useRef<KeyState>(null);
+  // Bloqueio imediato: o estado `busy` so muda no proximo render, e um duplo clique enviaria dois pedidos.
+  const lock = useRef(false);
+  if (!due.weighed) return null;
+
+  async function pay() {
+    if (busy || lock.current) return;
+    if (due.openCharge) {
+      onPay(due.openCharge.id);
+      return;
+    }
+    const packageIds = due.unbilled.map((pkg) => pkg.id).sort((a, b) => a - b);
+    keyRef.current = keyForPayload(keyRef.current, `charge:${packageIds.join(",")}`);
+    lock.current = true;
+    setBusy(true);
+    setError("");
+    try {
+      const result = await apiFetch<{ status?: string; outcomeNote?: string | null }>(`${weightBase(orderId)}/charge-requests`, {
+        method: "POST",
+        headers: { "Idempotency-Key": keyRef.current.key },
+        body: JSON.stringify({ packageIds }),
+      });
+      if (result?.status === "REJECTED") {
+        setError(result.outcomeNote || "Não foi possível preparar o pagamento. Tente daqui a pouco.");
+      }
+      // Resposta recebida: um pedido futuro (por exemplo, depois de cancelar esta cobranca) leva outra chave.
+      keyRef.current = null;
+      await onRequested();
+    } catch (failure) {
+      setError(messageOf(failure, "Não foi possível preparar o pagamento."));
+    } finally {
+      lock.current = false;
+      setBusy(false);
+    }
+  }
+
+  const packages = (view.packages ?? []).filter((pkg) => pkg.physicalStatus !== "VOIDED");
+  const settled = Boolean(view.handover?.paymentSettled) && due.dueMzn === 0;
+  return (
+    <div className="rounded-2xl border p-4" style={{ borderColor: BORDER, background: "#FFF8F5" }} data-weight-due>
+      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+        <div>
+          <p className="text-sm font-semibold" style={{ color: MUTED }}>{due.dueMzn > 0 ? "A pagar pelo peso" : "Peso da encomenda"}</p>
+          <p className="mt-1 text-3xl font-black" style={{ color: due.dueMzn > 0 ? RED : INK, fontFamily: "'Sora', sans-serif" }}>
+            {due.dueMzn > 0 ? (due.known ? money(due.dueMzn) : "A rever") : formatKg(view.totalWeightKg)}
+          </p>
+        </div>
+        {settled ? <Pill label="Peso pago" tone="success" /> : due.inReview ? <Pill label="Comprovativo em análise" tone="info" /> : null}
+        {due.dueMzn > 0 && due.known ? (
+          <button type="button" disabled={busy} aria-busy={busy} className={`${primaryButton} min-h-12 w-full sm:w-auto`} style={{ background: RED }} onClick={() => void pay()}>
+            {busy ? "A preparar…" : due.openCharge ? `Pagar ${money(due.openCharge.totalAmountMzn)}` : `Pagar ${money(due.dueMzn)}`}
+          </button>
+        ) : null}
+      </div>
+      <ul className="mt-3 space-y-1 text-sm" style={{ color: INK }}>
+        {packages.map((pkg) => (
+          <li key={pkg.id}>
+            {packages.length > 1 ? `Pacote ${pkg.packageNo}: ` : ""}{formatKg(pkg.weightKg)}{pkg.ratePerKg != null ? ` × ${money(pkg.ratePerKg)} por kg` : ""} = <strong>{money(pkg.amountMzn)}</strong>
+          </li>
+        ))}
+        {minimumTopUpDue(view) > 0 ? <li>Acerto da taxa mínima: <strong>{formatMoney(minimumTopUpDue(view))}</strong></li> : null}
+      </ul>
+      {!due.known ? <p className="mt-2 text-sm" style={{ color: "#C2410C" }}>Estamos a rever o peso. O valor aparece aqui quando estiver certo.</p> : null}
+      {due.mayGrow ? <p className="mt-2 text-sm" style={{ color: MUTED }}>Estamos a confirmar se chegaram todos os pacotes. Se chegar mais algum, é cobrado à parte.</p> : null}
+      {error ? <div className="mt-3"><ClientFeedbackBanner tone="error" message={error} /></div> : null}
+    </div>
   );
 }
 
@@ -322,10 +400,13 @@ export function OrderWeightSection({ orderId, order, payTo, onOrderChanged }: { 
 
   const load = useCallback(async () => {
     try {
-      setView(await apiFetch<WeightView>(weightBase(orderId)));
+      const next = await apiFetch<WeightView>(weightBase(orderId));
+      setView(next);
       setLoadError("");
+      return next;
     } catch (failure) {
       setLoadError(messageOf(failure, "Não foi possível carregar os pacotes desta encomenda."));
+      return null;
     }
   }, [orderId]);
 
@@ -363,14 +444,21 @@ export function OrderWeightSection({ orderId, order, payTo, onOrderChanged }: { 
     }
   }
 
+  /** Abre o envio do comprovativo desta cobranca e leva o ecra ate la. */
+  function openProof(chargeId: number) {
+    setFeedback(null);
+    setOpen({ kind: "proof", chargeId });
+    window.setTimeout(() => document.getElementById(`weight-charge-${chargeId}`)?.scrollIntoView({ behavior: "smooth", block: "start" }), 80);
+  }
+
   const packages = view?.packages ?? [];
   const charges = view?.charges ?? [];
   const requests = view?.requests ?? [];
 
   return (
-    <section className="rounded-[28px] border bg-white p-5 shadow-sm sm:p-6" style={{ borderColor: BORDER }} aria-labelledby="weight-section-title">
-      <h2 id="weight-section-title" className="text-lg font-black" style={{ color: INK, fontFamily: "'Sora', sans-serif" }}>Pacotes e cobrança por peso</h2>
-      <p className="mt-1 text-sm" style={{ color: MUTED }}>Nesta encomenda paga cada pacote pelo peso, quando chega ao nosso armazém. {packages.length > 0 ? "Pague e envie o comprovativo." : "O peso e o valor aparecem aqui depois da pesagem."}</p>
+    <section id="peso" className="scroll-mt-24 rounded-[28px] border bg-white p-5 shadow-sm sm:p-6" style={{ borderColor: BORDER }} aria-labelledby="weight-section-title">
+      <h2 id="weight-section-title" className="text-lg font-black" style={{ color: INK, fontFamily: "'Sora', sans-serif" }}>Peso da encomenda</h2>
+      <p className="mt-1 text-sm" style={{ color: MUTED }}>{packages.length > 0 ? "Pague o peso, envie o comprovativo e escolha como quer receber." : "O peso e o valor aparecem aqui depois da pesagem."}</p>
 
       <div className="mt-4 space-y-4">
         {feedback ? <ClientFeedbackBanner tone={feedback.tone} message={feedback.message} /> : null}
@@ -383,62 +471,26 @@ export function OrderWeightSection({ orderId, order, payTo, onOrderChanged }: { 
           <p className="text-sm" style={{ color: MUTED }}>A carregar os pacotes…</p>
         ) : (
           <>
-            <OrderHandoverChoice order={order} view={view} onChanged={() => { void load(); onOrderChanged(); }} />
+            <WeightDueCard
+              orderId={orderId}
+              view={view}
+              onPay={openProof}
+              onRequested={async () => {
+                const next = await load();
+                const charge = weightDue(next).openCharge;
+                if (charge) openProof(charge.id);
+              }}
+            />
 
-            {showPickupCode(view) ? (
-              <div className="rounded-2xl border p-4" style={{ borderColor: BORDER, background: "#FFF8F5" }}>
-                <p className="text-xs font-black uppercase tracking-[0.14em]" style={{ color: MUTED }}>Código de levantamento</p>
-                <p className="mt-1 text-2xl font-black tracking-[0.2em]" style={{ color: INK, fontFamily: "'Sora', sans-serif" }}>{view.pickupCode}</p>
-                <p className="mt-1 text-xs" style={{ color: MUTED }}>Mostre este código no balcão ou ao estafeta. Não o partilhe com mais ninguém.</p>
-                <button type="button" disabled={codeBusy} className={`${ghostButton} mt-3`} style={{ borderColor: BORDER, color: INK }} onClick={() => setConfirmCode(true)}>Pedir código novo</button>
-              </div>
-            ) : null}
-
+            {charges.length ? (
             <div>
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-base font-black" style={{ color: INK }}>Pacotes{view.packageCount != null ? ` (${view.packageCount})` : ""}</h3>
-                {view.totalWeightKg != null ? <span className="text-sm" style={{ color: MUTED }}>Peso total: <strong>{formatKg(view.totalWeightKg)}</strong></span> : null}
-              </div>
-              {packages.length === 0 ? (
-                <p className="mt-2 rounded-2xl border border-dashed px-4 py-5 text-center text-sm" style={{ borderColor: BORDER, color: MUTED }}>{order.status === "ARRIVED" ? "A encomenda está na nossa sede e ainda não foi pesada. Por agora não tem de fazer nada." : "Ainda não chegou nenhum pacote desta encomenda."}</p>
-              ) : (
-                <ul className="mt-2 space-y-3">
-                  {packages.map((pkg) => (
-                    <li key={pkg.id} className="rounded-2xl border p-4" style={{ borderColor: BORDER, opacity: pkg.physicalStatus === "VOIDED" ? 0.7 : 1 }}>
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <p className="text-sm font-black" style={{ color: INK }}>Pacote {pkg.packageNo}</p>
-                        <Pill {...weightPackageStatus(pkg, Boolean(view.pickupBlockedByRefund))} />
-                      </div>
-                      <dl className="mt-3 grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
-                        <div><dt style={{ color: MUTED }}>Peso</dt><dd className="font-bold">{formatKg(pkg.weightKg)}</dd></div>
-                        <div><dt style={{ color: MUTED }}>Valor</dt><dd className="font-black" style={{ color: RED }}>{money(pkg.amountMzn)}</dd></div>
-                        <div><dt style={{ color: MUTED }}>Chegou</dt><dd className="font-bold">{pkg.receivedAt ? formatDate(pkg.receivedAt) : "--"}</dd></div>
-                      </dl>
-                      {hasScalePhoto(pkg) ? <ScalePhoto orderId={orderId} pkg={pkg} /> : null}
-                    </li>
-                  ))}
-                </ul>
-              )}
-              {canRequestCharge(view) ? (
-                open?.kind === "charge" ? (
-                  <ChargeRequestForm orderId={orderId} view={view} onDone={done} onCancel={() => setOpen(null)} />
-                ) : (
-                  <button type="button" className={`${primaryButton} mt-3`} style={{ background: RED }} onClick={() => { setFeedback(null); setOpen({ kind: "charge" }); }}>Pedir cobrança</button>
-                )
-              ) : null}
-            </div>
-
-            <div>
-              <h3 className="text-base font-black" style={{ color: INK }}>Cobranças</h3>
-              {charges.length === 0 ? (
-                <p className="mt-2 rounded-2xl border border-dashed px-4 py-5 text-center text-sm" style={{ borderColor: BORDER, color: MUTED }}>Ainda não há cobranças nesta encomenda.</p>
-              ) : (
+              <h3 className="text-base font-black" style={{ color: INK }}>{charges.length === 1 ? "Pagamento" : "Pagamentos"}</h3>
                 <ul className="mt-2 space-y-3">
                   {charges.map((charge) => {
                     const payments = chargePayments(view, charge.id);
                     const items = (charge.items ?? []).filter((item) => item.active !== false);
                     return (
-                      <li key={charge.id} className="rounded-2xl border p-4" style={{ borderColor: BORDER }}>
+                      <li key={charge.id} id={`weight-charge-${charge.id}`} className="scroll-mt-24 rounded-2xl border p-4" style={{ borderColor: BORDER }}>
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <p className="text-sm font-black" style={{ color: INK }}>Cobrança n.º {charge.chargeNo}</p>
                           <Pill {...weightChargeStatus(charge.status)} />
@@ -496,7 +548,52 @@ export function OrderWeightSection({ orderId, order, payTo, onOrderChanged }: { 
                     );
                   })}
                 </ul>
+            </div>
+            ) : null}
+
+            <OrderHandoverChoice order={order} view={view} onChanged={() => { void load(); onOrderChanged(); }} />
+
+            {showPickupCode(view) ? (
+              <div className="rounded-2xl border p-4" style={{ borderColor: BORDER, background: "#FFF8F5" }}>
+                <p className="text-xs font-black uppercase tracking-[0.14em]" style={{ color: MUTED }}>Código de levantamento</p>
+                <p className="mt-1 text-2xl font-black tracking-[0.2em]" style={{ color: INK, fontFamily: "'Sora', sans-serif" }}>{view.pickupCode}</p>
+                <p className="mt-1 text-xs" style={{ color: MUTED }}>Mostre este código no balcão ou ao estafeta. Não o partilhe com mais ninguém.</p>
+                <button type="button" disabled={codeBusy} className={`${ghostButton} mt-3`} style={{ borderColor: BORDER, color: INK }} onClick={() => setConfirmCode(true)}>Pedir código novo</button>
+              </div>
+            ) : null}
+
+            <div>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-base font-black" style={{ color: INK }}>Pacotes{view.packageCount != null ? ` (${view.packageCount})` : ""}</h3>
+                {view.totalWeightKg != null ? <span className="text-sm" style={{ color: MUTED }}>Peso total: <strong>{formatKg(view.totalWeightKg)}</strong></span> : null}
+              </div>
+              {packages.length === 0 ? (
+                <p className="mt-2 rounded-2xl border border-dashed px-4 py-5 text-center text-sm" style={{ borderColor: BORDER, color: MUTED }}>{order.status === "ARRIVED" ? "A encomenda está na nossa sede e ainda não foi pesada. Por agora não tem de fazer nada." : "Ainda não chegou nenhum pacote desta encomenda."}</p>
+              ) : (
+                <ul className="mt-2 space-y-3">
+                  {packages.map((pkg) => (
+                    <li key={pkg.id} className="rounded-2xl border p-4" style={{ borderColor: BORDER, opacity: pkg.physicalStatus === "VOIDED" ? 0.7 : 1 }}>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p className="text-sm font-black" style={{ color: INK }}>Pacote {pkg.packageNo}</p>
+                        <Pill {...weightPackageStatus(pkg, Boolean(view.pickupBlockedByRefund))} />
+                      </div>
+                      <dl className="mt-3 grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
+                        <div><dt style={{ color: MUTED }}>Peso</dt><dd className="font-bold">{formatKg(pkg.weightKg)}</dd></div>
+                        <div><dt style={{ color: MUTED }}>Valor</dt><dd className="font-black" style={{ color: RED }}>{money(pkg.amountMzn)}</dd></div>
+                        <div><dt style={{ color: MUTED }}>Chegou</dt><dd className="font-bold">{pkg.receivedAt ? formatDate(pkg.receivedAt) : "--"}</dd></div>
+                      </dl>
+                      {hasScalePhoto(pkg) ? <ScalePhoto orderId={orderId} pkg={pkg} /> : null}
+                    </li>
+                  ))}
+                </ul>
               )}
+              {canRequestCharge(view) && requestablePackages(view).length > 1 ? (
+                open?.kind === "charge" ? (
+                  <ChargeRequestForm orderId={orderId} view={view} onDone={done} onCancel={() => setOpen(null)} />
+                ) : (
+                  <button type="button" className={`${ghostButton} mt-3`} style={{ borderColor: BORDER, color: INK }} onClick={() => { setFeedback(null); setOpen({ kind: "charge" }); }}>Pagar só alguns pacotes</button>
+                )
+              ) : null}
             </div>
 
             {requests.length ? (
