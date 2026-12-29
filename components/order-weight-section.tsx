@@ -6,6 +6,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 
 import { ClientConfirmDialog, ClientFeedbackBanner } from "@/components/client-feedback-state";
+import { OrderHandoverChoice } from "@/components/order-handover-choice";
 import { apiFetch } from "@/lib/api-client";
 import { formatDate, formatMoney } from "@/lib/format";
 import {
@@ -38,6 +39,7 @@ import {
   type WeightTone,
   type WeightView,
 } from "@/lib/order-weight";
+import type { Order } from "@/lib/types";
 
 const RED = "#E8431A";
 const BORDER = "#F2D4CC";
@@ -309,7 +311,7 @@ function TransferProofForm({ orderId, charge, payTo, onDone, onCancel }: { order
 
 type Open = { kind: "charge" } | { kind: "cancel" | "proof"; chargeId: number } | null;
 
-export function OrderWeightSection({ orderId, payTo }: { orderId: number; payTo?: ReactNode }) {
+export function OrderWeightSection({ orderId, order, payTo, onOrderChanged }: { orderId: number; order: Order; payTo?: ReactNode; onOrderChanged: () => void }) {
   const [view, setView] = useState<WeightView | null>(null);
   const [loadError, setLoadError] = useState("");
   const [feedback, setFeedback] = useState<Feedback>(null);
@@ -381,6 +383,8 @@ export function OrderWeightSection({ orderId, payTo }: { orderId: number; payTo?
           <p className="text-sm" style={{ color: MUTED }}>A carregar os pacotes…</p>
         ) : (
           <>
+            <OrderHandoverChoice order={order} view={view} onChanged={() => { void load(); onOrderChanged(); }} />
+
             {showPickupCode(view) ? (
               <div className="rounded-2xl border p-4" style={{ borderColor: BORDER, background: "#FFF8F5" }}>
                 <p className="text-xs font-black uppercase tracking-[0.14em]" style={{ color: MUTED }}>Código de levantamento</p>

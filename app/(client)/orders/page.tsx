@@ -1728,7 +1728,19 @@ export default function OrdersPage() {
           </div>
         )}
 
-        {(status === "ARRIVED" || status === "READY_FOR_DELIVERY" || status === "DELIVERY_FAILED") && order.deliveryMethod !== "STORE_PICKUP" && (isInternalCod || isExternal || order.lastIssueType || order.requiresAddressSelection || order.requiresAddressCreation || canChangeDeliveryAddress || order.canConfirmAddress) && (
+        {status === "ARRIVED" && order.weightBilled ? (
+          <div className="mt-5 rounded-[24px] border px-4 py-4" style={{ background: "#F5F3FF", borderColor: "#DDD6FE" }}>
+            <h3 className="text-base font-black" style={{ color: "#5B21B6", fontFamily: "'Sora', sans-serif" }}>A tua encomenda chegou à nossa sede</h3>
+            <p className="mt-1 text-sm" style={{ color: "#5B21B6" }}>
+              Vê o peso, a fotografia da balança e o valor. Paga e escolhe entre entrega e levantamento na sede.
+            </p>
+            <Link href={`/orders/${order.id}/billing`} className="mt-4 inline-flex w-full justify-center rounded-2xl px-4 py-2.5 text-sm font-black text-white sm:w-auto" style={{ background: RED }}>
+              Ver peso e escolher
+            </Link>
+          </div>
+        ) : null}
+
+        {(status === "ARRIVED" || status === "READY_FOR_DELIVERY" || status === "DELIVERY_FAILED") && !(status === "ARRIVED" && order.weightBilled) && order.deliveryMethod !== "STORE_PICKUP" && (isInternalCod || isExternal || order.lastIssueType || order.requiresAddressSelection || order.requiresAddressCreation || canChangeDeliveryAddress || order.canConfirmAddress) && (
           <div className="mt-5 rounded-[24px] border px-4 py-4" style={{ background: "#F5F3FF", borderColor: "#DDD6FE" }}>
             {order.lastIssueType ? (
               <>
