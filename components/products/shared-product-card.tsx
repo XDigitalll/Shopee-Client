@@ -16,6 +16,8 @@ export type SharedProductCardProps = {
   price: number; originalPrice?: number | null;
   pricePrefix?: string; badges?: string[]; availability?: string | null; availabilityTone?: "neutral" | "danger";
   priceLabel?: string | null;
+  /** Linha curta por baixo do preço (ex.: "+ peso à chegada"). */
+  priceNote?: string | null;
   actionLabel: string; actionIcon?: ReactNode; actionDisabled?: boolean; actionPending?: boolean;
   onAction?: (event: MouseEvent<HTMLButtonElement>) => void; feedback?: ReactNode;
 };
@@ -117,7 +119,7 @@ function CardGallery({ href, name, images, badges }: { href: string; name: strin
   );
 }
 
-export function SharedProductCard({ href, name, imageUrl, imageUrls, price, originalPrice, pricePrefix, priceLabel, badges = [], availability, availabilityTone = "neutral", actionLabel, actionIcon, actionDisabled = false, actionPending = false, onAction, feedback }: SharedProductCardProps) {
+export function SharedProductCard({ href, name, imageUrl, imageUrls, price, originalPrice, pricePrefix, priceLabel, priceNote, badges = [], availability, availabilityTone = "neutral", actionLabel, actionIcon, actionDisabled = false, actionPending = false, onAction, feedback }: SharedProductCardProps) {
   const hasDiscount = Number(originalPrice) > Number(price);
   const discount = hasDiscount ? Math.round((1 - Number(price) / Number(originalPrice)) * 100) : 0;
   const visibleBadges = [...(discount > 0 ? [`-${discount}%`] : []), ...badges].slice(0, 2);
@@ -127,7 +129,7 @@ export function SharedProductCard({ href, name, imageUrl, imageUrls, price, orig
       <CardGallery href={href} name={name} images={images} badges={visibleBadges} />
       <div className="flex flex-1 flex-col gap-2 p-3">
         <Link href={href} className="line-clamp-2 min-h-10 text-sm font-bold leading-snug text-[#1A1410]">{name}</Link>
-        <div className="mt-auto pt-1">{hasDiscount ? <p className="text-xs line-through text-[#B0B7C3]">{formatMoney(Number(originalPrice))}</p> : null}<p className="font-[family-name:var(--font-sora)] text-base font-black text-[#E8431A] sm:text-lg">{priceLabel || <>{pricePrefix}{formatMoney(price)}</>}</p></div>
+        <div className="mt-auto pt-1">{hasDiscount ? <p className="text-xs line-through text-[#B0B7C3]">{formatMoney(Number(originalPrice))}</p> : null}<p className="font-[family-name:var(--font-sora)] text-base font-black text-[#E8431A] sm:text-lg">{priceLabel || <>{pricePrefix}{formatMoney(price)}</>}</p>{priceNote ? <p className="text-xs font-semibold text-[#7A5712]">{priceNote}</p> : null}</div>
         {availability ? <p className="text-xs" style={{ color: availabilityTone === "danger" ? "#EF4444" : "#6B7280" }}>{availability}</p> : null}
         {onAction ? <button type="button" onClick={onAction} disabled={actionDisabled || actionPending} aria-busy={Boolean(actionPending)} className="mt-1 flex w-full items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-bold text-white transition-all" style={{ background: actionDisabled || actionPending ? "#D1D5DB" : RED, cursor: actionPending ? "progress" : actionDisabled ? "not-allowed" : "pointer" }} onMouseEnter={(e) => { if (!actionDisabled && !actionPending) e.currentTarget.style.background = RED_HOVER; }} onMouseLeave={(e) => { if (!actionDisabled && !actionPending) e.currentTarget.style.background = RED; }}>{actionIcon}{actionLabel}</button> : <Link href={href} className="mt-1 flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#E8431A] py-2 text-xs font-bold text-white transition-all hover:bg-[#C0360F]">{actionIcon}{actionLabel}</Link>}
         {feedback}

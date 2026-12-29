@@ -4,6 +4,7 @@ import Link from "next/link";
 import { FormEvent, Suspense, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { SharedProductCard } from "@/components/products/shared-product-card";
+import { catalogWeightNote } from "@/lib/catalog-weight";
 import { catalogEstimatedDeliveryTime, catalogImage, type CatalogPage, type CatalogProduct } from "@/lib/catalog";
 import { GLOBAL_SEARCH_INPUT_ID, globalSearchHref } from "@/lib/global-search";
 import type { Product } from "@/lib/types";
@@ -223,6 +224,8 @@ function GlobalSearch() {
                     imageUrl={catalogImage(p)}
                     imageUrls={catalogCardImages(p)}
                     price={Number(p.finalPrice ?? 0)}
+                    priceLabel={p.pricingMode === "QUOTE_REQUIRED" ? "Preço sob consulta" : null}
+                    priceNote={catalogWeightNote(p)}
                     badges={[MADE_TO_ORDER.label]}
                     availability={`Prazo estimado: ${catalogEstimatedDeliveryTime(p)}`}
                     actionLabel="Ver produto"

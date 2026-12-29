@@ -40,6 +40,8 @@ export type CatalogProduct = {
   pricingMode?: "FIXED_PRICE" | "QUOTE_REQUIRED" | null;
   quoteMessage?: string | null;
   quoteResponseDeadline?: string | null;
+  /** Preço fixo: true = o peso paga-se à chegada a Maputo; false = já está no preço. Null nos produtos sob cotação. */
+  weightChargedOnArrival?: boolean | null;
   estimatedDeadline?: string | null;
   estimatedDeliveryTime?: string | null;
   featured: boolean;
