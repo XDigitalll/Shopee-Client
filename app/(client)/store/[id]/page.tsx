@@ -726,7 +726,7 @@ export default function ProductDetailPage({ source = "store" }: { source?: "stor
           <p className="text-xl font-bold text-gray-900">Produto não encontrado</p>
           <p className="mt-1 text-sm text-gray-500">O produto que procuras não está disponível.</p>
         </div>
-        {pageError && <p className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{pageError}</p>}
+        {pageError && <p role="alert" className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{pageError}</p>}
         <button type="button" onClick={() => router.back()} className="inline-flex items-center gap-1.5 rounded-full border px-5 py-2.5 text-sm font-semibold text-gray-700 transition hover:bg-gray-50">
           <ChevronLeftIcon /> Voltar à loja
         </button>
@@ -738,12 +738,12 @@ export default function ProductDetailPage({ source = "store" }: { source?: "stor
     <>
       {/* Lightbox */}
       {lightbox && activeImage && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/90 p-4" onClick={() => setLightbox(false)}>
-          <button type="button" className="absolute right-4 top-4 rounded-full bg-white/10 p-2 text-white transition hover:bg-white/20" onClick={() => setLightbox(false)}><XIcon /></button>
+        <div role="dialog" aria-modal="true" aria-label={`Fotos de ${product.name}`} className="fixed inset-0 z-[100] flex items-center justify-center bg-black/90 p-4" onClick={() => setLightbox(false)}>
+          <button type="button" aria-label="Fechar" data-dialog-close className="absolute right-4 top-4 rounded-full bg-white/10 p-2 text-white transition hover:bg-white/20" onClick={() => setLightbox(false)}><XIcon /></button>
           {images.length > 1 && (
             <>
-              <button type="button" className="absolute left-4 top-1/2 -translate-y-1/2 rounded-full bg-white/10 p-3 text-white transition hover:bg-white/20" onClick={(e) => { e.stopPropagation(); goImage(-1); }}><ChevronPrevIcon /></button>
-              <button type="button" className="absolute right-4 top-1/2 -translate-y-1/2 rounded-full bg-white/10 p-3 text-white transition hover:bg-white/20" onClick={(e) => { e.stopPropagation(); goImage(1); }}><ChevronNextIcon /></button>
+              <button type="button" aria-label="Foto anterior" className="absolute left-4 top-1/2 -translate-y-1/2 rounded-full bg-white/10 p-3 text-white transition hover:bg-white/20" onClick={(e) => { e.stopPropagation(); goImage(-1); }}><ChevronPrevIcon /></button>
+              <button type="button" aria-label="Foto seguinte" className="absolute right-4 top-1/2 -translate-y-1/2 rounded-full bg-white/10 p-3 text-white transition hover:bg-white/20" onClick={(e) => { e.stopPropagation(); goImage(1); }}><ChevronNextIcon /></button>
             </>
           )}
           <img
@@ -766,7 +766,7 @@ export default function ProductDetailPage({ source = "store" }: { source?: "stor
 
       {/* Toast feedback */}
       {feedback && (
-        <div className={`fixed bottom-[calc(env(safe-area-inset-bottom,0px)+164px)] left-1/2 z-[70] -translate-x-1/2 flex items-center gap-2 rounded-2xl border px-5 py-3 text-sm font-semibold shadow-xl lg:bottom-10 ${feedback.type === "success" ? "border-green-200 bg-white text-green-800" : feedback.type === "info" ? "border-orange-200 bg-white text-orange-800" : "border-red-200 bg-white text-red-700"}`}>
+        <div role={feedback.type === "error" ? "alert" : "status"} className={`fixed bottom-[calc(env(safe-area-inset-bottom,0px)+164px)] left-1/2 z-[140] w-max max-w-[92vw] -translate-x-1/2 flex items-center gap-2 rounded-2xl border px-5 py-3 text-sm font-semibold shadow-xl lg:bottom-10 ${feedback.type === "success" ? "border-green-200 bg-white text-green-800" : feedback.type === "info" ? "border-orange-200 bg-white text-orange-800" : "border-red-200 bg-white text-red-700"}`}>
           {feedback.type === "success" ? <CheckCircleIcon /> : null}
           {feedback.msg}
         </div>

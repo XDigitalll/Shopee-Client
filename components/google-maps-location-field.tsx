@@ -112,7 +112,7 @@ export function GoogleMapsLocationField({
       />
       {hint ? <p className="text-xs" style={{ color: "#8B7B74" }}>{hint}</p> : null}
       {locationMessage ? <p className="text-xs font-medium" style={{ color: locationMessage.startsWith("Localização") ? "#137A3D" : "#0C4A6E" }}>{locationMessage}</p> : null}
-      {error ? <p className="text-xs font-medium" style={{ color: "#B42318" }}>{error}</p> : null}
+      {error ? <p role="alert" className="text-xs font-medium" style={{ color: "#B42318" }}>{error}</p> : null}
     </div>
   );
 }

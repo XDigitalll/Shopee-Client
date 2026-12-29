@@ -382,7 +382,7 @@ function LoginPageContent() {
           <div className="relative z-10 max-w-xl space-y-8">
             <div className="space-y-4">
               <p className="text-sm font-semibold uppercase tracking-[0.28em] text-white/72">Plataforma oficial</p>
-              <h1 className="max-w-lg text-5xl font-black leading-[1.05] text-[#FFD4C2] xl:text-6xl">
+              <h1 className="max-w-lg text-4xl font-black leading-[1.05] text-[#FFD4C2] xl:text-5xl">
                 Compra global com suporte local e controlo total.
               </h1>
               <p className="max-w-lg text-base leading-8 text-white/82 xl:text-lg">
@@ -419,7 +419,7 @@ function LoginPageContent() {
             <ClientProcessingOverlay visible={isBusy} title={isLoginLoading ? "A entrar..." : "A criar conta..."} message="Não feches esta janela." />
             {verificationPrompt.open ? (
               <div className="absolute inset-0 z-20 flex items-center justify-center rounded-[32px] bg-white/96 p-5">
-                <div className="w-full rounded-[24px] border border-[#F1D4CB] bg-white p-5 shadow-xl">
+                <div role="dialog" aria-modal="true" aria-label="Verificação da conta" className="w-full rounded-[24px] border border-[#F1D4CB] bg-white p-5 shadow-xl">
                   <p className="text-sm font-black text-[#E8431A]">
                     {verificationPrompt.channel === "EMAIL" ? "Verifica o teu email" : "Conta criada por telefone"}
                   </p>
@@ -442,10 +442,12 @@ function LoginPageContent() {
                         value={verificationCode}
                         onChange={(event) => setVerificationCode(event.target.value.replace(/\D/g, ""))}
                         placeholder="000000"
+                        aria-label="Código recebido"
+                        autoComplete="one-time-code"
                         className="w-full rounded-2xl border border-[#E8DAD4] bg-[#FFFBFA] px-4 py-3.5 text-center text-xl font-black tracking-[0.35em] outline-none transition focus:border-[#E8431A]"
                       />
                       {verificationError ? (
-                        <div className="rounded-2xl border border-[#F5D0D0] bg-[#FCEBEB] px-4 py-3 text-sm font-medium text-[#A53B32]">
+                        <div role="alert" className="rounded-2xl border border-[#F5D0D0] bg-[#FCEBEB] px-4 py-3 text-sm font-medium text-[#A53B32]">
                           {verificationError}
                         </div>
                       ) : null}
@@ -610,7 +612,7 @@ function LoginPageContent() {
                 ) : null}
 
                 {registerError ? (
-                  <div className="mb-5 rounded-2xl border border-[#F5D0D0] bg-[#FCEBEB] px-4 py-3 text-sm font-medium text-[#A53B32]">
+                  <div role="alert" className="mb-5 rounded-2xl border border-[#F5D0D0] bg-[#FCEBEB] px-4 py-3 text-sm font-medium text-[#A53B32]">
                     {registerError || registerAction.error}
                   </div>
                 ) : registerAction.error ? (

@@ -227,7 +227,7 @@ export default function TrackOrderPage({ params }: { params: Promise<{ reference
           </div>
 
           {error && (
-            <p className="rounded-2xl border px-4 py-3 text-sm font-semibold" style={{ borderColor: "#FCA5A5", background: "#FFF5F5", color: "#B42318" }}>
+            <p role="alert" className="rounded-2xl border px-4 py-3 text-sm font-semibold" style={{ borderColor: "#FCA5A5", background: "#FFF5F5", color: "#B42318" }}>
               {error}
             </p>
           )}

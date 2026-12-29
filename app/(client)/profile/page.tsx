@@ -1830,7 +1830,7 @@ export default function ProfilePage() {
         </main>
       </div>
       <ClientFeedbackDock
-        feedback={feedback ? { type: "success", msg: feedback } : dangerFeedback ? { type: "error", msg: dangerFeedback } : null}
+        feedback={feedback ? { type: "success", msg: feedback } : dangerFeedback && !verifySent ? { type: "error", msg: dangerFeedback } : null}
         onClose={() => {
           setFeedback("");
           setDangerFeedback("");
@@ -1863,13 +1863,13 @@ export default function ProfilePage() {
       />
       {verifySent && verifyChannel ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 px-4">
-          <div className="w-full max-w-md rounded-[28px] bg-white p-6 shadow-2xl" style={{ border: "1px solid #F2D4CC" }}>
+          <div role="dialog" aria-modal="true" aria-labelledby="verify-code-title" className="w-full max-w-md rounded-[28px] bg-white p-6 shadow-2xl" style={{ border: "1px solid #F2D4CC" }}>
             <div className="flex items-start justify-between gap-4">
               <div>
                 <p className="text-sm font-semibold" style={{ color: RED }}>
                   {verifyChannel === "PHONE" ? "Verificação por WhatsApp" : "Verificação de email"}
                 </p>
-                <h3 className="mt-1 text-2xl font-black" style={{ color: TEXT, fontFamily: "'Sora', sans-serif" }}>
+                <h3 id="verify-code-title" className="mt-1 text-2xl font-black" style={{ color: TEXT, fontFamily: "'Sora', sans-serif" }}>
                   Introduz o codigo recebido
                 </h3>
               </div>
@@ -1880,6 +1880,8 @@ export default function ProfilePage() {
                   setVerifyChannel(null);
                   setVerifyCode("");
                 }}
+                aria-label="Fechar"
+                data-dialog-close
                 className="rounded-full px-3 py-1 text-sm font-black"
                 style={{ background: "#FFF0EC", color: RED_DARK }}
               >
@@ -1894,11 +1896,14 @@ export default function ProfilePage() {
               inputMode="numeric"
               maxLength={6}
               placeholder="000000"
+              aria-label="Código recebido"
+              autoComplete="one-time-code"
               value={verifyCode}
               onChange={(event) => setVerifyCode(event.target.value.replace(/\D/g, ""))}
               className="mt-5 w-full rounded-2xl border px-4 py-3 text-center text-2xl font-black tracking-[0.35em] outline-none"
               style={inputStyle}
             />
+            {dangerFeedback ? <p role="alert" className="mt-3 text-sm font-bold" style={{ color: "#B42318" }}>{dangerFeedback}</p> : null}
             <div className="mt-5 flex flex-wrap gap-3">
               <button
                 type="button"

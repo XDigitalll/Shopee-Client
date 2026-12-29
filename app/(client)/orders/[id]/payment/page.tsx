@@ -1903,6 +1903,7 @@ export default function OrderPaymentPage() {
         {/* Feedback banner */}
         {feedback ? (
           <div
+            role={feedback.type === "success" ? "status" : "alert"}
             className="mt-4 rounded-2xl border px-4 py-3 text-sm"
             style={
               feedback.type === "success"
@@ -2072,6 +2073,7 @@ export default function OrderPaymentPage() {
 
               {fieldError ? (
                 <div
+                  role="alert"
                   className="mt-3 rounded-2xl border px-4 py-3 text-sm"
                   style={{ background: "#FFF5F5", borderColor: "#FECACA", color: "#B42318" }}
                 >

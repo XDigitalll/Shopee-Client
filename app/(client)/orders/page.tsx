@@ -930,8 +930,9 @@ export default function OrdersPage() {
     setConfirmAction({ kind: "cancel_order", orderId });
   };
 
-  const handleCancel = async (orderId: number, reason?: string) => {
-    if (!token) return;
+  /** true quando o pedido ficou mesmo cancelado (a janela só fecha nesse caso). */
+  const handleCancel = async (orderId: number, reason?: string): Promise<boolean> => {
+    if (!token) return false;
     const orderLabel = orderDisplayCode(orders.find((order) => order.id === orderId));
     setBusyOrderId(orderId);
     try {
@@ -948,9 +949,13 @@ export default function OrdersPage() {
         setFeedback({ type: "success", msg: `Pedido ${orderLabel} cancelado com sucesso.` });
         await loadOrders();
       }
+      return true;
     } catch (error) {
       console.error("[cancel order]", error);
-      setFeedback({ type: "error", msg: error instanceof Error ? error.message : "Não foi possível cancelar o pedido." });
+      const msg = error instanceof Error ? error.message : "Não foi possível cancelar o pedido.";
+      if (reason !== undefined) setCancelReasonError(msg);
+      else setFeedback({ type: "error", msg });
+      return false;
     } finally {
       setBusyOrderId(null);
     }
@@ -2131,7 +2136,7 @@ export default function OrdersPage() {
             rows={3}
           />
         ) : orderGroups.length === 0 ? (
-          <div className="rounded-[28px] border-2 border-dashed bg-white px-6 py-16 text-center" style={{ borderColor: "#F2D4CC" }}>
+          <div className="rounded-[28px] border-2 border-dashed bg-white px-6 py-10 text-center" style={{ borderColor: "#F2D4CC" }}>
             <div className="mx-auto flex w-fit items-center justify-center rounded-full bg-[#FFF8F5] p-4"><EmptyIcon /></div>
             <h2 className="mt-4 text-xl font-black" style={{ color: "#1A1410", fontFamily: "'Sora', sans-serif" }}>Nenhum pedido encontrado</h2>
             <p className="mt-2 text-sm" style={{ color: "#6B7280" }}>Troca o filtro acima ou faz uma nova encomenda.</p>
@@ -2225,19 +2230,22 @@ export default function OrdersPage() {
               }}
               rows={4}
               maxLength={1000}
+              aria-invalid={Boolean(cancelReasonError)}
+              aria-describedby={cancelReasonError ? "cancel-reason-error" : undefined}
               className="mt-2 w-full rounded-2xl border px-4 py-3 text-sm font-semibold outline-none transition focus:ring-4"
               style={{ borderColor: cancelReasonError ? "#FCA5A5" : "#F2D4CC", color: "#1A1410", background: "#FFF8F5" }}
               placeholder="Ex.: Quero alterar o produto antes de pedir nova cotação."
               disabled={busyOrderId === confirmAction.orderId}
             />
             {cancelReasonError && (
-              <p className="mt-2 text-xs font-bold" style={{ color: "#B91C1C" }}>{cancelReasonError}</p>
+              <p id="cancel-reason-error" role="alert" className="mt-2 text-sm font-bold" style={{ color: "#B91C1C" }}>{cancelReasonError}</p>
             )}
 
             <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
               <button
                 type="button"
                 onClick={closeConfirmAction}
+                data-dialog-close
                 disabled={busyOrderId === confirmAction.orderId}
                 className="rounded-2xl border px-5 py-3 text-sm font-black"
                 style={{ borderColor: "#E5E7EB", color: "#374151", background: "white" }}
@@ -2252,7 +2260,7 @@ export default function OrdersPage() {
                     setCancelReasonError("Indica o motivo do cancelamento.");
                     return;
                   }
-                  void handleCancel(confirmAction.orderId, cleanReason).then(closeConfirmAction);
+                  void handleCancel(confirmAction.orderId, cleanReason).then((cancelled) => { if (cancelled) closeConfirmAction(); });
                 }}
                 aria-busy={busyOrderId === confirmAction.orderId}
                 disabled={busyOrderId === confirmAction.orderId}

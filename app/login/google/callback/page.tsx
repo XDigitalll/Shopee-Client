@@ -181,7 +181,7 @@ function GoogleCallbackContent() {
       <main className="flex min-h-screen items-center justify-center bg-[#FFF8F5] px-5">
         <div className="w-full max-w-md rounded-[32px] border border-[#F1D4CB] bg-white p-8 text-center shadow-[0_30px_80px_rgba(232,67,26,0.08)]">
           <h1 className="text-2xl font-black text-[#1A1410]">Problema no login</h1>
-          <p className="mt-3 text-sm leading-7 text-[#6D625C]">
+          <p role="alert" className="mt-3 text-sm leading-7 text-[#6D625C]">
             {errorMessage}
           </p>
           <div className="mt-6 flex flex-col gap-3">

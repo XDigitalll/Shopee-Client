@@ -76,7 +76,7 @@ export default function ForgotPasswordPage() {
               </p>
 
               {error && (
-                <div className="mt-4 rounded-2xl border border-[#FECACA] bg-[#FEF2F2] px-4 py-3 text-sm text-[#B42318]">
+                <div role="alert" className="mt-4 rounded-2xl border border-[#FECACA] bg-[#FEF2F2] px-4 py-3 text-sm text-[#B42318]">
                   {error}
                 </div>
               )}

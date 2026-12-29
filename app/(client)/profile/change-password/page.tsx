@@ -137,13 +137,13 @@ function ChangePasswordPageContent() {
       ) : null}
 
       {feedback ? (
-        <div className="mt-5 rounded-2xl border px-4 py-3 text-sm font-medium" style={{ background: "#ECFDF5", color: "#166534", borderColor: "#BBF7D0" }}>
+        <div className="mt-5 rounded-2xl border px-4 py-3 text-sm font-medium" role="status" style={{ background: "#ECFDF5", color: "#166534", borderColor: "#BBF7D0" }}>
           {feedback}
         </div>
       ) : null}
 
       {danger ? (
-        <div className="mt-5 rounded-2xl border px-4 py-3 text-sm font-medium" style={{ background: DANGER_SOFT, color: "#B42318", borderColor: "#FECACA" }}>
+        <div role="alert" className="mt-5 rounded-2xl border px-4 py-3 text-sm font-medium" style={{ background: DANGER_SOFT, color: "#B42318", borderColor: "#FECACA" }}>
           {danger}
         </div>
       ) : null}

@@ -260,7 +260,7 @@ function ProofForm({ orderId, charge, accounts, onDone }: { orderId: number; cha
         </label>
       </div>
       {error ? <ClientFeedbackBanner tone="error" message={error} /> : null}
-      <button type="submit" disabled={busy} className={primaryButton} style={{ background: RED }}>
+      <button type="submit" aria-busy={busy} disabled={busy} className={primaryButton} style={{ background: RED }}>
         {busy ? "A enviar…" : "Enviar comprovativo"}
       </button>
     </form>
@@ -315,7 +315,7 @@ function DestinationForm({ orderId, refund, onDone }: { orderId: number; refund:
       {!editing ? (
         <div className="flex flex-wrap gap-3">
           {proposed ? (
-            <button type="button" disabled={busy} className={primaryButton} style={{ background: RED }} onClick={() => void send(null, "Destino do reembolso confirmado.")}>
+            <button type="button" aria-busy={busy} disabled={busy} className={primaryButton} style={{ background: RED }} onClick={() => void send(null, "Destino do reembolso confirmado.")}>
               {busy ? "A confirmar…" : "Confirmar este número"}
             </button>
           ) : null}
@@ -340,7 +340,7 @@ function DestinationForm({ orderId, refund, onDone }: { orderId: number; refund:
           </div>
           <p className="text-xs" style={{ color: MUTED }}>Confirme bem o número: é para lá que enviamos o dinheiro. Por segurança, avisamos sempre que o destino muda.</p>
           <div className="flex flex-wrap gap-3">
-            <button type="submit" disabled={busy} className={primaryButton} style={{ background: RED }}>{busy ? "A guardar…" : "Guardar destino"}</button>
+            <button type="submit" aria-busy={busy} disabled={busy} className={primaryButton} style={{ background: RED }}>{busy ? "A guardar…" : "Guardar destino"}</button>
             {refund.destination ? (
               <button type="button" disabled={busy} className={ghostButton} style={{ borderColor: BORDER, color: "#1A1410" }} onClick={() => setEditing(false)}>Cancelar</button>
             ) : null}
@@ -536,6 +536,7 @@ export default function OrderBillingPage() {
                       <div className="mt-3 flex flex-wrap gap-3">
                         <button
                           type="button"
+                          aria-busy={busy === `accept-${adjustment.id}`}
                           disabled={Boolean(busy)}
                           className={primaryButton}
                           style={{ background: RED }}
@@ -545,6 +546,7 @@ export default function OrderBillingPage() {
                         </button>
                         <button
                           type="button"
+                          aria-busy={busy === `remove-${adjustment.id}`}
                           disabled={Boolean(busy)}
                           className={ghostButton}
                           style={{ borderColor: BORDER, color: "#1A1410" }}

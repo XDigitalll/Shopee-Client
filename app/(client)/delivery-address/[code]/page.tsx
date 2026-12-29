@@ -156,7 +156,7 @@ function DeliveryAddressForm() {
             />
           </div>
 
-          {error ? <p className="rounded-2xl bg-[#FFE8E1] px-4 py-3 text-sm font-semibold text-[#C71F00]">{error}</p> : null}
+          {error ? <p role="alert" className="rounded-2xl bg-[#FFE8E1] px-4 py-3 text-sm font-semibold text-[#C71F00]">{error}</p> : null}
           {message ? <p className="rounded-2xl bg-[#E8F8EC] px-4 py-3 text-sm font-semibold text-[#137A3D]">{message}</p> : null}
 
           <div className="flex flex-wrap gap-3">

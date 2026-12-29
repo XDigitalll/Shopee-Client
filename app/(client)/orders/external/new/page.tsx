@@ -342,13 +342,13 @@ export default function NewExternalOrderPage() {
       product: isCatalogOrder ? productInputRef.current : itemLinkInputRef.current,
       quantity: quantityInputRef.current,
       phone: phoneInputRef.current,
-      terms: termsRef.current,
+      terms: termsRef.current?.querySelector("input") ?? null,
     };
     const target = targets[field];
     requestAnimationFrame(() => {
       target?.scrollIntoView({ behavior: "smooth", block: "center" });
       if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target instanceof HTMLButtonElement) {
-        target.focus();
+        target.focus({ preventScroll: true });
       }
     });
   }
@@ -628,16 +628,16 @@ export default function NewExternalOrderPage() {
     <>
       <ClientFeedbackDock feedback={feedback?.type === "success" || feedback?.type === "loading" ? feedback : null} onClose={() => setFeedback(null)} placement="center" />
 
-      <main className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6 lg:py-10" style={{ color: TEXT }}>
-        <section className="mb-6">
+      <main className="mx-auto w-full max-w-3xl px-4 py-4 sm:px-6 lg:py-6" style={{ color: TEXT }}>
+        <section className="mb-4">
           <p className="text-xs font-black uppercase tracking-[0.22em]" style={{ color: RED }}>
             Compra internacional
           </p>
-          <h1 className="mt-2 font-[family-name:var(--font-sora)] text-3xl font-black leading-tight sm:text-4xl">
+          <h1 className="mt-1 font-[family-name:var(--font-sora)] text-2xl font-black leading-tight sm:text-3xl">
             {isCatalogOrder ? "Peça uma cotação internacional" : "Encomenda por link"}
           </h1>
           {!successOrder ? (
-          <p className="mt-3 text-sm leading-7" style={{ color: MUTED }}>
+          <p className="mt-2 text-sm leading-6" style={{ color: MUTED }}>
             {isCatalogOrder
               ? isLoggedIn
                 ? "Envia o link ou descreve o produto que pretendes comprar. A nossa equipa confirma o preço, disponibilidade e prazo antes do pagamento."
@@ -997,7 +997,7 @@ export default function NewExternalOrderPage() {
                     }}
                   />
                   {fieldErrors.product ? (
-                    <p id="productInput-error" className="mt-2 rounded-xl border px-3 py-2 text-sm font-bold leading-5" style={{ borderColor: "#FCA5A5", background: "#FFF5F5", color: "#B42318" }}>
+                    <p id="productInput-error" role="alert" className="mt-2 rounded-xl border px-3 py-2 text-sm font-bold leading-5" style={{ borderColor: "#FCA5A5", background: "#FFF5F5", color: "#B42318" }}>
                       {fieldErrors.product}
                     </p>
                   ) : null}
@@ -1124,7 +1124,7 @@ export default function NewExternalOrderPage() {
                       style={{ borderColor: fieldErrors.quantity ? "#dc2626" : BORDER, background: fieldErrors.quantity ? "#FFF5F5" : "#FFFDFC" }}
                     />
                     {fieldErrors.quantity ? (
-                      <p id="quantityInput-error" className="mt-2 text-xs font-bold leading-5" style={{ color: "#B42318" }}>
+                      <p id="quantityInput-error" role="alert" className="mt-2 text-xs font-bold leading-5" style={{ color: "#B42318" }}>
                         {fieldErrors.quantity}
                       </p>
                     ) : null}
@@ -1154,7 +1154,7 @@ export default function NewExternalOrderPage() {
                     style={{ borderColor: fieldErrors.phone ? "#dc2626" : BORDER, background: fieldErrors.phone ? "#FFF5F5" : "#FFFDFC" }}
                   />
                   {fieldErrors.phone ? (
-                    <p id="phoneInput-error" className="mt-2 rounded-xl border px-3 py-2 text-sm font-bold leading-5" style={{ borderColor: "#FCA5A5", background: "#FFF5F5", color: "#B42318" }}>
+                    <p id="phoneInput-error" role="alert" className="mt-2 rounded-xl border px-3 py-2 text-sm font-bold leading-5" style={{ borderColor: "#FCA5A5", background: "#FFF5F5", color: "#B42318" }}>
                       {fieldErrors.phone}
                     </p>
                   ) : (
@@ -1163,38 +1163,6 @@ export default function NewExternalOrderPage() {
                     </p>
                   )}
                 </div>
-
-                <label ref={termsRef} className="flex items-start gap-3 rounded-2xl border px-4 py-3" style={{ borderColor: fieldErrors.terms ? "#dc2626" : BORDER, background: fieldErrors.terms ? "#FFF5F5" : "#FFFDFC" }}>
-                  <input
-                    type="checkbox"
-                    checked={acceptedLegalTerms}
-                    onChange={(event) => {
-                      setAcceptedLegalTerms(event.target.checked);
-                      clearFieldError("terms");
-                    }}
-                    disabled={isSubmitting}
-                    aria-invalid={Boolean(fieldErrors.terms)}
-                    aria-describedby={fieldErrors.terms ? "terms-error" : undefined}
-                    className="mt-1 h-4 w-4 shrink-0 accent-[#E8431A]"
-                  />
-                  <span className="text-sm font-semibold leading-6" style={{ color: TEXT }}>
-                    Li e concordo com os{" "}
-                    <Link href="/terms" className="font-black" style={{ color: RED }}>
-                      Termos de Uso
-                    </Link>{" "}
-                    e a{" "}
-                    <Link href="/privacy" className="font-black" style={{ color: RED }}>
-                      Política de Privacidade
-                    </Link>
-                    .
-                  </span>
-                </label>
-                {fieldErrors.terms ? (
-                  <p id="terms-error" className="-mt-4 text-sm font-bold leading-5" style={{ color: "#B42318" }}>
-                    {fieldErrors.terms}
-                  </p>
-                ) : null}
-
               </div>
               </div>
 
@@ -1233,6 +1201,44 @@ export default function NewExternalOrderPage() {
                     </p>
                   </div>
                 ) : null}
+
+                {/* Logo por cima do botão de enviar: é o último passo e não pode passar despercebido. */}
+                <div>
+                  <label
+                    ref={termsRef}
+                    className={`flex cursor-pointer items-start gap-3 rounded-2xl border-2 px-4 py-3 ${fieldErrors.terms ? "field-attention" : ""}`}
+                    style={{ borderColor: fieldErrors.terms ? "#dc2626" : acceptedLegalTerms ? "#86EFAC" : RED, background: fieldErrors.terms ? "#FFF5F5" : acceptedLegalTerms ? "#F0FDF4" : SOFT }}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={acceptedLegalTerms}
+                      onChange={(event) => {
+                        setAcceptedLegalTerms(event.target.checked);
+                        clearFieldError("terms");
+                      }}
+                      disabled={isSubmitting}
+                      aria-invalid={Boolean(fieldErrors.terms)}
+                      aria-describedby={fieldErrors.terms ? "terms-error" : undefined}
+                      className="mt-0.5 h-5 w-5 shrink-0 accent-[#E8431A]"
+                    />
+                    <span className="text-sm font-semibold leading-6" style={{ color: TEXT }}>
+                      Li e concordo com os{" "}
+                      <Link href="/terms" target="_blank" className="font-black underline" style={{ color: RED }}>
+                        Termos de Uso
+                      </Link>{" "}
+                      e a{" "}
+                      <Link href="/privacy" target="_blank" className="font-black underline" style={{ color: RED }}>
+                        Política de Privacidade
+                      </Link>
+                      .
+                    </span>
+                  </label>
+                  {fieldErrors.terms ? (
+                    <p id="terms-error" role="alert" className="mt-2 text-sm font-bold leading-5" style={{ color: "#B42318" }}>
+                      {fieldErrors.terms}
+                    </p>
+                  ) : null}
+                </div>
 
                 <button
                   type="submit"

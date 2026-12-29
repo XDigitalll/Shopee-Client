@@ -446,7 +446,7 @@ export default function StorePage() {
             title="Nada encontrado"
             message="Não encontrámos produtos para esta combinação de categoria e pesquisa."
           />
-          <div className="rounded-2xl border-2 border-dashed flex flex-col items-center justify-center py-20 text-center" style={{ borderColor: "#E9ECEF" }}>
+          <div className="rounded-2xl border-2 border-dashed flex flex-col items-center justify-center py-12 text-center" style={{ borderColor: "#E9ECEF" }}>
             <PackageIcon />
             <p className="mt-4 text-sm font-medium" style={{ color: "#9CA3AF" }}>
               Nenhum produto disponível com esse filtro.
@@ -468,7 +468,7 @@ export default function StorePage() {
               {displayedProducts.length} produtos
             </span>
           </div>
-          <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
             {displayedProducts.map((product) => (
               <ProductCard
                 key={product.id}
