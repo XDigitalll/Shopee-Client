@@ -17,6 +17,7 @@ import {
   minimumTopUpDue,
   normalizeWeightMoney,
   requestablePackages,
+  pickupCodeAfterPayment,
   showPickupCode,
   usableOrderAddress,
   validateCancelReason,
@@ -144,10 +145,20 @@ describe("cobranca por peso — regras de apresentacao", () => {
     assert.match(formatKg("2.500"), /^2,5 kg$/);
   });
 
-  test("codigo de levantamento so com pacotes por levantar", () => {
-    assert.equal(showPickupCode({ orderId: 1, pickupCode: "AB12CD", packagesAwaitingPickup: 2 }), true);
-    assert.equal(showPickupCode({ orderId: 1, pickupCode: "AB12CD", packagesAwaitingPickup: 0 }), false);
-    assert.equal(showPickupCode({ orderId: 1, pickupCode: null, packagesAwaitingPickup: 2 }), false);
+  test("codigo de levantamento: so para quem escolheu levantar e com um pacote pago a espera", () => {
+    const ready = { id: 1, packageNo: 1, readyForPickup: true, pickupStatus: "AWAITING_PICKUP" };
+    const order = (handover, packages = [ready], extra = {}) => ({ orderId: 1, pickupCode: "AB12CD34", packagesAwaitingPickup: 1, packages, handover, ...extra });
+    const pickup = { choice: "STORE_PICKUP", paymentSettled: true };
+    assert.equal(showPickupCode(order(pickup)), true);
+    assert.equal(showPickupCode(order({ choice: "DELIVERY", paymentSettled: true })), false);
+    assert.equal(showPickupCode(order({ choice: null, paymentSettled: true })), false);
+    assert.equal(showPickupCode(order(pickup, [{ ...ready, readyForPickup: false }])), false);
+    assert.equal(showPickupCode(order(pickup, [{ ...ready, pickupStatus: "PICKED_UP" }])), false);
+    assert.equal(showPickupCode(order(pickup, [ready], { pickupBlockedByRefund: true })), false);
+    assert.equal(showPickupCode({ ...order(pickup), pickupCode: null }), false);
+    const unpaid = order({ choice: "STORE_PICKUP", paymentSettled: false }, [{ ...ready, readyForPickup: false }]);
+    assert.equal(pickupCodeAfterPayment(unpaid), true);
+    assert.equal(pickupCodeAfterPayment(order(pickup)), false);
   });
 
   test("validacoes dos formularios", () => {

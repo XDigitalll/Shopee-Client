@@ -240,9 +240,19 @@ export function hasScalePhoto(pkg: WeightPackage) {
   return (pkg.photos ?? []).length > 0;
 }
 
-/** O codigo so interessa enquanto houver pacotes por levantar. */
+/**
+ * O codigo so serve para levantar na sede: aparece quando o cliente escolheu levantar e ha pelo menos um pacote pago (ou
+ * dispensado) a espera dele. Na entrega em casa o estafeta nao o pede.
+ */
 export function showPickupCode(view: WeightView | null | undefined) {
-  return Boolean(view?.pickupCode) && Number(view?.packagesAwaitingPickup ?? 0) > 0;
+  return Boolean(view?.pickupCode) && view?.handover?.choice === "STORE_PICKUP" && !view.pickupBlockedByRefund
+    && (view.packages ?? []).some((pkg) => pkg.readyForPickup === true && pkg.pickupStatus === "AWAITING_PICKUP");
+}
+
+/** Escolheu levantar mas ainda nao pagou: diz-lhe que o codigo aparece depois do pagamento. */
+export function pickupCodeAfterPayment(view: WeightView | null | undefined) {
+  return view?.handover?.choice === "STORE_PICKUP" && !view.handover.paymentSettled && !showPickupCode(view)
+    && !view.pickupBlockedByRefund && Number(view.packagesAwaitingPickup ?? 0) > 0;
 }
 
 /**
