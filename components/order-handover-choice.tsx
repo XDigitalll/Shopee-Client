@@ -129,8 +129,8 @@ export function OrderHandoverChoice({ order, view, onChanged }: { order: Order; 
       {stage === "waiting" ? (
         <p className="mt-2 text-sm" style={{ color: MUTED }}>
           {handover.weighingComplete
-            ? "Já pesámos os seus pacotes. Pode escolher assim que o valor a pagar estiver criado."
-            : "Estamos a pesar os seus pacotes. Assim que terminarmos, pode escolher entre entrega e levantamento."}
+            ? "Pode escolher entre entrega e levantamento assim que carregar em «Pagar»."
+            : "Pode escolher entre entrega e levantamento assim que confirmarmos que chegaram todos os pacotes."}
         </p>
       ) : null}
 

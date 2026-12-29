@@ -6,6 +6,7 @@ import allowlist from "../lib/server/xdigital-proxy-allowlist.js";
 import proxyImage from "../lib/server/proxy-image.js";
 import {
   arrivalCard,
+  weightDue,
   canRequestCancel,
   canRequestCharge,
   canSendTransferProof,
@@ -186,12 +187,12 @@ describe("cobranca por peso — Extrato da encomenda", () => {
 
   test("a seccao pede pacotes (nunca valores), manda a chave e avisa que o codigo antigo deixa de servir", () => {
     const section = read("components/order-weight-section.tsx");
-    assert.match(section, /Pacotes e cobrança por peso/);
+    assert.match(section, /Peso da encomenda<\/h2>/);
     assert.match(section, /body: JSON\.stringify\(\{ packageIds \}\)/);
     assert.doesNotMatch(section, /amountMzn: /);
-    assert.equal((section.match(/"Idempotency-Key": keyRef\.current\.key/g) ?? []).length, 3);
+    assert.equal((section.match(/"Idempotency-Key": keyRef\.current\.key/g) ?? []).length, 4);
     // duplo clique: bloqueio imediato em cada formulario e no codigo novo (o estado so muda no proximo render)
-    assert.equal((section.match(/if \(busy \|\| lock\.current\) return;/g) ?? []).length, 3);
+    assert.equal((section.match(/if \(busy \|\| lock\.current\) return;/g) ?? []).length, 4);
     assert.match(section, /if \(codeBusy \|\| codeLock\.current\) return;/);
     assert.match(section, /pickup-code\/regenerate/);
     assert.match(section, /O código actual deixa de servir de imediato/);
@@ -252,12 +253,32 @@ test("cartao da encomenda na sede: nunca promete peso nem escolha antes da pesag
   const before = arrivalCard({ orderId: 67, packageCount: 0, packagesAwaitingPickup: 0, handover: { choiceProblem: "falta" } });
   assert.equal(before.action, null);
   assert.match(before.text, /Ainda vamos pesá-la/);
-  assert.equal(arrivalCard(view({ choiceProblem: "falta" })).action, "Ver pacotes");
-  assert.equal(arrivalCard(view({ choiceProblem: null, choice: null })).action, "Ver peso e escolher");
+  assert.equal(arrivalCard(view({ choiceProblem: "falta" })).action, "Ver peso e valor");
+  assert.equal(arrivalCard(view({ choiceProblem: null, choice: null })).action, "Pagar e escolher");
   const chosen = { choiceProblem: null, choice: "DELIVERY", paymentSettled: false };
-  assert.equal(arrivalCard(view(chosen)).action, "Ver e pagar");
+  assert.equal(arrivalCard(view(chosen)).action, "Pagar o peso");
   assert.equal(arrivalCard(view(chosen, { charges: [{ status: "PAYMENT_SUBMITTED" }] })).title, "Comprovativo em análise");
   assert.equal(arrivalCard(view({ ...chosen, paymentSettled: true })).title, "O peso está pago");
   assert.equal(arrivalCard({ orderId: 67, packageCount: 1, packagesAwaitingPickup: 0, handover: { choiceProblem: "x" } }), null);
   assert.equal(arrivalCard(null).action, "Ver extrato");
+});
+
+test("peso registado: o cartao e o extrato mostram logo o peso e o valor, sem esperar pela cobranca", () => {
+  const pkg = { id: 1, packageNo: 1, physicalStatus: "RECEIVED", billingStatus: "UNBILLED", correctionPending: false, weightKg: 1.5, ratePerKg: 300, amountMzn: 450 };
+  const base = { orderId: 67, packageCount: 1, packagesAwaitingPickup: 1, totalWeightKg: 1.5, packages: [pkg], charges: [], handover: { choiceProblem: "falta fechar" } };
+  const due = weightDue(base);
+  assert.deepEqual([due.weighed, due.known, due.dueMzn, due.mayGrow, due.openCharge], [true, true, 450, true, null]);
+  const card = arrivalCard(base);
+  assert.deepEqual([card.weightKg, card.amountMzn, card.action], [1.5, 450, "Ver peso e valor"]);
+  assert.match(card.text, /Se chegar mais algum/);
+  // ja cobrado: conta a cobranca e nao o pacote outra vez; pacotes anulados nao contam
+  const charged = { ...base, allPackagesReceivedAt: "2026-12-29T10:00:00", packages: [{ ...pkg, billingStatus: "IN_CHARGE" }, { ...pkg, id: 2, physicalStatus: "VOIDED" }], charges: [{ id: 9, status: "AWAITING_PAYMENT", totalAmountMzn: 450 }, { id: 8, status: "CANCELLED", totalAmountMzn: 450 }] };
+  assert.deepEqual([weightDue(charged).dueMzn, weightDue(charged).openCharge.id, weightDue(charged).mayGrow], [450, 9, false]);
+  // com uma correccao pendente ou um valor em falta nunca se mostra um total
+  assert.equal(arrivalCard({ ...base, packages: [{ ...pkg, correctionPending: true }] }).amountMzn, null);
+  assert.equal(weightDue({ ...base, packages: [{ ...pkg, amountMzn: null }] }).known, false);
+  assert.equal(weightDue({ ...base, charges: [{ id: 9, status: "PAYMENT_SUBMITTED" }], packages: [] }).inReview, true);
+  assert.equal(weightDue(null).weighed, false);
+  // acerto da taxa minima soma-se ao dos pacotes
+  assert.equal(weightDue({ ...base, minimum: { topUpDueMzn: 50 } }).dueMzn, 500);
 });

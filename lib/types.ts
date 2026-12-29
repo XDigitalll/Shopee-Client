@@ -18,6 +18,8 @@ export type Product = {
   originalPrice?: number;
   finalPrice?: number;
   pricingMode?: "FIXED_PRICE" | "QUOTE_REQUIRED";
+  /** Só no catálogo de preço fixo: true = peso pago à chegada; false = já incluído no preço. */
+  weightChargedOnArrival?: boolean | null;
   quoteMessage?: string;
   quoteResponseDeadline?: string;
   rating?: number;

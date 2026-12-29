@@ -1419,6 +1419,11 @@ export default function OrderPaymentPage() {
             >
               {formatMoney(officialAmount)}
             </p>
+            {order?.weightBilled && !deliveryCollectionActive ? (
+              <p role="note" className="mt-2 max-w-xs text-sm font-semibold leading-6" style={{ color: "#7A5712" }}>
+                Não inclui o peso. Quando chegar a Maputo, pesamos e dizemos-te o valor a pagar.
+              </p>
+            ) : null}
             {deliveryCollectionActive ? (
               <div className="mt-4 space-y-2 border-t pt-3 text-sm" style={{ borderColor: "#F2D4CC", color: "#6B7280" }}>
                 <div className="flex justify-between gap-4">

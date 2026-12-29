@@ -5,6 +5,7 @@ import Image, { type ImageLoaderProps } from "next/image";
 import { memo, type PointerEvent as ReactPointerEvent, useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { apiFetch } from "@/lib/api-client";
+import { catalogWeightInfo, catalogWeightNote } from "@/lib/catalog-weight";
 import { catalogEstimatedDeliveryTime, fetchCatalogProduct, fetchRelatedCatalogProducts, type CatalogProduct } from "@/lib/catalog";
 import { formatMoney } from "@/lib/format";
 import { detailImageUrl, miniatureFor } from "@/lib/product-image";
@@ -344,6 +345,7 @@ function catalogToStoreProduct(item: CatalogProduct): Product {
   return {
     id: item.id, name: item.name, slug: item.slug, description: item.description || undefined,
     shortDescription: item.shortDescription || undefined, finalPrice: Number(item.finalPrice || 0), available: true,
+    weightChargedOnArrival: item.weightChargedOnArrival,
     pricingMode: item.pricingMode || "FIXED_PRICE", quoteMessage: item.quoteMessage || undefined, quoteResponseDeadline: item.quoteResponseDeadline || undefined,
     externalLink: item.supplierLink || undefined,
     madeToOrder: true, source: "EXTERNAL", availabilityNote: `Prazo estimado: ${catalogEstimatedDeliveryTime(item)}`,
@@ -515,6 +517,7 @@ export default function ProductDetailPage({ source = "store" }: { source?: "stor
   const variantRequired = product?.hasVariants && !selectedVariant;
   const isExternalProduct = product?.madeToOrder || product?.source === "EXTERNAL";
   const quoteRequired = source === "catalog" && product?.pricingMode === "QUOTE_REQUIRED";
+  const weightInfo = source === "catalog" ? catalogWeightInfo(product) : null;
   const canAdd = !variantRequired && (isExternalProduct || typeof stock !== "number" || stock > 0);
   const canUseCta = canAdd && (isReady || isExternalProduct);
   const sizeOptions = Array.from(new Set((product?.variants || []).map((v) => v.size).filter(Boolean) as string[]));
@@ -945,6 +948,12 @@ export default function ProductDetailPage({ source = "store" }: { source?: "stor
                 </p>
               )}
               </>}
+              {weightInfo ? (
+                <div role="note" data-catalog-weight={weightInfo.onArrival ? "arrival" : "included"} className="mt-3 rounded-xl border px-3 py-2.5 text-sm leading-6" style={weightInfo.onArrival ? { background: "#FFF8E6", borderColor: "#F1D7A8", color: "#7A5712" } : { background: "#ECFDF5", borderColor: "#A7F3D0", color: "#065F46" }}>
+                  <p className="font-black">{weightInfo.title}</p>
+                  <p>{weightInfo.text}</p>
+                </div>
+              ) : null}
             </div>
 
             {/* Dynamic attribute-based variant selectors (only multi-value keys) */}
@@ -1425,7 +1434,8 @@ export default function ProductDetailPage({ source = "store" }: { source?: "stor
                     <div className="flex flex-1 flex-col gap-2 p-3">
                       <Link href={itemHref} className="text-xs font-semibold leading-snug line-clamp-2 hover:underline" style={{ color: "#111827" }}>{item.name}</Link>
                       <div className="mt-auto">
-                        <p className="text-sm font-black" style={{ color: RED }}>{formatMoney(itemPrice)}</p>
+                        <p className="text-sm font-black" style={{ color: RED }}>{item.pricingMode === "QUOTE_REQUIRED" ? "Sob consulta" : formatMoney(itemPrice)}</p>
+                        {catalogWeightNote(item) ? <p className="text-xs font-semibold" style={{ color: "#7A5712" }}>{catalogWeightNote(item)}</p> : null}
                         {itemOriginal > itemPrice && <p className="text-xs line-through" style={{ color: "#9CA3AF" }}>{formatMoney(itemOriginal)}</p>}
                       </div>
                       <button
@@ -1471,6 +1481,7 @@ export default function ProductDetailPage({ source = "store" }: { source?: "stor
           <div className="min-w-0 flex-1">
             <p className="truncate text-xs font-semibold" style={{ color: "#6B7280" }}>{product.name}</p>
             <p data-buy-bar-price className="whitespace-nowrap text-base font-black" style={{ color: RED }}>{quoteRequired ? "Sob consulta" : formatMoney(price)}</p>
+            {weightInfo?.onArrival ? <p className="text-xs font-semibold" style={{ color: "#7A5712" }}>{catalogWeightNote(product)}</p> : null}
           </div>
           {!isExternalProduct && <button type="button" onClick={() => handleMainAction("add")} disabled={busyAction !== null || !canUseCta} className="flex-none rounded-xl border px-3 py-2.5 text-sm font-black transition" style={{ borderColor: canUseCta ? RED : "#E5E7EB", color: canUseCta ? RED : "#9CA3AF" }}>{busyAction === "add" || !isReady ? "..." : "Carrinho"}</button>}
           <button type="button" onClick={() => handleMainAction("buy")} disabled={busyAction !== null || !canUseCta} aria-busy={busyAction === "buy"} className="flex-none rounded-xl px-4 py-2.5 text-sm font-black text-white shadow transition hover:opacity-90" style={{ background: canUseCta ? RED : "#9CA3AF" }}>
